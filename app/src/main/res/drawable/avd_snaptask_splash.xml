@@ -9,44 +9,63 @@
             android:viewportHeight="108">
 
             <group
-                android:name="ring_group"
+                android:name="seal_group"
                 android:pivotX="54"
                 android:pivotY="54">
                 <path
-                    android:name="outer_ring"
-                    android:strokeColor="#D4FF3A"
-                    android:strokeWidth="4.7"
-                    android:strokeLineCap="round"
-                    android:fillColor="#00000000"
-                    android:pathData="M54,34.3 A19.7,19.7 0 1,1 53.99,34.3"
-                    android:trimPathEnd="0" />
-            </group>
+                    android:name="seal_bg"
+                    android:fillColor="#CC321B"
+                    android:pathData="M40,28 H68 A12,12 0 0,1 80,40 V68 A12,12 0 0,1 68,80 H40 A12,12 0 0,1 28,68 V40 A12,12 0 0,1 40,28 Z" />
 
-            <group
-                android:name="disk_group"
-                android:pivotX="54"
-                android:pivotY="54">
                 <path
-                    android:name="inner_disk"
-                    android:fillColor="#D4FF3A"
-                    android:pathData="M54,41.3 A12.7,12.7 0 1,1 53.99,41.3 Z" />
+                    android:name="brackets"
+                    android:fillColor="#00000000"
+                    android:strokeColor="#B3FFFDF9"
+                    android:strokeWidth="3.8"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:pathData="M36,44 V40 A4,4 0 0,1 40,36 H44 M64,36 H68 A4,4 0 0,1 72,40 V44 M72,64 V68 A4,4 0 0,1 68,72 H64 M44,72 H40 A4,4 0 0,1 36,68 V64"
+                    android:trimPathEnd="0" />
 
                 <path
                     android:name="tick_mark"
-                    android:strokeColor="#10120A"
-                    android:strokeWidth="4.3"
+                    android:fillColor="#00000000"
+                    android:strokeColor="#FFFDF9"
+                    android:strokeWidth="5.2"
                     android:strokeLineCap="round"
                     android:strokeLineJoin="round"
-                    android:pathData="M48,54.7 L52.3,59 L60.3,49.3"
+                    android:pathData="M43.5,54 L50.5,61 L64.5,47"
                     android:trimPathEnd="0" />
             </group>
         </vector>
     </aapt:attr>
 
-    <target android:name="outer_ring">
+    <target android:name="seal_group">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator
+                    android:duration="260"
+                    android:interpolator="@android:interpolator/overshoot"
+                    android:propertyName="scaleX"
+                    android:valueFrom="0.72"
+                    android:valueTo="1.0"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="260"
+                    android:interpolator="@android:interpolator/overshoot"
+                    android:propertyName="scaleY"
+                    android:valueFrom="0.72"
+                    android:valueTo="1.0"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="brackets">
         <aapt:attr name="android:animation">
             <objectAnimator
-                android:duration="450"
+                android:startOffset="60"
+                android:duration="260"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="trimPathEnd"
                 android:valueFrom="0.0"
@@ -55,34 +74,11 @@
         </aapt:attr>
     </target>
 
-    <target android:name="disk_group">
-        <aapt:attr name="android:animation">
-            <set android:ordering="together">
-                <objectAnimator
-                    android:startOffset="80"
-                    android:duration="380"
-                    android:interpolator="@android:interpolator/overshoot"
-                    android:propertyName="scaleX"
-                    android:valueFrom="0.0"
-                    android:valueTo="1.0"
-                    android:valueType="floatType" />
-                <objectAnimator
-                    android:startOffset="80"
-                    android:duration="380"
-                    android:interpolator="@android:interpolator/overshoot"
-                    android:propertyName="scaleY"
-                    android:valueFrom="0.0"
-                    android:valueTo="1.0"
-                    android:valueType="floatType" />
-            </set>
-        </aapt:attr>
-    </target>
-
     <target android:name="tick_mark">
         <aapt:attr name="android:animation">
             <objectAnimator
-                android:startOffset="320"
-                android:duration="280"
+                android:startOffset="180"
+                android:duration="240"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="trimPathEnd"
                 android:valueFrom="0.0"

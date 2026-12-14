@@ -1,8 +1,10 @@
 package com.snaptask.app.domain.model
 
+import androidx.compose.runtime.Immutable
 import com.snaptask.app.data.local.Converters
 import java.util.Locale
 
+@Immutable
 data class Task(
     val id: Long = 0,
     val title: String,
@@ -31,7 +33,7 @@ data class Task(
         }.getOrDefault(TaskPriority.MEDIUM)
 
     val parsedSubtasks: List<SubTask>
-        get() = Converters().toSubTaskList(subTasksJson)
+        get() = Converters.decodeSubTaskList(subTasksJson)
 
     val hasProof: Boolean
         get() = isCompleted && !afterImageUri.isNullOrBlank()

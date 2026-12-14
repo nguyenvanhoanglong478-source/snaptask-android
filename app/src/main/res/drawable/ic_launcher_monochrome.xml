@@ -5,17 +5,19 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Outer Ring: scaled to 61% of central 72x72 safe zone -->
+    <!-- Symmetrical Shutter Seal monochrome mark for Android 13+ Themed Icons -->
     <path
         android:strokeColor="#000000"
-        android:strokeWidth="4.7"
+        android:strokeWidth="5.2"
         android:strokeLineCap="round"
-        android:pathData="M54,34.3 A19.7,19.7 0 1,1 53.99,34.3" />
+        android:strokeLineJoin="round"
+        android:pathData="M31,42.5 V36.5 A5.5,5.5 0 0,1 36.5,31 H42.5 M65.5,31 H71.5 A5.5,5.5 0 0,1 77,36.5 V42.5 M77,65.5 V71.5 A5.5,5.5 0 0,1 71.5,77 H65.5 M42.5,77 H36.5 A5.5,5.5 0 0,1 31,71.5 V65.5" />
 
-    <!-- Inner Disk with Tick Mark Cut Out via evenOdd fill -->
     <path
-        android:fillColor="#000000"
-        android:fillType="evenOdd"
-        android:pathData="M54,41.3 A12.7,12.7 0 1,1 53.99,41.3 Z M49.52,53.13 A2.17,2.17 0 0,1 46.45,56.21 L49.11,58.86 L62.02,50.7 A2.17,2.17 0 0,1 58.68,47.94 L53.87,57.48 A2.17,2.17 0 0,1 50.66,57.63 L49.52,53.13 Z" />
+        android:strokeColor="#000000"
+        android:strokeWidth="6.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M40.5,54 L49.5,63 L67.5,45" />
 
 </vector>
