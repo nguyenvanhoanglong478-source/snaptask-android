@@ -183,7 +183,7 @@ class NotionStackWidget : GlanceAppWidget() {
                             ) {
                                 Box(
                                     modifier = GlanceModifier
-                                        .background(if (isUrgentBadge) WidgetColors.urgentProvider else ColorProvider(Color(0xCC0F0F0E)))
+                                        .background(if (isUrgentBadge) WidgetColors.urgentProvider else WidgetColors.photoBubbleProvider)
                                         .cornerRadius(8.dp)
                                         .padding(horizontal = 8.dp, vertical = 3.dp)
                                 ) {
@@ -200,7 +200,7 @@ class NotionStackWidget : GlanceAppWidget() {
                                         Text(
                                             text = badgeText,
                                             style = TextStyle(
-                                                color = if (isUrgentBadge) WidgetColors.onUrgentProvider else WidgetColors.textProvider,
+                                                color = if (isUrgentBadge) WidgetColors.onUrgentProvider else WidgetColors.photoTextProvider,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 11.sp
                                             ),
@@ -226,7 +226,7 @@ class NotionStackWidget : GlanceAppWidget() {
                                 Text(
                                     text = topTask.title.ifBlank { "Việc cần làm" },
                                     style = TextStyle(
-                                        color = WidgetColors.textProvider,
+                                        color = WidgetColors.photoTextProvider,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp
                                     ),

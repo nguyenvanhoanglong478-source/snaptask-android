@@ -19,6 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,6 +85,7 @@ import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.snaptask.app.domain.model.Task
+import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.SnapTaskTheme
 import com.snaptask.app.util.FileUtils
@@ -95,15 +97,15 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
-private val ProofBg = Color(0xFF0F0F0E)
-private val ProofSurface = Color(0xFF1A1A18)
-private val ProofElevated = Color(0xFF252522)
-private val ProofBorder = Color(0xFF34342F)
-private val ProofText = Color(0xFFFAFAF6)
-private val ProofTextSec = Color(0xFFB0AFA7)
-private val ProofFlash = Color(0xFFD4FF3A)
-private val ProofOnFlash = Color(0xFF10120A)
-private val ProofBubble = Color(0xAD0F0F0E)
+private val ProofBg = Color(0xFF141210)
+private val ProofSurface = Color(0xFF1F1C19)
+private val ProofElevated = Color(0xFF2A2622)
+private val ProofBorder = Color(0xFF3A342E)
+private val ProofText = Color(0xFFFFFDF9)
+private val ProofTextSec = Color(0xFFB6AFA4)
+private val ProofFlash = Color(0xFFF05238)
+private val ProofOnFlash = Color(0xFF140D0B)
+private val ProofBubble = Color(0xAD141210)
 
 @Composable
 fun CameraAfterProofScreen(
@@ -627,7 +629,7 @@ fun CameraAfterProofScreen(
                         .align(Alignment.BottomCenter)
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color(0x990F0F0E))
+                                colors = listOf(Color.Transparent, Color(0x99141210))
                             )
                         )
                 )
@@ -747,12 +749,19 @@ fun CameraAfterProofScreen(
                             )
                         }
 
+                        val shutterInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
+                                .pressScale(shutterInteraction, pressedScale = 0.92f, enabled = !isCapturing)
                                 .size(84.dp)
                                 .clip(CircleShape)
                                 .border(4.dp, ProofFlash, CircleShape)
-                                .clickable(enabled = !isCapturing, role = Role.Button) { takeProofPhoto() },
+                                .clickable(
+                                    interactionSource = shutterInteraction,
+                                    indication = null,
+                                    enabled = !isCapturing,
+                                    role = Role.Button
+                                ) { takeProofPhoto() },
                             contentAlignment = Alignment.Center
                         ) {
                             if (isCapturing) {
@@ -766,7 +775,7 @@ fun CameraAfterProofScreen(
                                     modifier = Modifier
                                         .size(64.dp)
                                         .clip(CircleShape)
-                                        .background(ProofFlash)
+                                        .background(ProofText)
                                 )
                             }
                         }

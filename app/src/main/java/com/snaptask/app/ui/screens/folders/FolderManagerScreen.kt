@@ -131,7 +131,7 @@ fun FolderManagerScreen(
     var editingId by remember { mutableStateOf<String?>(null) }
     var editName by remember { mutableStateOf("") }
     var editIconKey by remember { mutableStateOf("home") }
-    var editColorHex by remember { mutableLongStateOf(0xFFD4FF3A) }
+    var editColorHex by remember { mutableLongStateOf(0xFFCC321B) }
     var editMakeDefault by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
 
@@ -350,6 +350,7 @@ fun FolderManagerScreen(
 
                 Row(
                     modifier = Modifier
+                        .animateItem()
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 5.dp)
                         .clip(RoundedCornerShape(22.dp))
@@ -641,26 +642,11 @@ fun FolderManagerScreen(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(108.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, colors.bg.copy(alpha = 0.94f), colors.bg)
-                    )
-                )
-        )
-
         FloatingBottomDock(
             activeTab = DockTab.FOLDERS,
             onSelectTab = onSelectDockTab,
             onShutterClick = onOpenCamera,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 12.dp)
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
 
@@ -875,7 +861,7 @@ fun FolderManagerScreen(
                                     modifier = Modifier
                                         .size(10.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFF10120A))
+                                        .background(Color(0xFFFFFDF9))
                                 )
                             }
                         }

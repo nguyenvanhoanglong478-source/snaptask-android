@@ -3,6 +3,7 @@ package com.snaptask.app.ui.screens.home.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -25,7 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -41,6 +41,7 @@ import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
+import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import com.snaptask.app.util.DateTimeUtils
@@ -49,11 +50,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val PHOTO_OVERLAY_LIGHT = Color(0xFFFAFAF6)
-private val PHOTO_OVERLAY_MUTED = Color(0xFFD6D5CD)
-private val PHOTO_OVERLAY_URGENT_TEXT = Color(0xFFFF8074)
-private val PHOTO_OVERLAY_BUBBLE = Color(0xC20F0F0E)
+private val PHOTO_PILL_BG = Color(0xC7181614)
+private val PHOTO_PILL_TEXT = Color(0xFFFFFDF9)
+private val DEFAULT_FOLDER_VERMILION = 0xFFCC321B
 
+// Vermilion Paper Polaroid editorial card: photo rests inside a warm paper border with
+// the title and completion control cleanly anchored below the image so text never fights bright photos.
 @Composable
 fun PhotoFeedTaskCard(
     task: Task,
@@ -68,6 +70,8 @@ fun PhotoFeedTaskCard(
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
+    val cardInteraction = remember { MutableInteractionSource() }
+    val checkInteraction = remember { MutableInteractionSource() }
     val imageFile = remember(task.beforeImageUri) { File(task.beforeImageUri) }
     val validReminder = task.reminderTime?.takeIf { it > 0L }
     val validDue = task.dueDate?.takeIf { it > 0L }
@@ -79,123 +83,116 @@ fun PhotoFeedTaskCard(
 
     val statusPillText = when {
         isReminderOverdue && validReminder != null -> "Trễ ${formatOverdueDuration(nowMillis - validReminder)}"
-        isDueOverdue && validDue != null -> "Quá hạn · ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}"
+        isDueOverdue && validDue != null -> "Quá hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}"
         validReminder != null -> timeFormat.format(Date(validReminder))
         validDue != null -> "Hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}"
-        isHighPriority -> "Gấp"
+        isHighPriority -> "Ưu tiên gấp"
         else -> null
     }
-    val isUrgentPill = isOverdue || statusPillText == "Gấp"
+    val isUrgentPill = isOverdue || statusPillText == "Ưu tiên gấp"
 
-    Box(
+    val subs = task.parsedSubtasks
+    val secondaryMeta = when {
+        validDue != null && validReminder != null -> "Hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}"
+        subs.isNotEmpty() -> "${subs.count { it.isDone }}/${subs.size} bước nhỏ"
+        validReminder != null -> timeFormat.format(Date(validReminder))
+        else -> null
+    }
+
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(34.dp))
-            .background(colors.surface)
-            .border(1.dp, colors.border, RoundedCornerShape(34.dp))
-            .clickable(onClick = onCardClick)
-    ) {
-        if (imageFile.exists()) {
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(imageFile)
-                    .size(720)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = task.title,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+            .pressScale(cardInteraction, pressedScale = 0.985f)
+            .shadow(
+                elevation = 3.dp,
+                shape = RoundedCornerShape(22.dp),
+                ambientColor = Color(0x16181614),
+                spotColor = Color(0x16181614)
             )
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF1A1A18)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = SnapTaskIcons.Camera,
-                    contentDescription = null,
-                    tint = Color(0xFFB0AFA7),
-                    modifier = Modifier.size(28.dp)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Ảnh gốc không còn trên thiết bị",
-                    color = Color(0xFFC8C7BF),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-        }
-
-        // Multi-stop scrim keeps both top pills and bottom title readable over bright photos.
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.border, RoundedCornerShape(22.dp))
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = null,
+                onClick = onCardClick
+            )
+            .padding(8.dp)
+    ) {
+        // Framed 4:3 Polaroid print window
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color(0x730A0A09),
-                        0.24f to Color(0x1F0A0A09),
-                        0.50f to Color.Transparent,
-                        0.72f to Color(0x660A0A09),
-                        1.0f to Color(0xE60A0A09)
-                    )
-                )
-        )
-
-        Row(
-            modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .aspectRatio(4f / 3f)
+                .clip(RoundedCornerShape(15.dp))
+                .background(colors.elevated)
         ) {
-            Box(
+            if (imageFile.exists()) {
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(imageFile)
+                        .size(720)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = task.title,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(colors.elevated),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = SnapTaskIcons.Camera,
+                        contentDescription = null,
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Ảnh gốc không còn trên thiết bị",
+                        color = colors.textSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
+            // Compact top pills keeping the photo subject open and unobstructed.
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp),
-                contentAlignment = Alignment.CenterStart
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 if (statusPillText != null) {
                     Box(
                         modifier = Modifier
-                            .height(32.dp)
+                            .height(28.dp)
                             .clip(CircleShape)
-                            .background(if (isUrgentPill) colors.urgent else PHOTO_OVERLAY_BUBBLE)
-                            .border(
-                                width = 1.dp,
-                                color = if (isUrgentPill) Color.Transparent else Color(0x28FAFAF6),
-                                shape = CircleShape
-                            )
-                            .padding(horizontal = 12.dp),
+                            .background(if (isUrgentPill) colors.flash else PHOTO_PILL_BG)
+                            .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            if (isHighPriority && !isUrgentPill) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFFFF6B5B))
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = SnapTaskIcons.Clock,
-                                    contentDescription = null,
-                                    tint = if (isUrgentPill) colors.onUrgent else PHOTO_OVERLAY_LIGHT,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = SnapTaskIcons.Clock,
+                                contentDescription = null,
+                                tint = if (isUrgentPill) colors.onFlash else PHOTO_PILL_TEXT,
+                                modifier = Modifier.size(13.dp)
+                            )
                             Text(
                                 text = statusPillText,
-                                color = if (isUrgentPill) colors.onUrgent else PHOTO_OVERLAY_LIGHT,
-                                fontSize = 12.sp,
+                                color = if (isUrgentPill) colors.onFlash else PHOTO_PILL_TEXT,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -203,110 +200,126 @@ fun PhotoFeedTaskCard(
                         }
                     }
                 } else {
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.size(1.dp))
+                }
+
+                if (repeatCadence != RepeatCadence.NONE) {
+                    Box(
+                        modifier = Modifier
+                            .height(28.dp)
+                            .clip(CircleShape)
+                            .background(PHOTO_PILL_BG)
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = SnapTaskIcons.Repeat,
+                                contentDescription = null,
+                                tint = PHOTO_PILL_TEXT,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = repeatCadence.badgeLabel,
+                                color = PHOTO_PILL_TEXT,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
 
-            if (repeatCadence != RepeatCadence.NONE) {
+            // Hanko-style Vermilion "ĐÃ XONG" seal stamp on quick completion
+            if (isStamped) {
                 Box(
                     modifier = Modifier
-                        .height(32.dp)
-                        .clip(CircleShape)
-                        .background(PHOTO_OVERLAY_BUBBLE)
-                        .border(1.dp, Color(0x28FAFAF6), CircleShape)
-                        .padding(horizontal = 12.dp),
+                        .fillMaxSize()
+                        .background(Color(0x4D181614)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    Box(
+                        modifier = Modifier
+                            .graphicsLayer {
+                                val s = stampScaleProvider()
+                                scaleX = s
+                                scaleY = s
+                                rotationZ = -6f
+                            }
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.flash)
+                            .border(3.dp, colors.onFlash, RoundedCornerShape(14.dp))
+                            .padding(horizontal = 22.dp, vertical = 9.dp)
                     ) {
-                        Icon(
-                            imageVector = SnapTaskIcons.Repeat,
-                            contentDescription = null,
-                            tint = PHOTO_OVERLAY_LIGHT,
-                            modifier = Modifier.size(13.dp)
-                        )
                         Text(
-                            text = repeatCadence.badgeLabel,
-                            color = PHOTO_OVERLAY_LIGHT,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .height(32.dp)
-                        .clip(CircleShape)
-                        .background(PHOTO_OVERLAY_BUBBLE)
-                        .border(1.dp, Color(0x28FAFAF6), CircleShape)
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(Color(folder?.colorHex ?: 0xFFD4FF3A))
-                        )
-                        Text(
-                            text = task.folderName,
-                            color = PHOTO_OVERLAY_LIGHT,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
+                            text = "ĐÃ XONG",
+                            color = colors.onFlash,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.sp
                         )
                     }
                 }
             }
         }
 
+        // Editorial paper caption & tactile square completion control below the photo
         Row(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(start = 8.dp, end = 6.dp, top = 11.dp, bottom = 5.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(PHOTO_OVERLAY_BUBBLE)
-                    .border(1.dp, Color(0x24FAFAF6), RoundedCornerShape(22.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(end = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                val subs = task.parsedSubtasks
-                val metaLine = when {
-                    validDue != null && validReminder != null -> "Hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}"
-                    subs.isNotEmpty() -> "${subs.count { it.isDone }}/${subs.size} bước nhỏ"
-                    else -> null
-                }
-                val isMetaOverdue = validDue != null && validReminder != null && isDueOverdue
+                Text(
+                    text = task.title,
+                    color = colors.text,
+                    fontSize = 16.sp,
+                    lineHeight = 21.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
 
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        text = task.title,
-                        color = PHOTO_OVERLAY_LIGHT,
-                        fontSize = 18.sp,
-                        lineHeight = 23.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (metaLine != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(Color(folder?.colorHex ?: DEFAULT_FOLDER_VERMILION))
+                        )
                         Text(
-                            text = metaLine,
-                            color = if (isMetaOverdue) PHOTO_OVERLAY_URGENT_TEXT else PHOTO_OVERLAY_MUTED,
+                            text = task.folderName,
+                            color = colors.textSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    if (secondaryMeta != null) {
+                        Text(
+                            text = secondaryMeta,
+                            color = if (isOverdue) colors.flash else colors.textMuted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -316,10 +329,14 @@ fun PhotoFeedTaskCard(
 
             Box(
                 modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(colors.flash)
+                    .pressScale(checkInteraction, pressedScale = 0.88f)
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(colors.elevated)
+                    .border(1.dp, colors.borderHighlight, RoundedCornerShape(13.dp))
                     .clickable(
+                        interactionSource = checkInteraction,
+                        indication = null,
                         role = Role.Button,
                         onClickLabel = "Đánh dấu hoàn thành",
                         onClick = onCompleteClick
@@ -329,40 +346,9 @@ fun PhotoFeedTaskCard(
                 Icon(
                     imageVector = SnapTaskIcons.Check,
                     contentDescription = "Hoàn thành",
-                    tint = colors.onFlash,
-                    modifier = Modifier.size(24.dp)
+                    tint = colors.text,
+                    modifier = Modifier.size(20.dp)
                 )
-            }
-        }
-
-        if (isStamped) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0x550A0A09)),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .graphicsLayer {
-                            val s = stampScaleProvider()
-                            scaleX = s
-                            scaleY = s
-                            rotationZ = -8f
-                        }
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(colors.flash)
-                        .border(4.dp, colors.onFlash, RoundedCornerShape(20.dp))
-                        .padding(horizontal = 24.dp, vertical = 10.dp)
-                ) {
-                    Text(
-                        text = "XONG!",
-                        color = colors.onFlash,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.sp
-                    )
-                }
             }
         }
     }

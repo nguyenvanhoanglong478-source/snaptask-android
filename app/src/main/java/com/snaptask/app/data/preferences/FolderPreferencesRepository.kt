@@ -1,6 +1,7 @@
 package com.snaptask.app.data.preferences
 
 import android.content.Context
+import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -9,6 +10,7 @@ import org.json.JSONObject
 import java.util.Locale
 import java.util.UUID
 
+@Immutable
 data class CustomFolder(
     val id: String,
     val name: String,
@@ -45,8 +47,10 @@ enum class RepeatCadence(
     }
 }
 
+@Immutable
 data class FolderColorPreset(val hex: Long, val label: String)
 
+@Immutable
 data class FolderConfig(
     val folders: List<CustomFolder>,
     val smartUrgentEnabled: Boolean,
@@ -63,12 +67,12 @@ class FolderPreferencesRepository(context: Context) {
         val ICON_KEYS = listOf("home", "brief", "heart", "wrench", "cart", "leaf", "book", "bike")
 
         val COLOR_PRESETS = listOf(
-            FolderColorPreset(0xFFD4FF3A, "Chanh"),
-            FolderColorPreset(0xFFFF7A45, "Cam đất"),
-            FolderColorPreset(0xFF38D399, "Xanh lá"),
-            FolderColorPreset(0xFF5CA8FF, "Xanh dương"),
-            FolderColorPreset(0xFFB68CFF, "Tím nhạt"),
-            FolderColorPreset(0xFFB0AFA7, "Trung tính")
+            FolderColorPreset(0xFFCC321B, "Đỏ son"),
+            FolderColorPreset(0xFF1E6B4B, "Xanh rêu"),
+            FolderColorPreset(0xFFC97A16, "Hổ phách"),
+            FolderColorPreset(0xFF2E5EA8, "Lam mực"),
+            FolderColorPreset(0xFF8B3A62, "Mận đất"),
+            FolderColorPreset(0xFF5A554D, "Mực đá")
         )
 
         private const val PREFS_NAME = "snaptask_snappop_prefs"
@@ -84,10 +88,10 @@ class FolderPreferencesRepository(context: Context) {
     val configFlow: StateFlow<FolderConfig> = _configFlow.asStateFlow()
 
     private fun defaultSeedFolders(): List<CustomFolder> = listOf(
-        CustomFolder(id = "nha", name = "Nhà", iconKey = "home", colorHex = 0xFFD4FF3A, isDefault = true),
-        CustomFolder(id = "congviec", name = "Công việc", iconKey = "brief", colorHex = 0xFF5CA8FF, isDefault = false),
-        CustomFolder(id = "canhan", name = "Cá nhân", iconKey = "leaf", colorHex = 0xFF38D399, isDefault = false),
-        CustomFolder(id = "giadinh", name = "Gia đình", iconKey = "heart", colorHex = 0xFFFF7A45, isDefault = false)
+        CustomFolder(id = "nha", name = "Nhà", iconKey = "home", colorHex = 0xFFCC321B, isDefault = true),
+        CustomFolder(id = "congviec", name = "Công việc", iconKey = "brief", colorHex = 0xFF2E5EA8, isDefault = false),
+        CustomFolder(id = "canhan", name = "Cá nhân", iconKey = "leaf", colorHex = 0xFF1E6B4B, isDefault = false),
+        CustomFolder(id = "giadinh", name = "Gia đình", iconKey = "heart", colorHex = 0xFFC97A16, isDefault = false)
     )
 
     private fun loadFromDisk(): FolderConfig {
@@ -110,7 +114,7 @@ class FolderPreferencesRepository(context: Context) {
                                 id = rawId.ifBlank { "f_$i" },
                                 name = rawName.trim().ifBlank { "Thư mục" },
                                 iconKey = rawIcon.ifBlank { "home" },
-                                colorHex = obj.optLong("colorHex", 0xFFD4FF3A),
+                                colorHex = obj.optLong("colorHex", 0xFFCC321B),
                                 isDefault = obj.optBoolean("isDefault", false)
                             )
                         )

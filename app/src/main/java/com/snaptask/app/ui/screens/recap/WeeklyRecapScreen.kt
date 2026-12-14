@@ -204,7 +204,7 @@ fun WeeklyRecapScreen(
                         .weight(1f)
                         .clip(RoundedCornerShape(22.dp))
                         .background(colors.flash)
-                        .border(1.dp, Color(0x2410120A), RoundedCornerShape(22.dp))
+                        .border(1.dp, Color(0x24181614), RoundedCornerShape(22.dp))
                         .padding(14.dp)
                 ) {
                     Text(
@@ -535,7 +535,7 @@ fun WeeklyRecapScreen(
                                                     .align(Alignment.BottomStart)
                                                     .padding(6.dp)
                                                     .clip(CircleShape)
-                                                    .background(Color(0xC70F0F0E))
+                                                    .background(Color(0xC7181614))
                                                     .border(1.dp, Color(0x24FFFFFF), CircleShape)
                                                     .padding(horizontal = 8.dp, vertical = 3.dp)
                                             ) {

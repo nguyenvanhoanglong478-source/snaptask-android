@@ -1,7 +1,9 @@
 package com.snaptask.app.ui.screens.home.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.components.SnapDateHelper
+import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.theme.snapColors
 import java.util.Calendar
 
@@ -58,54 +61,92 @@ fun WeekStripRow(
             .mapValues { (_, list) -> list.size }
     }
 
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(horizontal = 20.dp, vertical = 4.dp)
     ) {
-        weekDays.forEach { (dayKeyMillis, wdShort, dayNum) ->
-            val isToday = dayKeyMillis == todayKey
-            val count = (countsByDay[dayKeyMillis] ?: 0).coerceAtMost(3)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(colors.border)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            weekDays.forEach { (dayKeyMillis, wdShort, dayNum) ->
+                val isToday = dayKeyMillis == todayKey
+                val count = (countsByDay[dayKeyMillis] ?: 0).coerceAtMost(3)
+                val interaction = remember { MutableInteractionSource() }
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(54.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (isToday) colors.flash else Color.Transparent)
-                    .clickable(role = Role.Button) { onSelectDay(dayKeyMillis) }
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = wdShort,
-                    color = if (isToday) colors.onFlash else colors.textSecondary,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = dayNum.toString(),
-                    color = if (isToday) colors.onFlash else colors.text,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Row(
-                    modifier = Modifier.height(5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    repeat(count) {
-                        Box(
-                            modifier = Modifier
-                                .size(4.dp)
-                                .clip(CircleShape)
-                                .background(if (isToday) colors.onFlash else colors.hm4)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(54.dp)
+                        .pressScale(interaction, pressedScale = 0.94f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isToday) colors.surface else Color.Transparent)
+                        .border(
+                            width = 1.dp,
+                            color = if (isToday) colors.border else Color.Transparent,
+                            shape = RoundedCornerShape(14.dp)
                         )
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            role = Role.Button
+                        ) { onSelectDay(dayKeyMillis) }
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = wdShort,
+                        color = if (isToday) colors.textSecondary else colors.textMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = dayNum.toString(),
+                        color = if (isToday) colors.flash else colors.text,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Row(
+                        modifier = Modifier.height(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (isToday && count == 0) {
+                            Box(
+                                modifier = Modifier
+                                    .size(4.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.flash)
+                            )
+                        } else {
+                            repeat(count) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(4.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isToday) colors.flash else colors.hm3)
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(colors.border)
+        )
     }
 }

@@ -2,15 +2,20 @@ package com.snaptask.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +37,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.semantics.Role
@@ -49,15 +55,14 @@ import com.snaptask.app.ui.theme.snapColors
 import java.util.Calendar
 import kotlinx.coroutines.delay
 
-enum class DockTab(val label: String) {
-    TODAY("Hôm nay"),
-    CALENDAR("Lịch & Nhiệt độ"),
-    BOARD("Bảng tiến độ"),
-    FOLDERS("Thư mục")
+enum class DockTab(val label: String, val shortLabel: String) {
+    TODAY("Hôm nay", "Hôm nay"),
+    CALENDAR("Lịch & Nhiệt độ", "Lịch"),
+    BOARD("Bảng tiến độ", "Bảng"),
+    FOLDERS("Thư mục", "Thư mục")
 }
 
-// Symmetrical 5-slot dock (324x72dp): 13 + 48 + 12 + 48 + 12 + 58 + 12 + 48 + 12 + 48 + 13 = 324dp.
-// Center shutter sits at exact X = 162dp (50%) and tabs stay locked at 48x48dp on switch.
+// Vermilion Paper flat editorial bottom rail with a protruding centered Vermilion shutter button.
 @Composable
 fun FloatingBottomDock(
     activeTab: DockTab,
@@ -66,107 +71,168 @@ fun FloatingBottomDock(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
+    val shutterInteraction = remember { MutableInteractionSource() }
 
     Box(
-        modifier = modifier
-            .width(324.dp)
-            .height(72.dp)
-            .shadow(16.dp, CircleShape, ambientColor = Color(0x40000000), spotColor = Color(0x40000000))
-            .clip(CircleShape)
-            .background(colors.dock)
-            .border(1.dp, colors.border, CircleShape)
-            .padding(horizontal = 13.dp),
-        contentAlignment = Alignment.Center
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.BottomCenter
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
+        // Flat editorial rail anchored cleanly at the bottom edge.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.dock)
         ) {
-            DockIconTab(
-                icon = SnapTaskIcons.Today,
-                label = DockTab.TODAY.label,
-                selected = activeTab == DockTab.TODAY,
-                onClick = { onSelectTab(DockTab.TODAY) }
-            )
-            DockIconTab(
-                icon = SnapTaskIcons.Calendar,
-                label = DockTab.CALENDAR.label,
-                selected = activeTab == DockTab.CALENDAR,
-                onClick = { onSelectTab(DockTab.CALENDAR) }
-            )
-
             Box(
                 modifier = Modifier
-                    .size(58.dp)
-                    .clip(CircleShape)
-                    .border(3.dp, colors.flash, CircleShape)
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = "Chụp việc mới",
-                        onClick = onShutterClick
-                    ),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.border)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .height(64.dp)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(colors.flash)
+                DockRailTab(
+                    icon = SnapTaskIcons.Today,
+                    label = DockTab.TODAY.shortLabel,
+                    contentDesc = DockTab.TODAY.label,
+                    selected = activeTab == DockTab.TODAY,
+                    onClick = { onSelectTab(DockTab.TODAY) },
+                    modifier = Modifier.weight(1f)
+                )
+                DockRailTab(
+                    icon = SnapTaskIcons.Calendar,
+                    label = DockTab.CALENDAR.shortLabel,
+                    contentDesc = DockTab.CALENDAR.label,
+                    selected = activeTab == DockTab.CALENDAR,
+                    onClick = { onSelectTab(DockTab.CALENDAR) },
+                    modifier = Modifier.weight(1f)
+                )
+
+                // Center slot reserved for the raised shutter circle.
+                Spacer(modifier = Modifier.width(72.dp))
+
+                DockRailTab(
+                    icon = SnapTaskIcons.Board,
+                    label = DockTab.BOARD.shortLabel,
+                    contentDesc = DockTab.BOARD.label,
+                    selected = activeTab == DockTab.BOARD,
+                    onClick = { onSelectTab(DockTab.BOARD) },
+                    modifier = Modifier.weight(1f)
+                )
+                DockRailTab(
+                    icon = SnapTaskIcons.Folder,
+                    label = DockTab.FOLDERS.shortLabel,
+                    contentDesc = DockTab.FOLDERS.label,
+                    selected = activeTab == DockTab.FOLDERS,
+                    onClick = { onSelectTab(DockTab.FOLDERS) },
+                    modifier = Modifier.weight(1f)
                 )
             }
+        }
 
-            DockIconTab(
-                icon = SnapTaskIcons.Board,
-                label = DockTab.BOARD.label,
-                selected = activeTab == DockTab.BOARD,
-                onClick = { onSelectTab(DockTab.BOARD) }
-            )
-            DockIconTab(
-                icon = SnapTaskIcons.Folder,
-                label = DockTab.FOLDERS.label,
-                selected = activeTab == DockTab.FOLDERS,
-                onClick = { onSelectTab(DockTab.FOLDERS) }
+        // Raised centered Vermilion Red Shutter Button with warm paper halo ring.
+        Box(
+            modifier = Modifier
+                .navigationBarsPadding()
+                .padding(bottom = 22.dp)
+                .pressScale(shutterInteraction, pressedScale = 0.92f)
+                .size(58.dp)
+                .shadow(
+                    elevation = 10.dp,
+                    shape = CircleShape,
+                    ambientColor = colors.flash.copy(alpha = 0.45f),
+                    spotColor = colors.flash.copy(alpha = 0.45f)
+                )
+                .clip(CircleShape)
+                .background(colors.bg)
+                .padding(4.dp)
+                .clip(CircleShape)
+                .background(colors.flash)
+                .clickable(
+                    interactionSource = shutterInteraction,
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = "Chụp việc mới",
+                    onClick = onShutterClick
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = SnapTaskIcons.Camera,
+                contentDescription = "Chụp việc mới",
+                tint = colors.onFlash,
+                modifier = Modifier.size(24.dp)
             )
         }
     }
 }
 
 @Composable
-private fun DockIconTab(
+private fun DockRailTab(
     icon: ImageVector,
     label: String,
+    contentDesc: String,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
-    val bgColor by animateColorAsState(
-        targetValue = if (selected) colors.text else Color.Transparent,
-        label = "DockTabBg"
+    val interaction = remember { MutableInteractionSource() }
+    val tintColor by animateColorAsState(
+        targetValue = if (selected) colors.flash else colors.textMuted,
+        animationSpec = tween(durationMillis = 180),
+        label = "DockRailTint"
     )
-    val iconColor by animateColorAsState(
-        targetValue = if (selected) colors.bg else colors.textSecondary,
-        label = "DockTabIcon"
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.08f else 1f,
+        animationSpec = SnapMotion.ToggleSpring,
+        label = "DockRailScale"
     )
 
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(bgColor)
-            .clickable(role = Role.Tab, onClick = onClick),
-        contentAlignment = Alignment.Center
+    Column(
+        modifier = modifier
+            .pressScale(interaction, pressedScale = 0.94f)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Tab,
+                onClickLabel = contentDesc,
+                onClick = onClick
+            )
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = label,
-            tint = iconColor,
-            modifier = Modifier.size(22.dp)
+            contentDescription = contentDesc,
+            tint = tintColor,
+            modifier = Modifier
+                .size(21.dp)
+                .graphicsLayer {
+                    scaleX = iconScale
+                    scaleY = iconScale
+                }
+        )
+        Text(
+            text = label,
+            color = tintColor,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
 
-// Equal-column segmented control so switching tabs never changes button width.
+// Equal-column segmented control with smooth animated active selection.
 @Composable
 fun SnapSegmentedControl(
     options: List<String>,
@@ -181,27 +247,44 @@ fun SnapSegmentedControl(
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(colors.elevated)
+            .border(1.dp, colors.border, RoundedCornerShape(14.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         options.forEachIndexed { idx, label ->
             val selected = idx == selectedIndex
+            val interaction = remember { MutableInteractionSource() }
+            val bgColor by animateColorAsState(
+                targetValue = if (selected) colors.surface else Color.Transparent,
+                animationSpec = tween(180),
+                label = "SegBg"
+            )
+            val txtColor by animateColorAsState(
+                targetValue = if (selected) colors.text else colors.textSecondary,
+                animationSpec = tween(180),
+                label = "SegTxt"
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .height(36.dp)
+                    .pressScale(interaction, pressedScale = 0.97f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (selected) colors.surface else Color.Transparent)
-                    .clickable(role = Role.Tab) { onSelect(idx) }
+                    .background(bgColor)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.Tab
+                    ) { onSelect(idx) }
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = label,
-                    color = if (selected) colors.text else colors.textSecondary,
+                    color = txtColor,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -219,17 +302,27 @@ fun RoundIconButton(
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
     iconSize: Dp = 22.dp,
-    containerColor: Color = MaterialTheme.snapColors.elevated,
+    containerColor: Color = MaterialTheme.snapColors.surface,
     contentColor: Color = MaterialTheme.snapColors.text,
     enabled: Boolean = true
 ) {
+    val colors = MaterialTheme.snapColors
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
+            .pressScale(interaction, pressedScale = 0.92f, enabled = enabled)
             .size(size)
             .alpha(if (enabled) 1f else 0.35f)
             .clip(CircleShape)
             .background(containerColor)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .border(1.dp, colors.border, CircleShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -253,13 +346,23 @@ fun SquareIconButton(
     contentColor: Color = MaterialTheme.snapColors.text,
     enabled: Boolean = true
 ) {
+    val colors = MaterialTheme.snapColors
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
+            .pressScale(interaction, pressedScale = 0.92f, enabled = enabled)
             .size(size)
             .alpha(if (enabled) 1f else 0.32f)
             .clip(RoundedCornerShape(11.dp))
             .background(containerColor)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .border(1.dp, colors.border, RoundedCornerShape(11.dp))
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -279,27 +382,37 @@ fun SnapSwitch(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
+    val interaction = remember { MutableInteractionSource() }
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 21.dp else 3.dp,
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = 0.72f,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+        ),
         label = "SnapSwitchThumb"
     )
     val trackColor by animateColorAsState(
         targetValue = if (checked) colors.flash else colors.elevated,
+        animationSpec = tween(180),
         label = "SnapSwitchTrack"
     )
     val thumbColor by animateColorAsState(
         targetValue = if (checked) colors.onFlash else colors.textSecondary,
+        animationSpec = tween(180),
         label = "SnapSwitchKnob"
     )
 
     Box(
         modifier = modifier
+            .pressScale(interaction, pressedScale = 0.94f)
             .width(46.dp)
             .height(28.dp)
             .clip(CircleShape)
             .background(trackColor)
             .border(1.dp, if (checked) Color.Transparent else colors.border, CircleShape)
             .clickable(
+                interactionSource = interaction,
+                indication = null,
                 role = Role.Switch,
                 onClickLabel = contentDescription,
                 onClick = { onCheckedChange(!checked) }
@@ -322,14 +435,30 @@ fun SnapCheckbox(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
+    val bgColor by animateColorAsState(
+        targetValue = if (checked) colors.flash else Color.Transparent,
+        animationSpec = tween(170),
+        label = "SnapCheckBg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (checked) colors.flash else colors.textMuted,
+        animationSpec = tween(170),
+        label = "SnapCheckBorder"
+    )
+    val checkScale by animateFloatAsState(
+        targetValue = if (checked) 1f else 0.4f,
+        animationSpec = SnapMotion.ToggleSpring,
+        label = "SnapCheckScale"
+    )
+
     Box(
         modifier = modifier
             .size(22.dp)
             .clip(RoundedCornerShape(7.dp))
-            .background(if (checked) colors.flash else Color.Transparent)
+            .background(bgColor)
             .border(
                 width = 2.dp,
-                color = if (checked) colors.flash else colors.textMuted,
+                color = borderColor,
                 shape = RoundedCornerShape(7.dp)
             ),
         contentAlignment = Alignment.Center
@@ -339,7 +468,12 @@ fun SnapCheckbox(
                 imageVector = SnapTaskIcons.Check,
                 contentDescription = null,
                 tint = colors.onFlash,
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier
+                    .size(14.dp)
+                    .graphicsLayer {
+                        scaleX = checkScale
+                        scaleY = checkScale
+                    }
             )
         }
     }

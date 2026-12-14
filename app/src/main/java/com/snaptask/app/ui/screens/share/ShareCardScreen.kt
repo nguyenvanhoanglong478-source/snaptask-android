@@ -247,8 +247,8 @@ fun ShareCardScreen(
                 modifier = Modifier
                     .aspectRatio(cardAspect, matchHeightConstraintsFirst = formatIndex == 0)
                     .clip(RoundedCornerShape(30.dp))
-                    .background(Color(0xFFD4FF3A))
-                    .border(1.dp, Color(0x2610120A), RoundedCornerShape(30.dp))
+                    .background(Color(0xFFF7F4EE))
+                    .border(1.5.dp, Color(0xFFE2DCD0), RoundedCornerShape(30.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -258,15 +258,15 @@ fun ShareCardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "snaptask",
-                        color = Color(0xFF10120A),
+                        text = "SnapTask",
+                        color = Color(0xFF181614),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.3).sp
                     )
                     Text(
                         text = dateLabel,
-                        color = Color(0xFF10120A),
+                        color = Color(0xFFCC321B),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -333,7 +333,7 @@ fun ShareCardScreen(
                 ) {
                     Text(
                         text = task.title,
-                        color = Color(0xFF10120A),
+                        color = Color(0xFF181614),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
@@ -344,15 +344,15 @@ fun ShareCardScreen(
                     )
                     Box(
                         modifier = Modifier
-                            .size(26.dp)
+                            .size(28.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF10120A)),
+                            .background(Color(0xFFCC321B)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = SnapTaskIcons.Check,
                             contentDescription = null,
-                            tint = Color(0xFFD4FF3A),
+                            tint = Color(0xFFFFFDF9),
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -363,7 +363,7 @@ fun ShareCardScreen(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(Color(0xE610120A))
+                        .background(Color(0xE6181614))
                         .border(1.dp, Color(0x33FFFFFF), CircleShape)
                         .padding(horizontal = 18.dp, vertical = 12.dp)
                 ) {
@@ -372,13 +372,13 @@ fun ShareCardScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         CircularProgressIndicator(
-                            color = Color(0xFFD4FF3A),
+                            color = Color(0xFFF05238),
                             strokeWidth = 2.5.dp,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = "Đang xuất ảnh…",
-                            color = Color(0xFFFAFAF6),
+                            color = Color(0xFFFFFDF9),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -501,13 +501,13 @@ private fun PosterPhotoSlot(
                 .padding(8.dp)
                 .height(22.dp)
                 .clip(CircleShape)
-                .background(if (isAfter) Color(0xFFD4FF3A) else Color(0xBF0F0F0E))
+                .background(if (isAfter) Color(0xFFCC321B) else Color(0xC7181614))
                 .padding(horizontal = 9.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = tagText,
-                color = if (isAfter) Color(0xFF10120A) else Color(0xFFFAFAF6),
+                color = Color(0xFFFFFDF9),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.ExtraBold
             )
@@ -597,7 +597,7 @@ private fun renderSharePosterAtScale(
     try {
         val canvas = Canvas(poster)
         if (config == Bitmap.Config.RGB_565) {
-            canvas.drawColor(0xFF0A0A09.toInt())
+            canvas.drawColor(0xFFF7F4EE.toInt())
         }
         if (scale != 1f) {
             canvas.scale(scale, scale)
@@ -606,26 +606,32 @@ private fun renderSharePosterAtScale(
         val width = baseWidth
         val height = baseHeight
 
-        val limePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD4FF3A.toInt() }
-        val inkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF10120A.toInt() }
-        val slotBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF171715.toInt() }
+        val paperPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF7F4EE.toInt() }
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFE2DCD0.toInt()
+            style = Paint.Style.STROKE
+            strokeWidth = 4f
+        }
+        val sealPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFCC321B.toInt() }
+        val slotBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFEFEAE0.toInt() }
 
-        canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), 72f, 72f, limePaint)
+        canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), 72f, 72f, paperPaint)
+        canvas.drawRoundRect(RectF(2f, 2f, width - 2f, height - 2f), 70f, 70f, borderPaint)
 
         val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF10120A.toInt()
+            color = 0xFF181614.toInt()
             textSize = 44f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
         val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF10120A.toInt()
+            color = 0xFFCC321B.toInt()
             textSize = 34f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.RIGHT
         }
 
         val pad = 52f
-        canvas.drawText("snaptask", pad, 94f, brandPaint)
+        canvas.drawText("SnapTask", pad, 94f, brandPaint)
         canvas.drawText(dateLabel, width - pad, 92f, datePaint)
 
         val contentTop = 132f
@@ -672,7 +678,7 @@ private fun renderSharePosterAtScale(
         }
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF10120A.toInt()
+            color = 0xFF181614.toInt()
             textSize = 48f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
@@ -681,9 +687,9 @@ private fun renderSharePosterAtScale(
 
         val badgeCx = width - pad - 34f
         val badgeCy = height - 74f
-        canvas.drawCircle(badgeCx, badgeCy, 34f, inkPaint)
+        canvas.drawCircle(badgeCx, badgeCy, 34f, sealPaint)
         val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFFD4FF3A.toInt()
+            color = 0xFFFFFDF9.toInt()
             style = Paint.Style.STROKE
             strokeWidth = 7f
             strokeCap = Paint.Cap.ROUND
@@ -738,7 +744,7 @@ private fun drawPhotoSlotOnCanvas(
     }
 
     val tagTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (isAfter) 0xFF10120A.toInt() else 0xFFFAFAF6.toInt()
+        color = 0xFFFFFDF9.toInt()
         textSize = 28f
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
@@ -750,7 +756,7 @@ private fun drawPhotoSlotOnCanvas(
         rect.top + 80f
     )
     val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (isAfter) 0xFFD4FF3A.toInt() else 0xCC0F0F0E.toInt()
+        color = if (isAfter) 0xFFCC321B.toInt() else 0xCC181614.toInt()
     }
     canvas.drawRoundRect(pillRect, 29f, 29f, pillPaint)
     canvas.drawText(tag, pillRect.left + 22f, pillRect.centerY() + 10f, tagTextPaint)

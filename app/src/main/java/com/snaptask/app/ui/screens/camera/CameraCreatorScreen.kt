@@ -23,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,6 +100,7 @@ import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
 import com.snaptask.app.ui.screens.home.components.QuickNoteBottomSheet
+import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.SnapTaskTheme
 import com.snaptask.app.util.DateTimeUtils
@@ -167,17 +169,17 @@ private val GalleryPhotoIcon: ImageVector by lazy {
     }.build()
 }
 
-// Forced-dark palette keeps the camera viewfinder free of light-mode glare.
-private val CamBg = Color(0xFF0F0F0E)
-private val CamSurface = Color(0xFF1A1A18)
-private val CamElevated = Color(0xFF252522)
-private val CamBorder = Color(0xFF34342F)
-private val CamText = Color(0xFFFAFAF6)
-private val CamTextSec = Color(0xFFB0AFA7)
-private val CamFlash = Color(0xFFD4FF3A)
-private val CamOnFlash = Color(0xFF10120A)
-private val CamHot = Color(0xFFFF5C4D)
-private val CamBubble = Color(0xAD0F0F0E)
+// Forced-dark warm charcoal palette keeps the camera viewfinder glare-free in Vermilion Paper.
+private val CamBg = Color(0xFF141210)
+private val CamSurface = Color(0xFF1F1C19)
+private val CamElevated = Color(0xFF2A2622)
+private val CamBorder = Color(0xFF3A342E)
+private val CamText = Color(0xFFFFFDF9)
+private val CamTextSec = Color(0xFFB6AFA4)
+private val CamFlash = Color(0xFFF05238)
+private val CamOnFlash = Color(0xFF140D0B)
+private val CamHot = Color(0xFFFF6B54)
+private val CamBubble = Color(0xAD141210)
 
 @Composable
 fun CameraCreatorScreen(
@@ -878,7 +880,7 @@ fun CameraCreatorScreen(
                         .align(Alignment.BottomCenter)
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color(0x990F0F0E))
+                                colors = listOf(Color.Transparent, Color(0x99141210))
                             )
                         )
                 )
@@ -1088,12 +1090,19 @@ fun CameraCreatorScreen(
                             )
                         }
 
+                        val shutterInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
+                                .pressScale(shutterInteraction, pressedScale = 0.92f, enabled = !isCapturing)
                                 .size(78.dp)
                                 .clip(CircleShape)
                                 .border(4.dp, CamFlash, CircleShape)
-                                .clickable(enabled = !isCapturing, role = Role.Button) { takePhoto() },
+                                .clickable(
+                                    interactionSource = shutterInteraction,
+                                    indication = null,
+                                    enabled = !isCapturing,
+                                    role = Role.Button
+                                ) { takePhoto() },
                             contentAlignment = Alignment.Center
                         ) {
                             if (isCapturing) {
@@ -1107,7 +1116,7 @@ fun CameraCreatorScreen(
                                     modifier = Modifier
                                         .size(60.dp)
                                         .clip(CircleShape)
-                                        .background(CamFlash)
+                                        .background(CamText)
                                 )
                             }
                         }
@@ -1375,7 +1384,7 @@ private fun PreviewCameraCreatorScreen() {
         CameraCreatorScreen(
             tasks = emptyList(),
             folders = listOf(
-                CustomFolder("nha", "Nhà", "home", 0xFFD4FF3A, true)
+                CustomFolder("nha", "Nhà", "home", 0xFFCC321B, true)
             ),
             hasCameraPermission = false,
             onRequestCameraPermission = {},

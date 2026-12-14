@@ -325,26 +325,11 @@ fun CalendarScreen(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(108.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, colors.bg.copy(alpha = 0.94f), colors.bg)
-                    )
-                )
-        )
-
         FloatingBottomDock(
             activeTab = DockTab.CALENDAR,
             onSelectTab = onSelectDockTab,
             onShutterClick = onOpenCamera,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 12.dp)
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
 }
@@ -421,12 +406,12 @@ private fun CalendarDayCell(
                     .padding(4.dp)
                     .size(21.dp)
                     .clip(CircleShape)
-                    .background(if (isToday) colors.flash else Color(0xBF0F0F0E)),
+                    .background(if (isToday) colors.flash else Color(0xC7181614)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = dayNumber.toString(),
-                    color = if (isToday) colors.onFlash else Color(0xFFFAFAF6),
+                    color = if (isToday) colors.onFlash else Color(0xFFFFFDF9),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -434,7 +419,7 @@ private fun CalendarDayCell(
             if (doneCount > 0) {
                 Text(
                     text = "$doneCount",
-                    color = Color(0xFFFAFAF6),
+                    color = Color(0xFFFFFDF9),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier
@@ -448,8 +433,8 @@ private fun CalendarDayCell(
                         .padding(5.dp)
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFFF5C4D))
-                        .border(1.dp, Color(0xFFFAFAF6), CircleShape)
+                        .background(colors.flash)
+                        .border(1.dp, Color(0xFFFFFDF9), CircleShape)
                 )
             }
         } else {

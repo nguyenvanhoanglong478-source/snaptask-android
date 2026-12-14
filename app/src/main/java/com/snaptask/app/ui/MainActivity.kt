@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun applyEdgeToEdgeBars(darkBars: Boolean) {
-        val lightNavScrim = AndroidColor.argb(0x66, 0x0F, 0x0F, 0x0E)
+        val lightNavScrim = AndroidColor.argb(0x66, 0x18, 0x16, 0x14)
         enableEdgeToEdge(
             statusBarStyle = if (darkBars) {
                 SystemBarStyle.dark(AndroidColor.TRANSPARENT)
@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val prefs = getSharedPreferences(THEME_PREFS_NAME, Context.MODE_PRIVATE)
-        val initialThemeMode = prefs.getString(KEY_THEME_MODE, "DARK") ?: "DARK"
+        val initialThemeMode = prefs.getString(KEY_THEME_MODE, "LIGHT") ?: "LIGHT"
         val initialSystemDark =
             (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val initialIsDark = when (initialThemeMode) {
@@ -143,12 +143,12 @@ class MainActivity : ComponentActivity() {
 
         splashScreen.setOnExitAnimationListener { splashScreenView ->
             val iconView = splashScreenView.iconView
-            val scaleX = ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.18f)
-            val scaleY = ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.18f)
+            val scaleX = ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.08f)
+            val scaleY = ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.08f)
             val alpha = ObjectAnimator.ofFloat(splashScreenView.view, View.ALPHA, 1f, 0f)
             AnimatorSet().apply {
                 playTogether(scaleX, scaleY, alpha)
-                duration = 160
+                duration = 200
                 interpolator = AccelerateDecelerateInterpolator()
                 doOnEnd { splashScreenView.remove() }
                 start()
@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themePrefs = remember { getSharedPreferences(THEME_PREFS_NAME, Context.MODE_PRIVATE) }
             var themeMode by rememberSaveable {
-                mutableStateOf(themePrefs.getString(KEY_THEME_MODE, "DARK") ?: "DARK")
+                mutableStateOf(themePrefs.getString(KEY_THEME_MODE, "LIGHT") ?: "LIGHT")
             }
             val systemDark = isSystemInDarkTheme()
             val isDark = when (themeMode) {
@@ -200,7 +200,7 @@ class MainActivity : ComponentActivity() {
                     val nextMode = if (isDark) "LIGHT" else "DARK"
                     themeMode = nextMode
                     themePrefs.edit().putString(KEY_THEME_MODE, nextMode).apply()
-                    val modeName = if (nextMode == "LIGHT") "Sáng (Snap Pop)" else "Tối (Snap Pop)"
+                    val modeName = if (nextMode == "LIGHT") "Sáng (Vermilion Paper)" else "Tối (Vermilion Paper)"
                     Toast.makeText(this@MainActivity, "Giao diện: $modeName", Toast.LENGTH_SHORT).show()
                 }
 

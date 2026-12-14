@@ -728,26 +728,11 @@ fun HeatmapScreen(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(108.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, colors.bg.copy(alpha = 0.94f), colors.bg)
-                    )
-                )
-        )
-
         FloatingBottomDock(
             activeTab = DockTab.CALENDAR,
             onSelectTab = onSelectDockTab,
             onShutterClick = onOpenCamera,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 12.dp)
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
 }

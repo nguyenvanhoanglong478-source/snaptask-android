@@ -906,7 +906,7 @@ fun TaskDetailScreen(
                                 modifier = Modifier
                                     .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(Color(matchedFolder?.colorHex ?: 0xFFD4FF3A))
+                                    .background(Color(matchedFolder?.colorHex ?: 0xFFCC321B))
                             )
                             Text(
                                 text = currentFolder,
@@ -1352,14 +1352,14 @@ private fun BeforeAfterComparisonBox(
                         .size(44.dp)
                         .shadow(6.dp, CircleShape)
                         .clip(CircleShape)
-                        .background(Color(0xFFFAFAF6))
-                        .border(1.5.dp, Color(0x3310120A), CircleShape),
+                        .background(colors.flash)
+                        .border(2.dp, Color(0xFFFFFDF9), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = SnapTaskIcons.CompareArrows,
                         contentDescription = "Kéo để so sánh",
-                        tint = Color(0xFF10120A),
+                        tint = colors.onFlash,
                         modifier = Modifier.size(20.dp)
                     )
                 }

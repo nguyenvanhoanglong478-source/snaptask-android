@@ -1,12 +1,6 @@
 package com.snaptask.app.ui.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,15 +23,6 @@ import com.snaptask.app.ui.screens.home.HomeScreen
 import com.snaptask.app.ui.screens.recap.WeeklyRecapScreen
 import com.snaptask.app.ui.screens.share.ShareCardScreen
 import com.snaptask.app.ui.theme.snapColors
-
-private val OVERLAY_SCREENS = setOf(
-    ScreenState.DETAIL,
-    ScreenState.SHARE_CARD,
-    ScreenState.WEEKLY_RECAP,
-    ScreenState.CAMERA_AFTER_PROOF
-)
-
-private const val OVERLAY_FADE_MS = 140
 
 @Composable
 fun SnapTaskNavHost(
@@ -91,13 +76,7 @@ fun SnapTaskNavHost(
     AnimatedContent(
         targetState = currentScreen,
         transitionSpec = {
-            val useOverlayFade = targetState in OVERLAY_SCREENS || initialState in OVERLAY_SCREENS
-            if (useOverlayFade) {
-                fadeIn(animationSpec = tween(durationMillis = OVERLAY_FADE_MS)) togetherWith
-                    fadeOut(animationSpec = tween(durationMillis = OVERLAY_FADE_MS))
-            } else {
-                EnterTransition.None togetherWith ExitTransition.None
-            }
+            SnapMotion.screenTransition(initialState, targetState)
         },
         label = "SnapTaskNavHost"
     ) { screen ->

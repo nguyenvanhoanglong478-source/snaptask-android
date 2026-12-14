@@ -288,26 +288,11 @@ fun BoardScreen(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(104.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, colors.bg.copy(alpha = 0.94f), colors.bg)
-                    )
-                )
-        )
-
         FloatingBottomDock(
             activeTab = DockTab.BOARD,
             onSelectTab = onSelectDockTab,
             onShutterClick = onOpenCamera,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 12.dp)
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
 }
@@ -532,13 +517,13 @@ private fun BoardTaskCard(
         )
         validReminder != null -> Triple(
             timeFormat.format(Date(validReminder)),
-            if (hasPhoto) Color(0xC20F0F0E) else colors.surface,
-            if (hasPhoto) Color(0xFFFAFAF6) else colors.text
+            if (hasPhoto) Color(0xC7181614) else colors.surface,
+            if (hasPhoto) Color(0xFFFFFDF9) else colors.text
         )
         validDue != null -> Triple(
             "Hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}",
-            if (hasPhoto) Color(0xC20F0F0E) else colors.surface,
-            if (hasPhoto) Color(0xFFFAFAF6) else colors.text
+            if (hasPhoto) Color(0xC7181614) else colors.surface,
+            if (hasPhoto) Color(0xFFFFFDF9) else colors.text
         )
         isHighPriority -> Triple(
             "Gấp",

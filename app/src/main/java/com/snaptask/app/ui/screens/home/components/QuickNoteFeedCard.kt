@@ -3,6 +3,7 @@ package com.snaptask.app.ui.screens.home.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
+import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import com.snaptask.app.util.DateTimeUtils
@@ -50,6 +52,8 @@ fun QuickNoteFeedCard(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
+    val cardInteraction = remember { MutableInteractionSource() }
+    val checkInteraction = remember { MutableInteractionSource() }
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
     val validReminder = task.reminderTime?.takeIf { it > 0L }
     val validDue = task.dueDate?.takeIf { it > 0L }
@@ -60,7 +64,7 @@ fun QuickNoteFeedCard(
 
     val statusChipLabel = when {
         isReminderOverdue && validReminder != null -> "Trễ ${formatOverdueDuration(nowMillis - validReminder)}"
-        isDueOverdue && validDue != null -> "Quá hạn · ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}"
+        isDueOverdue && validDue != null -> "Quá hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}"
         validReminder != null -> "Nhắc ${timeFormat.format(Date(validReminder))}"
         validDue != null -> "Hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}"
         isHighPriority -> "Gấp"
@@ -70,11 +74,16 @@ fun QuickNoteFeedCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
+            .pressScale(cardInteraction, pressedScale = 0.985f)
+            .clip(RoundedCornerShape(22.dp))
             .background(colors.surface)
-            .border(1.dp, colors.border, RoundedCornerShape(26.dp))
-            .clickable(onClick = onCardClick)
-            .padding(18.dp)
+            .border(1.dp, colors.border, RoundedCornerShape(22.dp))
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = null,
+                onClick = onCardClick
+            )
+            .padding(16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -89,14 +98,13 @@ fun QuickNoteFeedCard(
                     imageVector = SnapTaskIcons.TextAa,
                     contentDescription = null,
                     tint = colors.textSecondary,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(15.dp)
                 )
                 Text(
-                    text = "GHI CHÚ NHANH",
+                    text = "Ghi chú nhanh",
                     color = colors.textSecondary,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.5.sp
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
@@ -109,7 +117,7 @@ fun QuickNoteFeedCard(
                         .background(if (isUrgentBadge) colors.urgentSoft else colors.elevated)
                         .border(
                             1.dp,
-                            if (isUrgentBadge) colors.urgent.copy(alpha = 0.45f) else colors.border,
+                            if (isUrgentBadge) colors.urgent.copy(alpha = 0.35f) else colors.border,
                             CircleShape
                         )
                         .padding(horizontal = 10.dp),
@@ -118,7 +126,7 @@ fun QuickNoteFeedCard(
                     Text(
                         text = statusChipLabel,
                         color = if (isUrgentBadge) colors.urgent else colors.text,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -132,10 +140,10 @@ fun QuickNoteFeedCard(
         Text(
             text = task.title,
             color = colors.text,
-            fontSize = 20.sp,
-            lineHeight = 26.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.3).sp,
+            fontSize = 18.sp,
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.2).sp,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis
         )
@@ -169,7 +177,7 @@ fun QuickNoteFeedCard(
             val doneCount = subs.count { it.isDone }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Checklist: $doneCount/${subs.size} bước nhỏ",
+                text = "Các bước nhỏ: $doneCount/${subs.size}",
                 color = colors.textSecondary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
@@ -185,8 +193,8 @@ fun QuickNoteFeedCard(
         ) {
             Box(
                 modifier = Modifier
-                    .widthIn(min = 96.dp)
-                    .height(34.dp)
+                    .widthIn(min = 90.dp)
+                    .height(32.dp)
                     .clip(CircleShape)
                     .background(colors.elevated)
                     .border(1.dp, colors.border, CircleShape)
@@ -202,13 +210,13 @@ fun QuickNoteFeedCard(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(Color(folder?.colorHex ?: 0xFFD4FF3A))
+                            .background(Color(folder?.colorHex ?: 0xFFCC321B))
                     )
                     Text(
                         text = task.folderName,
                         color = colors.text,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -217,10 +225,14 @@ fun QuickNoteFeedCard(
 
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(colors.flash)
+                    .pressScale(checkInteraction, pressedScale = 0.88f)
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.elevated)
+                    .border(1.dp, colors.borderHighlight, RoundedCornerShape(12.dp))
                     .clickable(
+                        interactionSource = checkInteraction,
+                        indication = null,
                         role = Role.Button,
                         onClickLabel = "Hoàn thành ghi chú",
                         onClick = onCompleteClick
@@ -230,7 +242,7 @@ fun QuickNoteFeedCard(
                 Icon(
                     imageVector = SnapTaskIcons.Check,
                     contentDescription = "Hoàn thành",
-                    tint = colors.onFlash,
+                    tint = colors.text,
                     modifier = Modifier.size(19.dp)
                 )
             }

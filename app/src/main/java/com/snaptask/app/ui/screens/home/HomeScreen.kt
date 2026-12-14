@@ -1,11 +1,12 @@
 package com.snaptask.app.ui.screens.home
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -55,6 +54,8 @@ import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.components.DockTab
 import com.snaptask.app.ui.components.FloatingBottomDock
 import com.snaptask.app.ui.components.SnapDateHelper
+import com.snaptask.app.ui.components.SnapMotion
+import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.screens.home.components.CompletedBentoTile
 import com.snaptask.app.ui.screens.home.components.CompletionProofBottomSheet
@@ -162,13 +163,13 @@ fun HomeScreen(
         smartProofEnabled
     ) {
         buildList {
-            add(SmartFilterChip("all", "Cần làm · ${openTasks.size}"))
-            add(SmartFilterChip("done", "Đã xong · ${completedTasks.size}"))
+            add(SmartFilterChip("all", "Cần làm (${openTasks.size})"))
+            add(SmartFilterChip("done", "Đã xong (${completedTasks.size})"))
             if (smartUrgentEnabled) {
-                add(SmartFilterChip("urgent", "Gấp & Trễ · ${urgentTasks.size}"))
+                add(SmartFilterChip("urgent", "Gấp & Trễ (${urgentTasks.size})"))
             }
             if (smartProofEnabled) {
-                add(SmartFilterChip("proof", "Trước / Sau · ${proofTasks.size}"))
+                add(SmartFilterChip("proof", "Trước / Sau (${proofTasks.size})"))
             }
         }
     }
@@ -176,7 +177,7 @@ fun HomeScreen(
     val folderFilters = remember(folders, openTasks) {
         folders.map { f ->
             val folderOpen = openTasks.count { it.folderName.equals(f.name, ignoreCase = true) }
-            val label = if (folderOpen > 0) "${f.name} · $folderOpen" else f.name
+            val label = if (folderOpen > 0) "${f.name} ($folderOpen)" else f.name
             FolderFilterChip(
                 key = "folder:${f.name}",
                 label = label,
@@ -219,10 +220,10 @@ fun HomeScreen(
 
     val completedSectionTitle = remember(effectiveFilter, visibleCompletedGrid.size) {
         when {
-            effectiveFilter == "done" -> "TẤT CẢ ĐÃ XONG · ${visibleCompletedGrid.size}"
-            effectiveFilter == "proof" -> "BỘ SƯU TẬP TRƯỚC / SAU · ${visibleCompletedGrid.size}"
-            effectiveFilter.startsWith("folder:") -> "ĐÃ XONG TRONG THƯ MỤC · ${visibleCompletedGrid.size}"
-            else -> "ĐÃ XONG HÔM NAY · ${visibleCompletedGrid.size}"
+            effectiveFilter == "done" -> "Tất cả đã xong (${visibleCompletedGrid.size})"
+            effectiveFilter == "proof" -> "Album Trước / Sau (${visibleCompletedGrid.size})"
+            effectiveFilter.startsWith("folder:") -> "Đã xong trong thư mục (${visibleCompletedGrid.size})"
+            else -> "Đã xong hôm nay (${visibleCompletedGrid.size})"
         }
     }
 
@@ -233,12 +234,9 @@ fun HomeScreen(
             stampScale.snapTo(0.45f)
             stampScale.animateTo(
                 targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
+                animationSpec = SnapMotion.StampSpring
             )
-            delay(220)
+            delay(210)
             stampedTaskId = -1L
             if (task.hasImage) {
                 proofTargetTask = task
@@ -257,16 +255,18 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
-            contentPadding = PaddingValues(bottom = 136.dp)
+            contentPadding = PaddingValues(bottom = 112.dp)
         ) {
-            item(key = "header") {
+            item(key = "header", contentType = "header") {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     HomeHeader(
                         nowMillis = nowBucketMillis,
                         isDarkTheme = isDarkTheme,
                         onOpenCalendar = onOpenCalendar,
                         onToggleTheme = onToggleTheme,
-                        onOpenRecap = onOpenRecap
+                        onOpenRecap = onOpenRecap,
+                        doneTodayCount = completedToday.size,
+                        totalTodayCount = completedToday.size + openTasks.size
                     )
 
                     WeekStripRow(
@@ -277,40 +277,56 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    // Row 1: Smart status filters
+                    // Row 1: Editorial smart status filters
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(smartFilters, key = { it.key }) { chip ->
                             val selected = chip.key == effectiveFilter
+                            val interaction = remember { MutableInteractionSource() }
+                            val bg by animateColorAsState(
+                                targetValue = if (selected) colors.text else colors.elevated,
+                                animationSpec = tween(170),
+                                label = "FilterBg"
+                            )
+                            val fg by animateColorAsState(
+                                targetValue = if (selected) colors.bg else colors.textSecondary,
+                                animationSpec = tween(170),
+                                label = "FilterFg"
+                            )
                             Box(
                                 modifier = Modifier
-                                    .widthIn(min = 96.dp)
+                                    .pressScale(interaction, pressedScale = 0.95f)
+                                    .widthIn(min = 90.dp)
                                     .height(34.dp)
                                     .clip(CircleShape)
-                                    .background(if (selected) colors.flash else colors.surface)
+                                    .background(bg)
                                     .border(
                                         width = 1.dp,
-                                        color = if (selected) colors.flash else colors.border,
+                                        color = if (selected) colors.text else colors.border,
                                         shape = CircleShape
                                     )
-                                    .clickable(role = Role.Tab) { activeFilter = chip.key }
+                                    .clickable(
+                                        interactionSource = interaction,
+                                        indication = null,
+                                        role = Role.Tab
+                                    ) { activeFilter = chip.key }
                                     .padding(horizontal = 13.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = chip.label,
-                                    color = if (selected) colors.onFlash else colors.text,
+                                    color = fg,
                                     fontSize = 12.sp,
-                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                                     maxLines = 1
                                 )
                             }
                         }
                     }
 
-                    // Row 2: Visually separated custom Folder chips
+                    // Row 2: Visually distinct custom folder chips
                     if (folderFilters.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(6.dp))
                         LazyRow(
@@ -323,7 +339,7 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .size(30.dp)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(colors.elevated)
+                                        .background(colors.surface)
                                         .border(1.dp, colors.border, RoundedCornerShape(10.dp))
                                         .clickable(role = Role.Button, onClick = onOpenFolders),
                                     contentAlignment = Alignment.Center
@@ -338,17 +354,23 @@ fun HomeScreen(
                             }
                             items(folderFilters, key = { it.key }) { chip ->
                                 val selected = chip.key == effectiveFilter
+                                val interaction = remember { MutableInteractionSource() }
                                 Box(
                                     modifier = Modifier
+                                        .pressScale(interaction, pressedScale = 0.95f)
                                         .height(30.dp)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(if (selected) colors.text else colors.elevated)
+                                        .background(if (selected) colors.accentSoft else colors.surface)
                                         .border(
                                             width = 1.dp,
-                                            color = if (selected) colors.text else colors.border,
+                                            color = if (selected) colors.flash else colors.border,
                                             shape = RoundedCornerShape(10.dp)
                                         )
-                                        .clickable(role = Role.Tab) {
+                                        .clickable(
+                                            interactionSource = interaction,
+                                            indication = null,
+                                            role = Role.Tab
+                                        ) {
                                             activeFilter = if (selected) "all" else chip.key
                                         }
                                         .padding(horizontal = 10.dp),
@@ -367,14 +389,14 @@ fun HomeScreen(
                                         Icon(
                                             imageVector = SnapTaskIcons.folderIconByKey(chip.iconKey),
                                             contentDescription = null,
-                                            tint = if (selected) colors.bg else colors.textSecondary,
+                                            tint = if (selected) colors.flash else colors.textSecondary,
                                             modifier = Modifier.size(13.dp)
                                         )
                                         Text(
                                             text = chip.label,
-                                            color = if (selected) colors.bg else colors.text,
+                                            color = if (selected) colors.flash else colors.text,
                                             fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
                                             maxLines = 1
                                         )
                                     }
@@ -383,19 +405,19 @@ fun HomeScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                 }
             }
 
             if (isLoading) {
-                item(key = "loading_state") {
+                item(key = "loading_state", contentType = "loading") {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 20.dp)
-                            .clip(RoundedCornerShape(28.dp))
+                            .clip(RoundedCornerShape(22.dp))
                             .background(colors.surface)
-                            .border(1.dp, colors.border, RoundedCornerShape(28.dp))
+                            .border(1.dp, colors.border, RoundedCornerShape(22.dp))
                             .padding(vertical = 44.dp, horizontal = 24.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -404,7 +426,7 @@ fun HomeScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             CircularProgressIndicator(
-                                color = colors.hm4,
+                                color = colors.flash,
                                 strokeWidth = 3.dp,
                                 modifier = Modifier.size(32.dp)
                             )
@@ -418,7 +440,7 @@ fun HomeScreen(
                     }
                 }
             } else if (visibleOpenTasks.isEmpty() && visibleCompletedGrid.isEmpty()) {
-                item(key = "empty_state") {
+                item(key = "empty_state", contentType = "empty") {
                     FeedEmptyCard(
                         isFirstRun = tasks.isEmpty(),
                         filterKey = effectiveFilter,
@@ -428,10 +450,18 @@ fun HomeScreen(
                     )
                 }
             } else {
-                items(visibleOpenTasks, key = { "open_${it.id}" }) { task ->
+                items(
+                    items = visibleOpenTasks,
+                    key = { "open_${it.id}" },
+                    contentType = { if (it.hasImage) "photo_card" else "note_card" }
+                ) { task ->
                     val folderMatch = folderByName[task.folderName.lowercase(Locale.getDefault())]
                     val cadence = repeatByTaskId[task.id] ?: RepeatCadence.fromKeyOrTag(task.tag)
-                    Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(horizontal = 16.dp, vertical = 7.dp)
+                    ) {
                         if (task.hasImage) {
                             PhotoFeedTaskCard(
                                 task = task,
@@ -457,7 +487,7 @@ fun HomeScreen(
                 }
 
                 if (visibleCompletedGrid.isNotEmpty()) {
-                    item(key = "completed_header") {
+                    item(key = "completed_header", contentType = "section_header") {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -467,10 +497,9 @@ fun HomeScreen(
                         ) {
                             Text(
                                 text = completedSectionTitle,
-                                color = colors.textMuted,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.6.sp
+                                color = colors.textSecondary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
                             )
                             Row(
                                 modifier = Modifier
@@ -482,14 +511,14 @@ fun HomeScreen(
                             ) {
                                 Text(
                                     text = "Nhìn lại tuần",
-                                    color = colors.text,
+                                    color = colors.flash,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Icon(
                                     imageVector = SnapTaskIcons.ChevronRight,
                                     contentDescription = null,
-                                    tint = colors.text,
+                                    tint = colors.flash,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -497,11 +526,16 @@ fun HomeScreen(
                     }
 
                     val rows = visibleCompletedGrid.chunked(2)
-                    items(rows, key = { row -> "done_row_${row.first().id}" }) { rowTasks ->
+                    items(
+                        items = rows,
+                        key = { row -> "done_row_${row.first().id}" },
+                        contentType = { "done_row" }
+                    ) { rowTasks ->
                         Row(
                             modifier = Modifier
+                                .animateItem()
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 5.dp),
+                                .padding(horizontal = 16.dp, vertical = 5.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             CompletedBentoTile(
@@ -532,26 +566,11 @@ fun HomeScreen(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(112.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, colors.bg.copy(alpha = 0.94f), colors.bg)
-                    )
-                )
-        )
-
         FloatingBottomDock(
             activeTab = DockTab.TODAY,
             onSelectTab = onSelectDockTab,
             onShutterClick = onOpenCamera,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 12.dp)
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
 
