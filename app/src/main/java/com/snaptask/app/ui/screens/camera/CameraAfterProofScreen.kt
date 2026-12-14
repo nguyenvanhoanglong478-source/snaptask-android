@@ -2,6 +2,7 @@ package com.snaptask.app.ui.screens.camera
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,7 +38,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -69,7 +73,10 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.LocalLiquidGlassBackdrop
 import com.snaptask.app.ui.components.liquidGlass
+import com.snaptask.app.ui.components.liquidGlassBackdropSource
+import com.snaptask.app.ui.components.rememberLiquidGlassBackdropState
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.SnapTaskTheme
 import com.snaptask.app.ui.theme.snapColors
@@ -77,6 +84,8 @@ import com.snaptask.app.util.FileUtils
 import com.snaptask.app.util.ImageCompressor
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @Composable
@@ -92,6 +101,7 @@ fun CameraAfterProofScreen(
     val haptic = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val cameraBackdrop = rememberLiquidGlassBackdropState()
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -108,7 +118,8 @@ fun CameraAfterProofScreen(
     var capturedPhotoPath by remember { mutableStateOf<String?>(null) }
     var isPhotoSaved by remember { mutableStateOf(false) }
     var isCompressingGallery by remember { mutableStateOf(false) }
-    var completionCaption by remember { mutableStateOf("") }
+    var completionCaption by remember { mutableStateOf(task.completionCaption ?: "") }
+    var showGhostBeforeOverlay by remember { mutableStateOf(false) }
 
     val cameraState = if (capturedPhotoPath != null) CameraState.CAPTURED else CameraState.PREVIEWING
 
@@ -127,6 +138,19 @@ fun CameraAfterProofScreen(
         isPreviewing = cameraState == CameraState.PREVIEWING,
         onError = ::showCameraError
     )
+
+    // Live 30fps backdrop updates for real AGSL Liquid Glass refraction over the camera stream.
+    LaunchedEffect(cameraState, hasCameraPermission) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            cameraState == CameraState.PREVIEWING &&
+            hasCameraPermission
+        ) {
+            while (isActive) {
+                cameraBackdrop.invalidateFrame()
+                delay(33L)
+            }
+        }
+    }
 
     val isBusy = cameraController.isCapturing || isCompressingGallery
 
@@ -189,601 +213,666 @@ fun CameraAfterProofScreen(
     val beforeFile = remember(task.beforeImageUri) {
         task.beforeImageUri.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.exists() }
     }
-    val viewfinderShape = RoundedCornerShape(32.dp)
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(colors.bg)
-            .imePadding()
     ) {
-        Column(
+        // LAYER 1 (BACKDROP SOURCE): Full-bleed live camera + optional Before Ghost Alignment Overlay
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .liquidGlassBackdropSource(cameraBackdrop)
         ) {
-            // Symmetrical Top Header: [42dp Close] | [Centered Task Title] | [42dp Flash]
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val closeInteraction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .liquidGlass(
-                            shape = CircleShape,
-                            tone = GlassTone.Neutral,
-                            interactionSource = closeInteraction,
-                            pressedScale = 0.92f
-                        )
-                        .clickable(
-                            interactionSource = closeInteraction,
-                            indication = null,
-                            role = Role.Button,
-                            onClickLabel = "Đóng màn hình chụp kết quả"
-                        ) { handleClose() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = SnapTaskIcons.Close,
-                        contentDescription = "Đóng",
-                        tint = colors.text,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = task.title,
-                        color = colors.text,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = "ẢNH KẾT QUẢ (SAU)",
-                        color = colors.flash,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.4.sp
-                    )
-                }
-
-                val isFlashSupported =
-                    cameraState == CameraState.PREVIEWING && hasCameraPermission && cameraController.hasFlashUnit
-                val isFlashActive = isFlashSupported && cameraController.flashMode != CameraFlashMode.OFF
-                val flashInteraction = remember { MutableInteractionSource() }
-
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .liquidGlass(
-                            shape = CircleShape,
-                            tone = if (isFlashActive) GlassTone.Accent else GlassTone.Neutral,
-                            interactionSource = flashInteraction,
-                            pressedScale = 0.92f,
-                            enabled = isFlashSupported
-                        )
-                        .clickable(
-                            interactionSource = flashInteraction,
-                            indication = null,
-                            enabled = isFlashSupported,
-                            role = Role.Button,
-                            onClickLabel = "Chế độ đèn flash"
-                        ) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            cameraController.cycleFlashMode()
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = when (cameraController.flashMode) {
-                            CameraFlashMode.OFF -> SnapTaskIcons.FlashOff
-                            CameraFlashMode.AUTO -> SnapTaskIcons.FlashAuto
-                            CameraFlashMode.ON, CameraFlashMode.TORCH -> SnapTaskIcons.FlashOn
-                        },
-                        contentDescription = "Đèn flash",
-                        tint = if (isFlashActive) colors.onFlash else colors.text,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-            }
-
-            // Rounded Viewfinder / Proof Photo Card
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
-                    .shadow(
-                        elevation = 10.dp,
-                        shape = viewfinderShape,
-                        ambientColor = Color(0x1F000000),
-                        spotColor = Color(0x2B000000)
-                    )
-                    .clip(viewfinderShape)
-                    .background(colors.surface)
-                    .border(1.dp, colors.border, viewfinderShape)
-            ) {
-                if (cameraState == CameraState.PREVIEWING) {
-                    if (hasCameraPermission) {
-                        CameraLiveViewport(
-                            controller = cameraController,
-                            modifier = Modifier.fillMaxSize()
-                        )
-
-                        if (cameraController.showShutterFlash) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color.White.copy(alpha = 0.55f))
-                            )
-                        }
-                    } else {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(28.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .liquidGlass(shape = CircleShape, tone = GlassTone.Selected),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = SnapTaskIcons.Camera,
-                                    contentDescription = null,
-                                    tint = colors.flash,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                text = "Cấp quyền máy ảnh để chụp ảnh Sau",
-                                color = colors.text,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(20.dp))
-
-                            val permInteraction = remember { MutableInteractionSource() }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(0.82f)
-                                    .height(48.dp)
-                                    .liquidGlass(
-                                        shape = CircleShape,
-                                        tone = GlassTone.Accent,
-                                        interactionSource = permInteraction,
-                                        pressedScale = 0.95f
-                                    )
-                                    .clickable(
-                                        interactionSource = permInteraction,
-                                        indication = null,
-                                        role = Role.Button
-                                    ) {
-                                        permissionLauncher.launch(Manifest.permission.CAMERA)
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Cấp quyền máy ảnh",
-                                    color = colors.onFlash,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    val afterFile = remember(capturedPhotoPath) {
-                        capturedPhotoPath?.let { File(it) }
-                    }
-                    if (afterFile != null) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(afterFile)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = "Ảnh kết quả Sau",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0.0f to Color(0x33000000),
-                                    0.55f to Color.Transparent,
-                                    1.0f to Color(0xAD0E0C0B)
-                                )
-                            )
+            if (cameraState == CameraState.PREVIEWING) {
+                if (hasCameraPermission) {
+                    CameraLivePreviewSurface(
+                        controller = cameraController,
+                        modifier = Modifier.fillMaxSize()
                     )
 
-                    // Top-right "SAU" badge
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(14.dp)
-                            .height(28.dp)
-                            .liquidGlass(shape = CircleShape, tone = GlassTone.Success)
-                            .padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "SAU · ĐÃ XONG",
-                            color = colors.done,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-
-                    // Bottom floating completion note input
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 14.dp)
-                            .liquidGlass(
-                                shape = RoundedCornerShape(20.dp),
-                                tone = GlassTone.CameraOverlay
-                            )
-                            .padding(horizontal = 16.dp, vertical = 13.dp)
-                    ) {
-                        if (completionCaption.isEmpty()) {
-                            Text(
-                                text = "Ghi chú kết quả hoàn thành (tuỳ chọn)...",
-                                color = Color(0xBAFFFDF9),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                        BasicTextField(
-                            value = completionCaption,
-                            onValueChange = { if (it.length <= 140) completionCaption = it },
-                            singleLine = true,
-                            textStyle = TextStyle(
-                                color = Color(0xFFFFFDF9),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            cursorBrush = SolidColor(colors.flash),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(
-                                onDone = { focusManager.clearFocus() }
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-
-                // Before Photo Reference PiP Thumbnail at Top-Start
-                if (beforeFile != null) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(14.dp)
-                            .size(width = 82.dp, height = 104.dp)
-                            .shadow(6.dp, RoundedCornerShape(18.dp))
-                            .clip(RoundedCornerShape(18.dp))
-                            .border(1.5.dp, Color(0xB3FFFFFF), RoundedCornerShape(18.dp))
-                    ) {
+                    // Optional translucent ghost overlay of Before photo to match the exact framing angle
+                    if (showGhostBeforeOverlay && beforeFile != null) {
                         AsyncImage(
                             model = ImageRequest.Builder(context)
                                 .data(beforeFile)
-                                .size(240)
-                                .crossfade(true)
+                                .size(900)
                                 .build(),
-                            contentDescription = "Ảnh Trước đối chiếu",
+                            contentDescription = "Lớp gióng khung ảnh Trước",
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .alpha(0.32f)
                         )
+                    }
+
+                    if (cameraController.showShutterFlash) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.White.copy(alpha = 0.45f))
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.bg)
+                    )
+                }
+            } else {
+                val afterFile = remember(capturedPhotoPath) {
+                    capturedPhotoPath?.let { File(it) }
+                }
+                if (afterFile != null) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(afterFile)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = "Ảnh kết quả Sau",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+
+            val edgeTint = if (colors.isDark) Color(0xFF0E0C0B) else Color(0xFFF7F4EE)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to edgeTint.copy(alpha = if (colors.isDark) 0.56f else 0.48f),
+                            1.0f to Color.Transparent
+                        )
+                    )
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Transparent,
+                            1.0f to edgeTint.copy(alpha = if (colors.isDark) 0.68f else 0.58f)
+                        )
+                    )
+            )
+        }
+
+        if (cameraState == CameraState.PREVIEWING && hasCameraPermission) {
+            CameraFocusReticleOverlay(
+                controller = cameraController,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        // LAYER 2 (FLOATING LIQUID GLASS HUD)
+        CompositionLocalProvider(LocalLiquidGlassBackdrop provides cameraBackdrop) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Symmetrical Top Header: [42dp Close] | [Glass Title Capsule] | [42dp Flash]
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    val closeInteraction = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.CameraOverlay,
+                                interactionSource = closeInteraction,
+                                pressedScale = 0.92f
+                            )
+                            .clickable(
+                                interactionSource = closeInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClickLabel = "Đóng màn hình chụp kết quả"
+                            ) { handleClose() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = SnapTaskIcons.Close,
+                            contentDescription = "Đóng",
+                            tint = colors.text,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.CameraOverlay
+                            )
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = task.title,
+                            color = colors.text,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "ẢNH KẾT QUẢ (SAU)",
+                            color = colors.flash,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.4.sp
+                        )
+                    }
+
+                    val isFlashSupported =
+                        cameraState == CameraState.PREVIEWING && hasCameraPermission && cameraController.hasFlashUnit
+                    val isFlashActive = isFlashSupported && cameraController.flashMode != CameraFlashMode.OFF
+                    val flashInteraction = remember { MutableInteractionSource() }
+
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = if (isFlashActive) GlassTone.Accent else GlassTone.CameraOverlay,
+                                interactionSource = flashInteraction,
+                                pressedScale = 0.92f,
+                                enabled = isFlashSupported
+                            )
+                            .clickable(
+                                interactionSource = flashInteraction,
+                                indication = null,
+                                enabled = isFlashSupported,
+                                role = Role.Button,
+                                onClickLabel = "Chế độ đèn flash"
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                cameraController.cycleFlashMode()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = when (cameraController.flashMode) {
+                                CameraFlashMode.OFF -> SnapTaskIcons.FlashOff
+                                CameraFlashMode.AUTO -> SnapTaskIcons.FlashAuto
+                                CameraFlashMode.ON, CameraFlashMode.TORCH -> SnapTaskIcons.FlashOn
+                            },
+                            contentDescription = "Đèn flash",
+                            tint = if (isFlashActive) colors.onFlash else colors.text,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                }
+
+                // Middle Viewport: Before PiP Reference (Tap to Toggle Ghost Alignment!) + Lens Controls / Caption
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 16.dp)
+                ) {
+                    if (beforeFile != null) {
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(top = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 82.dp, height = 104.dp)
+                                    .shadow(6.dp, RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .border(
+                                        width = if (showGhostBeforeOverlay) 2.dp else 1.5.dp,
+                                        color = if (showGhostBeforeOverlay) colors.flash else Color(0xB3FFFFFF),
+                                        shape = RoundedCornerShape(18.dp)
+                                    )
+                                    .clickable(
+                                        enabled = cameraState == CameraState.PREVIEWING,
+                                        role = Role.Switch
+                                    ) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        showGhostBeforeOverlay = !showGhostBeforeOverlay
+                                    }
+                            ) {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(context)
+                                        .data(beforeFile)
+                                        .size(240)
+                                        .crossfade(true)
+                                        .build(),
+                                    contentDescription = "Ảnh Trước đối chiếu",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = 5.dp)
+                                        .liquidGlass(shape = CircleShape, tone = GlassTone.CameraOverlay)
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = if (showGhostBeforeOverlay) "GIÓNG BẬT" else "TRƯỚC",
+                                        color = if (showGhostBeforeOverlay) colors.flash else colors.text,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
+                            if (cameraState == CameraState.PREVIEWING) {
+                                Text(
+                                    text = "Chạm để gióng góc",
+                                    color = colors.text,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    if (cameraState == CameraState.PREVIEWING) {
+                        if (hasCameraPermission) {
+                            CameraLensControlPills(
+                                controller = cameraController,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 10.dp)
+                            )
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .fillMaxWidth()
+                                    .liquidGlass(
+                                        shape = RoundedCornerShape(30.dp),
+                                        tone = GlassTone.CameraOverlay
+                                    )
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "Cấp quyền máy ảnh để chụp ảnh Sau",
+                                    color = colors.text,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                val permInteraction = remember { MutableInteractionSource() }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .liquidGlass(
+                                            shape = CircleShape,
+                                            tone = GlassTone.Accent,
+                                            interactionSource = permInteraction,
+                                            pressedScale = 0.95f
+                                        )
+                                        .clickable(
+                                            interactionSource = permInteraction,
+                                            indication = null,
+                                            role = Role.Button
+                                        ) {
+                                            permissionLauncher.launch(Manifest.permission.CAMERA)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Cấp quyền máy ảnh",
+                                        color = colors.onFlash,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 4.dp)
+                                .height(28.dp)
+                                .liquidGlass(shape = CircleShape, tone = GlassTone.Success)
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "SAU · ĐÃ XONG",
+                                color = colors.done,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .padding(bottom = 5.dp)
-                                .liquidGlass(shape = CircleShape, tone = GlassTone.CameraOverlay)
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                .fillMaxWidth()
+                                .padding(bottom = 10.dp)
+                                .liquidGlass(
+                                    shape = RoundedCornerShape(22.dp),
+                                    tone = GlassTone.CameraOverlay
+                                )
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
-                            Text(
-                                text = "TRƯỚC",
-                                color = Color(0xFFFFFDF9),
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.ExtraBold
+                            if (completionCaption.isEmpty()) {
+                                Text(
+                                    text = "Ghi chú kết quả hoàn thành (tuỳ chọn)...",
+                                    color = colors.textSecondary,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                            BasicTextField(
+                                value = completionCaption,
+                                onValueChange = { if (it.length <= 140) completionCaption = it },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    color = colors.text,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                cursorBrush = SolidColor(colors.flash),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(
+                                    onDone = { focusManager.clearFocus() }
+                                ),
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
                 }
 
-                if (isBusy) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color(0x52000000)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            color = colors.flash,
-                            strokeWidth = 3.dp,
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
-                }
-            }
-
-            // Symmetrical Shutter / Save Bar
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 18.dp)
-                    .height(84.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (cameraState == CameraState.PREVIEWING) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Left Wing: Gallery Picker
-                        Box(
-                            modifier = Modifier.weight(1f),
-                            contentAlignment = Alignment.Center
+                // Symmetrical Shutter / Save Bar
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 18.dp)
+                        .height(84.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (cameraState == CameraState.PREVIEWING) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val galleryInteraction = remember { MutableInteractionSource() }
+                            Box(
+                                modifier = Modifier.weight(1f),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val galleryInteraction = remember { MutableInteractionSource() }
+                                Box(
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .liquidGlass(
+                                            shape = CircleShape,
+                                            tone = GlassTone.CameraOverlay,
+                                            interactionSource = galleryInteraction,
+                                            pressedScale = 0.92f,
+                                            enabled = !isBusy
+                                        )
+                                        .clickable(
+                                            interactionSource = galleryInteraction,
+                                            indication = null,
+                                            enabled = !isBusy,
+                                            role = Role.Button,
+                                            onClickLabel = "Chọn ảnh kết quả từ thư viện"
+                                        ) { openGalleryPicker() },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = SnapTaskIcons.Gallery,
+                                        contentDescription = "Chọn ảnh kết quả từ thư viện",
+                                        tint = colors.text,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+
+                            val shutterInteraction = remember { MutableInteractionSource() }
+                            val canShoot = hasCameraPermission && !isBusy
                             Box(
                                 modifier = Modifier
-                                    .size(52.dp)
+                                    .size(78.dp)
                                     .liquidGlass(
                                         shape = CircleShape,
-                                        tone = GlassTone.Neutral,
-                                        interactionSource = galleryInteraction,
+                                        tone = GlassTone.CameraOverlay,
+                                        interactionSource = shutterInteraction,
+                                        pressedScale = 0.91f,
+                                        enabled = canShoot,
+                                        borderWidth = 1.5.dp
+                                    )
+                                    .clickable(
+                                        interactionSource = shutterInteraction,
+                                        indication = null,
+                                        enabled = canShoot,
+                                        role = Role.Button,
+                                        onClickLabel = "Chụp ảnh kết quả"
+                                    ) {
+                                        cameraController.capturePhoto(
+                                            filePrefix = "proof_raw_",
+                                            onTriggerHaptic = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            },
+                                            onCaptured = { path ->
+                                                val previousUnsaved = if (!isPhotoSaved) capturedPhotoPath else null
+                                                capturedPhotoPath = path
+                                                isPhotoSaved = false
+                                                if (previousUnsaved != null && previousUnsaved != path) {
+                                                    FileUtils.deleteTaskImages(previousUnsaved)
+                                                }
+                                            }
+                                        )
+                                    }
+                                    .padding(7.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .shadow(
+                                            elevation = 8.dp,
+                                            shape = CircleShape,
+                                            ambientColor = colors.flash.copy(alpha = 0.45f),
+                                            spotColor = colors.flash.copy(alpha = 0.45f)
+                                        )
+                                        .liquidGlass(
+                                            shape = CircleShape,
+                                            tone = GlassTone.Accent,
+                                            borderWidth = 1.dp
+                                        )
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier.weight(1f),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val flipInteraction = remember { MutableInteractionSource() }
+                                val canFlip = hasCameraPermission && !isBusy
+                                Box(
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .liquidGlass(
+                                            shape = CircleShape,
+                                            tone = GlassTone.CameraOverlay,
+                                            interactionSource = flipInteraction,
+                                            pressedScale = 0.92f,
+                                            enabled = canFlip
+                                        )
+                                        .clickable(
+                                            interactionSource = flipInteraction,
+                                            indication = null,
+                                            enabled = canFlip,
+                                            role = Role.Button,
+                                            onClickLabel = "Đổi camera"
+                                        ) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            cameraController.flipCamera()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = SnapTaskIcons.CameraFlip,
+                                        contentDescription = "Đổi camera",
+                                        tint = colors.text,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val retakeInteraction = remember { MutableInteractionSource() }
+                            Box(
+                                modifier = Modifier
+                                    .size(54.dp)
+                                    .liquidGlass(
+                                        shape = CircleShape,
+                                        tone = GlassTone.CameraOverlay,
+                                        interactionSource = retakeInteraction,
                                         pressedScale = 0.92f,
                                         enabled = !isBusy
                                     )
                                     .clickable(
-                                        interactionSource = galleryInteraction,
+                                        interactionSource = retakeInteraction,
                                         indication = null,
                                         enabled = !isBusy,
                                         role = Role.Button,
-                                        onClickLabel = "Chọn ảnh kết quả từ thư viện"
+                                        onClickLabel = "Chụp lại ảnh kết quả"
+                                    ) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        discardUnsavedPhoto()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = SnapTaskIcons.Retake,
+                                    contentDescription = "Chụp lại",
+                                    tint = colors.text,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+
+                            val saveInteraction = remember { MutableInteractionSource() }
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(54.dp)
+                                    .shadow(
+                                        elevation = 8.dp,
+                                        shape = CircleShape,
+                                        ambientColor = colors.flash.copy(alpha = 0.35f),
+                                        spotColor = colors.flash.copy(alpha = 0.40f)
+                                    )
+                                    .liquidGlass(
+                                        shape = CircleShape,
+                                        tone = GlassTone.Accent,
+                                        interactionSource = saveInteraction,
+                                        pressedScale = 0.95f,
+                                        enabled = !isBusy
+                                    )
+                                    .clickable(
+                                        interactionSource = saveInteraction,
+                                        indication = null,
+                                        enabled = !isBusy,
+                                        role = Role.Button
+                                    ) {
+                                        val finalPath = capturedPhotoPath ?: return@clickable
+                                        isPhotoSaved = true
+                                        onProofCaptured(finalPath, completionCaption.trim())
+                                    },
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = SnapTaskIcons.Check,
+                                    contentDescription = null,
+                                    tint = colors.onFlash,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Lưu & Hoàn thành",
+                                    color = colors.onFlash,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+
+                            val replaceInteraction = remember { MutableInteractionSource() }
+                            Box(
+                                modifier = Modifier
+                                    .size(54.dp)
+                                    .liquidGlass(
+                                        shape = CircleShape,
+                                        tone = GlassTone.CameraOverlay,
+                                        interactionSource = replaceInteraction,
+                                        pressedScale = 0.92f,
+                                        enabled = !isBusy
+                                    )
+                                    .clickable(
+                                        interactionSource = replaceInteraction,
+                                        indication = null,
+                                        enabled = !isBusy,
+                                        role = Role.Button,
+                                        onClickLabel = "Chọn ảnh khác từ thư viện"
                                     ) { openGalleryPicker() },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = SnapTaskIcons.Gallery,
-                                    contentDescription = "Chọn ảnh kết quả từ thư viện",
+                                    contentDescription = "Đổi ảnh thư viện",
                                     tint = colors.text,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
-                        }
-
-                        // Center Core: 78dp Liquid Glass Shutter
-                        val shutterInteraction = remember { MutableInteractionSource() }
-                        val canShoot = hasCameraPermission && !isBusy
-                        Box(
-                            modifier = Modifier
-                                .size(78.dp)
-                                .liquidGlass(
-                                    shape = CircleShape,
-                                    tone = GlassTone.Neutral,
-                                    interactionSource = shutterInteraction,
-                                    pressedScale = 0.91f,
-                                    enabled = canShoot,
-                                    borderWidth = 1.5.dp
-                                )
-                                .clickable(
-                                    interactionSource = shutterInteraction,
-                                    indication = null,
-                                    enabled = canShoot,
-                                    role = Role.Button,
-                                    onClickLabel = "Chụp ảnh kết quả"
-                                ) {
-                                    cameraController.capturePhoto(
-                                        filePrefix = "proof_raw_",
-                                        onTriggerHaptic = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        },
-                                        onCaptured = { path ->
-                                            val previousUnsaved = if (!isPhotoSaved) capturedPhotoPath else null
-                                            capturedPhotoPath = path
-                                            isPhotoSaved = false
-                                            if (previousUnsaved != null && previousUnsaved != path) {
-                                                FileUtils.deleteTaskImages(previousUnsaved)
-                                            }
-                                        }
-                                    )
-                                }
-                                .padding(7.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .shadow(
-                                        elevation = 6.dp,
-                                        shape = CircleShape,
-                                        ambientColor = colors.flash.copy(alpha = 0.45f),
-                                        spotColor = colors.flash.copy(alpha = 0.45f)
-                                    )
-                                    .liquidGlass(
-                                        shape = CircleShape,
-                                        tone = GlassTone.Accent,
-                                        borderWidth = 1.dp
-                                    )
-                            )
-                        }
-
-                        // Right Wing: Camera Flip
-                        Box(
-                            modifier = Modifier.weight(1f),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val flipInteraction = remember { MutableInteractionSource() }
-                            val canFlip = hasCameraPermission && !isBusy
-                            Box(
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .liquidGlass(
-                                        shape = CircleShape,
-                                        tone = GlassTone.Neutral,
-                                        interactionSource = flipInteraction,
-                                        pressedScale = 0.92f,
-                                        enabled = canFlip
-                                    )
-                                    .clickable(
-                                        interactionSource = flipInteraction,
-                                        indication = null,
-                                        enabled = canFlip,
-                                        role = Role.Button,
-                                        onClickLabel = "Đổi camera"
-                                    ) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        cameraController.flipCamera()
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = SnapTaskIcons.CameraFlip,
-                                    contentDescription = "Đổi camera",
-                                    tint = colors.text,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    // Symmetrical Captured Action Row: [52dp Retake | flex 54dp Save & Complete | 52dp Gallery]
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val retakeInteraction = remember { MutableInteractionSource() }
-                        Box(
-                            modifier = Modifier
-                                .size(52.dp)
-                                .liquidGlass(
-                                    shape = CircleShape,
-                                    tone = GlassTone.Neutral,
-                                    interactionSource = retakeInteraction,
-                                    pressedScale = 0.92f,
-                                    enabled = !isBusy
-                                )
-                                .clickable(
-                                    interactionSource = retakeInteraction,
-                                    indication = null,
-                                    enabled = !isBusy,
-                                    role = Role.Button,
-                                    onClickLabel = "Chụp lại ảnh kết quả"
-                                ) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    discardUnsavedPhoto()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = SnapTaskIcons.Retake,
-                                contentDescription = "Chụp lại",
-                                tint = colors.text,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-
-                        val saveInteraction = remember { MutableInteractionSource() }
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(54.dp)
-                                .shadow(
-                                    elevation = 8.dp,
-                                    shape = CircleShape,
-                                    ambientColor = colors.flash.copy(alpha = 0.35f),
-                                    spotColor = colors.flash.copy(alpha = 0.40f)
-                                )
-                                .liquidGlass(
-                                    shape = CircleShape,
-                                    tone = GlassTone.Accent,
-                                    interactionSource = saveInteraction,
-                                    pressedScale = 0.95f,
-                                    enabled = !isBusy
-                                )
-                                .clickable(
-                                    interactionSource = saveInteraction,
-                                    indication = null,
-                                    enabled = !isBusy,
-                                    role = Role.Button
-                                ) {
-                                    val finalPath = capturedPhotoPath ?: return@clickable
-                                    isPhotoSaved = true
-                                    onProofCaptured(finalPath, completionCaption.trim())
-                                },
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = SnapTaskIcons.Check,
-                                contentDescription = null,
-                                tint = colors.onFlash,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Lưu & Hoàn thành",
-                                color = colors.onFlash,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-
-                        val replaceInteraction = remember { MutableInteractionSource() }
-                        Box(
-                            modifier = Modifier
-                                .size(52.dp)
-                                .liquidGlass(
-                                    shape = CircleShape,
-                                    tone = GlassTone.Neutral,
-                                    interactionSource = replaceInteraction,
-                                    pressedScale = 0.92f,
-                                    enabled = !isBusy
-                                )
-                                .clickable(
-                                    interactionSource = replaceInteraction,
-                                    indication = null,
-                                    enabled = !isBusy,
-                                    role = Role.Button,
-                                    onClickLabel = "Chọn ảnh khác từ thư viện"
-                                ) { openGalleryPicker() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = SnapTaskIcons.Gallery,
-                                contentDescription = "Đổi ảnh thư viện",
-                                tint = colors.text,
-                                modifier = Modifier.size(22.dp)
-                            )
                         }
                     }
                 }
+            }
+        }
+
+        if (isBusy) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x52000000)),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    color = colors.flash,
+                    strokeWidth = 3.dp,
+                    modifier = Modifier.size(36.dp)
+                )
             }
         }
 

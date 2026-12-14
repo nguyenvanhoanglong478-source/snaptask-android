@@ -26,13 +26,16 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,20 +70,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.google.common.util.concurrent.ListenableFuture
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.liquidGlass
+import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import com.snaptask.app.util.FileUtils
 import com.snaptask.app.util.ImageCompressor
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class FocusReticleState {
     IDLE,
@@ -96,18 +104,19 @@ data class FocusIndicator(
 )
 
 /**
- * Pure JVM-testable CameraX capture, hardware flash, mirror, and zoom math.
+ * Pure JVM-testable CameraX capture, hardware flash, anti-glare EV pullback, mirror, and zoom math.
  */
 object CameraCaptureLogic {
     const val MAX_INTERACTIVE_ZOOM = 6.0f
+    const val FLASH_ANTI_GLARE_EV = -1.0f
 
     fun toImageCaptureFlashMode(mode: CameraFlashMode, hasFlashUnit: Boolean): Int {
         if (!hasFlashUnit) return ImageCapture.FLASH_MODE_OFF
         return when (mode) {
             CameraFlashMode.OFF -> ImageCapture.FLASH_MODE_OFF
-            CameraFlashMode.ON -> ImageCapture.FLASH_MODE_ON
             CameraFlashMode.AUTO -> ImageCapture.FLASH_MODE_AUTO
-            // Continuous torch illuminates via cameraControl.enableTorch(true), so single-shot flash stays OFF.
+            CameraFlashMode.ON -> ImageCapture.FLASH_MODE_ON
+            // Continuous torch illuminates via cameraControl.enableTorch(true), keeping single-shot flash OFF.
             CameraFlashMode.TORCH -> ImageCapture.FLASH_MODE_OFF
         }
     }
@@ -144,6 +153,51 @@ object CameraCaptureLogic {
         } else {
             String.format(Locale.US, "%.1f×", rounded)
         }
+    }
+
+    /**
+     * Pulls exposure down by [FLASH_ANTI_GLARE_EV] (-1.0 EV) during close-range hardware flash
+     * shots so bright surfaces (desks, paper, screens) do not blow out to solid white on OEM HALs.
+     */
+    fun computeFlashEvIndex(
+        currentEvIndex: Int,
+        lowerBound: Int,
+        upperBound: Int,
+        evStep: Float
+    ): Int {
+        if (lowerBound >= upperBound || !evStep.isFinite() || evStep <= 0f) {
+            return currentEvIndex.coerceIn(minOf(lowerBound, upperBound), maxOf(lowerBound, upperBound))
+        }
+        val pullSteps = (FLASH_ANTI_GLARE_EV / evStep).roundToInt().coerceAtMost(-1)
+        val antiGlareIndex = pullSteps.coerceIn(lowerBound, upperBound)
+        return minOf(currentEvIndex, antiGlareIndex).coerceIn(lowerBound, upperBound)
+    }
+
+    /**
+     * Cycles user-controlled Exposure Compensation presets: 0 EV -> -1.0 EV -> -2.0 EV -> +1.0 EV -> 0 EV.
+     */
+    fun nextExposurePresetIndex(
+        currentIndex: Int,
+        lowerBound: Int,
+        upperBound: Int,
+        evStep: Float
+    ): Int {
+        if (lowerBound >= upperBound || !evStep.isFinite() || evStep <= 0f) return 0
+        val currentEv = currentIndex * evStep
+        val targetEv = when {
+            currentEv > 0.4f -> 0f
+            currentEv > -0.4f -> -1.0f
+            currentEv > -1.4f -> -2.0f
+            else -> 1.0f
+        }
+        return (targetEv / evStep).roundToInt().coerceIn(lowerBound, upperBound)
+    }
+
+    fun formatExposureLabel(evIndex: Int, evStep: Float): String {
+        if (evIndex == 0 || !evStep.isFinite() || evStep <= 0f) return "EV 0"
+        val ev = ((evIndex * evStep) * 10f).roundToInt() / 10f
+        val prefix = if (ev > 0f) "+" else ""
+        return String.format(Locale.US, "%s%.1f", prefix, ev)
     }
 }
 
@@ -183,6 +237,17 @@ class CameraXSessionController internal constructor(
     var maxZoomRatio by mutableFloatStateOf(1f)
         internal set
 
+    var isExposureSupported by mutableStateOf(false)
+        internal set
+    var exposureIndex by mutableIntStateOf(0)
+        internal set
+    var minExposureIndex by mutableIntStateOf(0)
+        internal set
+    var maxExposureIndex by mutableIntStateOf(0)
+        internal set
+    var exposureStep by mutableFloatStateOf(0.333f)
+        internal set
+
     var focusIndicator by mutableStateOf<FocusIndicator?>(null)
         private set
     private var focusSeq = 0
@@ -202,6 +267,7 @@ class CameraXSessionController internal constructor(
         if (isCapturing) return
         runCatching { boundCamera?.cameraControl?.enableTorch(false) }
         focusIndicator = null
+        exposureIndex = 0
         cameraSelector = if (cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA) {
             CameraSelector.DEFAULT_FRONT_CAMERA
         } else {
@@ -229,6 +295,19 @@ class CameraXSessionController internal constructor(
         runCatching { cam.cameraControl.setZoomRatio(target) }
     }
 
+    fun cycleExposurePreset() {
+        val cam = boundCamera ?: return
+        if (!isExposureSupported) return
+        val nextIdx = CameraCaptureLogic.nextExposurePresetIndex(
+            currentIndex = exposureIndex,
+            lowerBound = minExposureIndex,
+            upperBound = maxExposureIndex,
+            evStep = exposureStep
+        )
+        exposureIndex = nextIdx
+        runCatching { cam.cameraControl.setExposureCompensationIndex(nextIdx) }
+    }
+
     fun focusAt(
         offset: Offset,
         showReticle: Boolean,
@@ -241,23 +320,23 @@ class CameraXSessionController internal constructor(
         val clampedX = offset.x.coerceIn(0f, pv.width.toFloat())
         val clampedY = offset.y.coerceIn(0f, pv.height.toFloat())
         val factory = pv.meteringPointFactory
-        // Tight 15% spot for AF precision + broader 26% zone for balanced AE & AWB exposure.
+        // Tight 15% spot for AF precision + balanced 30% zone for smooth AE/AWB metering without glare spikes.
         val afPoint = factory.createPoint(clampedX, clampedY, 0.15f)
-        val aeAwbPoint = factory.createPoint(clampedX, clampedY, 0.26f)
+        val aeAwbPoint = factory.createPoint(clampedX, clampedY, 0.30f)
 
         val fullAction = FocusMeteringAction.Builder(afPoint, FocusMeteringAction.FLAG_AF)
             .addPoint(
                 aeAwbPoint,
                 FocusMeteringAction.FLAG_AE or FocusMeteringAction.FLAG_AWB
             )
-            .setAutoCancelDuration(4, TimeUnit.SECONDS)
+            .setAutoCancelDuration(3, TimeUnit.SECONDS)
             .build()
 
         val aeAwbOnlyAction = FocusMeteringAction.Builder(
             aeAwbPoint,
             FocusMeteringAction.FLAG_AE or FocusMeteringAction.FLAG_AWB
         )
-            .setAutoCancelDuration(4, TimeUnit.SECONDS)
+            .setAutoCancelDuration(3, TimeUnit.SECONDS)
             .build()
 
         val supportsFullAf = runCatching {
@@ -337,6 +416,20 @@ class CameraXSessionController internal constructor(
         }
     }
 
+    private suspend fun <T> ListenableFuture<T>.awaitSafely(timeoutMs: Long): T? {
+        return withTimeoutOrNull(timeoutMs) {
+            suspendCancellableCoroutine { cont ->
+                addListener(
+                    {
+                        val result = runCatching { get() }.getOrNull()
+                        if (cont.isActive) cont.resume(result)
+                    },
+                    ContextCompat.getMainExecutor(context)
+                )
+            }
+        }
+    }
+
     fun capturePhoto(
         filePrefix: String = "raw_",
         onTriggerHaptic: () -> Unit,
@@ -355,7 +448,38 @@ class CameraXSessionController internal constructor(
         scope.launch {
             var rawFile: File? = null
             var submitted = false
+            val cam = boundCamera
+            val savedUserEv = exposureIndex
+            val needsAntiGlareFlashPullback =
+                cam != null && hasFlashUnit && (flashMode == CameraFlashMode.ON || flashMode == CameraFlashMode.AUTO)
+
+            fun restoreExposureIfNeeded() {
+                if (needsAntiGlareFlashPullback && isExposureSupported && cam != null) {
+                    runCatching { cam.cameraControl.setExposureCompensationIndex(savedUserEv) }
+                }
+            }
+
             try {
+                // Prevent Xiaomi/OEM close-range flash blowout by resetting stale spot-AE lock
+                // and pulling flash exposure down by -1.0 EV before firing the shutter.
+                if (needsAntiGlareFlashPullback && cam != null) {
+                    runCatching { cam.cameraControl.cancelFocusAndMetering() }
+                    if (isExposureSupported) {
+                        val antiGlareEv = CameraCaptureLogic.computeFlashEvIndex(
+                            currentEvIndex = savedUserEv,
+                            lowerBound = minExposureIndex,
+                            upperBound = maxExposureIndex,
+                            evStep = exposureStep
+                        )
+                        if (antiGlareEv != savedUserEv) {
+                            runCatching {
+                                cam.cameraControl.setExposureCompensationIndex(antiGlareEv).awaitSafely(220L)
+                            }
+                            delay(80L)
+                        }
+                    }
+                }
+
                 val pv = previewView
                 capture.targetRotation = pv?.display?.rotation ?: Surface.ROTATION_0
                 capture.flashMode = CameraCaptureLogic.toImageCaptureFlashMode(flashMode, hasFlashUnit)
@@ -383,6 +507,7 @@ class CameraXSessionController internal constructor(
                     mainExecutor,
                     object : ImageCapture.OnImageSavedCallback {
                         override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                            restoreExposureIfNeeded()
                             scope.launch {
                                 try {
                                     val compressedPath = ImageCompressor.compressPhoto(
@@ -403,6 +528,7 @@ class CameraXSessionController internal constructor(
                         }
 
                         override fun onError(exception: ImageCaptureException) {
+                            restoreExposureIfNeeded()
                             FileUtils.deleteTaskImages(createdRaw.absolutePath)
                             isCapturing = false
                             onError("Chụp ảnh không thành công. Vui lòng giữ chắc máy và thử lại.")
@@ -411,16 +537,19 @@ class CameraXSessionController internal constructor(
                 )
             } catch (e: CancellationException) {
                 submitted = false
+                restoreExposureIfNeeded()
                 FileUtils.deleteTaskImages(rawFile?.absolutePath)
                 isCapturing = false
                 throw e
             } catch (_: Exception) {
                 submitted = false
+                restoreExposureIfNeeded()
                 FileUtils.deleteTaskImages(rawFile?.absolutePath)
                 isCapturing = false
                 onError("Không thể chụp ảnh. Vui lòng thử lại.")
             } finally {
                 if (!submitted) {
+                    restoreExposureIfNeeded()
                     isCapturing = false
                 }
             }
@@ -524,6 +653,7 @@ fun rememberCameraXSessionController(
                 .build()
                 .also { it.setSurfaceProvider(activeView.surfaceProvider) }
 
+            // Minimize latency avoids OEM multi-frame HDR+Flash white-out glitches while keeping continuous 3A active.
             val captureUseCase = ImageCapture.Builder()
                 .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                 .setResolutionSelector(resolutionSelector)
@@ -571,17 +701,29 @@ fun rememberCameraXSessionController(
                 controller.maxZoomRatio
             )
 
+            val expState = cam.cameraInfo.exposureState
+            controller.isExposureSupported = expState.isExposureCompensationSupported
+            if (expState.isExposureCompensationSupported) {
+                controller.minExposureIndex = expState.exposureCompensationRange.lower
+                controller.maxExposureIndex = expState.exposureCompensationRange.upper
+                controller.exposureStep = expState.exposureCompensationStep.toFloat().let {
+                    if (it.isFinite() && it > 0f) it else 0.333f
+                }
+                val clampedEv = controller.exposureIndex.coerceIn(
+                    controller.minExposureIndex,
+                    controller.maxExposureIndex
+                )
+                controller.exposureIndex = clampedEv
+                runCatching { cam.cameraControl.setExposureCompensationIndex(clampedEv) }
+            } else {
+                controller.minExposureIndex = 0
+                controller.maxExposureIndex = 0
+                controller.exposureIndex = 0
+            }
+
+            // Let CameraX native continuous multi-zone 3A meter freely on bind (never lock spot-AE to early dark frames).
             controller.boundCamera = cam
             controller.imageCapture = captureUseCase
-
-            // Trigger silent center AF + AE + AWB convergence once preview stream opens.
-            delay(200L)
-            if (controller.boundCamera === cam && activeView.width > 0 && activeView.height > 0) {
-                controller.focusAt(
-                    offset = Offset(activeView.width / 2f, activeView.height / 2f),
-                    showReticle = false
-                )
-            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -621,20 +763,107 @@ fun rememberCameraXSessionController(
 }
 
 /**
- * Interactive CameraX viewfinder supporting TextureView rounded-corner clipping,
- * 1-finger optical tap-to-focus with animated corner-bracket reticle,
- * 2-finger smooth pinch-to-zoom, and a tappable Liquid Glass zoom indicator pill.
+ * Raw live CameraX TextureView + tap-to-focus & pinch-to-zoom gesture surface.
+ * Designed to live inside [liquidGlassBackdropSource] so floating sibling Liquid Glass
+ * HUD controls blur and refract the live camera stream in real time.
  */
 @Composable
-fun CameraLiveViewport(
+fun CameraLivePreviewSurface(
     controller: CameraXSessionController,
-    modifier: Modifier = Modifier,
-    zoomPillBottomPaddingDp: Int = 14
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+
+    AndroidView(
+        factory = { ctx ->
+            val layoutListener = View.OnLayoutChangeListener { _, l, t, r, b, ol, ot, orr, ob ->
+                val w = r - l
+                val h = b - t
+                val ow = orr - ol
+                val oh = ob - ot
+                if (w > 0 && h > 0 && (w != ow || h != oh || controller.previewLayoutToken == 0)) {
+                    controller.previewLayoutToken++
+                }
+            }
+            PreviewView(ctx).apply {
+                implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                scaleType = PreviewView.ScaleType.FILL_CENTER
+                addOnLayoutChangeListener(layoutListener)
+            }.also { pv ->
+                controller.previewView = pv
+                if (pv.width > 0 && pv.height > 0) {
+                    controller.previewLayoutToken++
+                }
+            }
+        },
+        update = { pv ->
+            if (controller.previewView !== pv) {
+                controller.previewView = pv
+                if (pv.width > 0 && pv.height > 0) {
+                    controller.previewLayoutToken++
+                }
+            }
+        },
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(controller) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val downPos = down.position
+                    val downTime = System.currentTimeMillis()
+                    var maxPointers = 1
+                    var movedBeyondTap = false
+                    val tapSlopPx = viewConfiguration.touchSlop * 1.4f
+
+                    do {
+                        val event = awaitPointerEvent()
+                        val pressed = event.changes.filter { it.pressed }
+                        if (pressed.size > maxPointers) {
+                            maxPointers = pressed.size
+                        }
+                        if (pressed.size >= 2) {
+                            val zoomFactor = event.calculateZoom()
+                            if (zoomFactor.isFinite() && abs(zoomFactor - 1f) > 0.004f) {
+                                controller.applyZoomMultiplier(zoomFactor)
+                            }
+                            event.changes.forEach { change ->
+                                if (change.positionChanged()) {
+                                    change.consume()
+                                }
+                            }
+                        } else if (pressed.size == 1 && maxPointers == 1) {
+                            if ((pressed[0].position - downPos).getDistance() > tapSlopPx) {
+                                movedBeyondTap = true
+                            }
+                        }
+                    } while (event.changes.any { it.pressed })
+
+                    val elapsed = System.currentTimeMillis() - downTime
+                    if (maxPointers == 1 && !movedBeyondTap && elapsed < 500L) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        controller.focusAt(
+                            offset = downPos,
+                            showReticle = true,
+                            onFocusLockedHaptic = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                        )
+                    }
+                }
+            }
+    )
+}
+
+/**
+ * Floating optical corner-bracket focus reticle drawn above the camera preview.
+ */
+@Composable
+fun CameraFocusReticleOverlay(
+    controller: CameraXSessionController,
+    modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
     val density = LocalDensity.current
-    val haptic = LocalHapticFeedback.current
-
     val indicator = controller.focusIndicator
     val reticleScale = remember { Animatable(1.28f) }
     val reticleAlpha = remember { Animatable(0f) }
@@ -651,12 +880,8 @@ fun CameraLiveViewport(
 
     LaunchedEffect(indicator?.state) {
         when (indicator?.state) {
-            FocusReticleState.LOCKED -> {
-                reticleScale.animateTo(0.92f, tween(110))
-            }
-            FocusReticleState.IDLE, null -> {
-                reticleAlpha.animateTo(0f, tween(140))
-            }
+            FocusReticleState.LOCKED -> reticleScale.animateTo(0.92f, tween(110))
+            FocusReticleState.IDLE, null -> reticleAlpha.animateTo(0f, tween(140))
             else -> Unit
         }
     }
@@ -671,90 +896,10 @@ fun CameraLiveViewport(
         label = "FocusReticleColor"
     )
 
-    Box(modifier = modifier.fillMaxSize()) {
-        AndroidView(
-            factory = { ctx ->
-                val layoutListener = View.OnLayoutChangeListener { _, l, t, r, b, ol, ot, orr, ob ->
-                    val w = r - l
-                    val h = b - t
-                    val ow = orr - ol
-                    val oh = ob - ot
-                    if (w > 0 && h > 0 && (w != ow || h != oh || controller.previewLayoutToken == 0)) {
-                        controller.previewLayoutToken++
-                    }
-                }
-                PreviewView(ctx).apply {
-                    implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-                    scaleType = PreviewView.ScaleType.FILL_CENTER
-                    addOnLayoutChangeListener(layoutListener)
-                }.also { pv ->
-                    controller.previewView = pv
-                    if (pv.width > 0 && pv.height > 0) {
-                        controller.previewLayoutToken++
-                    }
-                }
-            },
-            update = { pv ->
-                if (controller.previewView !== pv) {
-                    controller.previewView = pv
-                    if (pv.width > 0 && pv.height > 0) {
-                        controller.previewLayoutToken++
-                    }
-                }
-            },
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(controller) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        val downPos = down.position
-                        val downTime = System.currentTimeMillis()
-                        var maxPointers = 1
-                        var movedBeyondTap = false
-                        val tapSlopPx = viewConfiguration.touchSlop * 1.4f
-
-                        do {
-                            val event = awaitPointerEvent()
-                            val pressed = event.changes.filter { it.pressed }
-                            if (pressed.size > maxPointers) {
-                                maxPointers = pressed.size
-                            }
-                            if (pressed.size >= 2) {
-                                val zoomFactor = event.calculateZoom()
-                                if (zoomFactor.isFinite() && abs(zoomFactor - 1f) > 0.004f) {
-                                    controller.applyZoomMultiplier(zoomFactor)
-                                }
-                                event.changes.forEach { change ->
-                                    if (change.positionChanged()) {
-                                        change.consume()
-                                    }
-                                }
-                            } else if (pressed.size == 1 && maxPointers == 1) {
-                                if ((pressed[0].position - downPos).getDistance() > tapSlopPx) {
-                                    movedBeyondTap = true
-                                }
-                            }
-                        } while (event.changes.any { it.pressed })
-
-                        val elapsed = System.currentTimeMillis() - downTime
-                        if (maxPointers == 1 && !movedBeyondTap && elapsed < 500L) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            controller.focusAt(
-                                offset = downPos,
-                                showReticle = true,
-                                onFocusLockedHaptic = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
-                            )
-                        }
-                    }
-                }
-        )
-
-        // Optical corner-bracket focus reticle
-        if (indicator != null && reticleAlpha.value > 0.01f) {
-            val boxSize = 58.dp
-            val halfPx = with(density) { (boxSize / 2).toPx() }
+    if (indicator != null && reticleAlpha.value > 0.01f) {
+        val boxSize = 58.dp
+        val halfPx = with(density) { (boxSize / 2).toPx() }
+        Box(modifier = modifier.fillMaxSize()) {
             Canvas(
                 modifier = Modifier
                     .offset {
@@ -775,20 +920,15 @@ fun CameraLiveViewport(
                 val w = size.width
                 val h = size.height
 
-                // Top-left bracket
                 drawLine(reticleColor, Offset(0f, arm), Offset(0f, 0f), stroke, StrokeCap.Round)
                 drawLine(reticleColor, Offset(0f, 0f), Offset(arm, 0f), stroke, StrokeCap.Round)
-                // Top-right bracket
                 drawLine(reticleColor, Offset(w - arm, 0f), Offset(w, 0f), stroke, StrokeCap.Round)
                 drawLine(reticleColor, Offset(w, 0f), Offset(w, arm), stroke, StrokeCap.Round)
-                // Bottom-left bracket
                 drawLine(reticleColor, Offset(0f, h - arm), Offset(0f, h), stroke, StrokeCap.Round)
                 drawLine(reticleColor, Offset(0f, h), Offset(arm, h), stroke, StrokeCap.Round)
-                // Bottom-right bracket
                 drawLine(reticleColor, Offset(w - arm, h), Offset(w, h), stroke, StrokeCap.Round)
                 drawLine(reticleColor, Offset(w, h - arm), Offset(w, h), stroke, StrokeCap.Round)
 
-                // Center lock pip
                 drawCircle(
                     color = reticleColor,
                     radius = if (indicator.state == FocusReticleState.LOCKED) 3.2.dp.toPx() else 2.2.dp.toPx(),
@@ -796,15 +936,33 @@ fun CameraLiveViewport(
                 )
             }
         }
+    }
+}
 
-        // Tappable Liquid Glass Zoom Indicator Pill (1x <-> 2x quick toggle or reset from pinch)
-        if (controller.maxZoomRatio > 1.05f) {
+/**
+ * Compact Liquid Glass HUD pair for quick Zoom (1× / 2×) and anti-glare Exposure Compensation (EV).
+ */
+@Composable
+fun CameraLensControlPills(
+    controller: CameraXSessionController,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.snapColors
+    val haptic = LocalHapticFeedback.current
+    val showZoom = controller.maxZoomRatio > 1.05f
+    val showEv = controller.isExposureSupported
+    if (!showZoom && !showEv) return
+
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (showZoom) {
             val zoomInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = zoomPillBottomPaddingDp.dp)
-                    .height(30.dp)
+                    .height(32.dp)
                     .liquidGlass(
                         shape = CircleShape,
                         tone = GlassTone.CameraOverlay,
@@ -820,12 +978,55 @@ fun CameraLiveViewport(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         controller.toggleQuickZoom()
                     }
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 13.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = CameraCaptureLogic.formatZoomLabel(controller.zoomRatio),
-                    color = Color(0xFFFFFDF9),
+                    color = colors.text,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
+
+        if (showEv) {
+            val evActive = controller.exposureIndex != 0
+            val evInteraction = remember { MutableInteractionSource() }
+            Row(
+                modifier = Modifier
+                    .height(32.dp)
+                    .liquidGlass(
+                        shape = CircleShape,
+                        tone = if (evActive) GlassTone.Selected else GlassTone.CameraOverlay,
+                        interactionSource = evInteraction,
+                        pressedScale = 0.92f
+                    )
+                    .clickable(
+                        interactionSource = evInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = "Chỉnh độ sáng EV"
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        controller.cycleExposurePreset()
+                    }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Icon(
+                    imageVector = SnapTaskIcons.Sun,
+                    contentDescription = null,
+                    tint = if (evActive) colors.flash else colors.text,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = CameraCaptureLogic.formatExposureLabel(
+                        controller.exposureIndex,
+                        controller.exposureStep
+                    ),
+                    color = if (evActive) colors.flash else colors.text,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold
                 )

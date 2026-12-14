@@ -9,12 +9,12 @@ import org.junit.Test
 class CameraCaptureLogicTest {
 
     @Test
-    fun flashModeCycle_rotatesThroughAllFourHardwareModes() {
+    fun flashModeCycle_startsWithAutoBeforeForcedOn() {
         var mode = CameraFlashMode.OFF
         mode = mode.next()
-        assertEquals(CameraFlashMode.ON, mode)
-        mode = mode.next()
         assertEquals(CameraFlashMode.AUTO, mode)
+        mode = mode.next()
+        assertEquals(CameraFlashMode.ON, mode)
         mode = mode.next()
         assertEquals(CameraFlashMode.TORCH, mode)
         mode = mode.next()
@@ -28,14 +28,13 @@ class CameraCaptureLogicTest {
             CameraCaptureLogic.toImageCaptureFlashMode(CameraFlashMode.OFF, hasFlashUnit = true)
         )
         assertEquals(
-            ImageCapture.FLASH_MODE_ON,
-            CameraCaptureLogic.toImageCaptureFlashMode(CameraFlashMode.ON, hasFlashUnit = true)
-        )
-        assertEquals(
             ImageCapture.FLASH_MODE_AUTO,
             CameraCaptureLogic.toImageCaptureFlashMode(CameraFlashMode.AUTO, hasFlashUnit = true)
         )
-        // Continuous torch uses cameraControl.enableTorch(true), keeping single-shot flash OFF
+        assertEquals(
+            ImageCapture.FLASH_MODE_ON,
+            CameraCaptureLogic.toImageCaptureFlashMode(CameraFlashMode.ON, hasFlashUnit = true)
+        )
         assertEquals(
             ImageCapture.FLASH_MODE_OFF,
             CameraCaptureLogic.toImageCaptureFlashMode(CameraFlashMode.TORCH, hasFlashUnit = true)
@@ -79,6 +78,60 @@ class CameraCaptureLogicTest {
                 isPreviewing = true
             )
         )
+    }
+
+    @Test
+    fun computeFlashEvIndex_pullsExposureDownToPreventCloseRangeGlare() {
+        // 1/3 EV step: -1.0 EV = -3 index
+        assertEquals(
+            -3,
+            CameraCaptureLogic.computeFlashEvIndex(
+                currentEvIndex = 0,
+                lowerBound = -12,
+                upperBound = 12,
+                evStep = 1f / 3f
+            )
+        )
+        // 1/2 EV step: -1.0 EV = -2 index
+        assertEquals(
+            -2,
+            CameraCaptureLogic.computeFlashEvIndex(
+                currentEvIndex = 2,
+                lowerBound = -6,
+                upperBound = 6,
+                evStep = 0.5f
+            )
+        )
+        // Preserves user's darker EV choice when already darker than -1.0 EV
+        assertEquals(
+            -6,
+            CameraCaptureLogic.computeFlashEvIndex(
+                currentEvIndex = -6,
+                lowerBound = -12,
+                upperBound = 12,
+                evStep = 1f / 3f
+            )
+        )
+    }
+
+    @Test
+    fun exposurePresets_cycleAndFormatCleanly() {
+        val step = 0.5f
+        val p1 = CameraCaptureLogic.nextExposurePresetIndex(0, -6, 6, step)
+        assertEquals(-2, p1)
+        assertEquals("-1.0", CameraCaptureLogic.formatExposureLabel(p1, step))
+
+        val p2 = CameraCaptureLogic.nextExposurePresetIndex(p1, -6, 6, step)
+        assertEquals(-4, p2)
+        assertEquals("-2.0", CameraCaptureLogic.formatExposureLabel(p2, step))
+
+        val p3 = CameraCaptureLogic.nextExposurePresetIndex(p2, -6, 6, step)
+        assertEquals(2, p3)
+        assertEquals("+1.0", CameraCaptureLogic.formatExposureLabel(p3, step))
+
+        val p4 = CameraCaptureLogic.nextExposurePresetIndex(p3, -6, 6, step)
+        assertEquals(0, p4)
+        assertEquals("EV 0", CameraCaptureLogic.formatExposureLabel(p4, step))
     }
 
     @Test

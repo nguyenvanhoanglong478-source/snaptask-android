@@ -173,6 +173,7 @@ class MainActivity : ComponentActivity() {
 
             var currentScreen by rememberSaveable { mutableStateOf(ScreenState.CAMERA_CREATOR) }
             var detailOriginScreen by rememberSaveable { mutableStateOf(ScreenState.HOME) }
+            var afterProofOriginScreen by rememberSaveable { mutableStateOf(ScreenState.HOME) }
             var selectedTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
             var calendarFocusMillis by rememberSaveable {
                 mutableLongStateOf(System.currentTimeMillis())
@@ -267,7 +268,10 @@ class MainActivity : ComponentActivity() {
                     BackHandler(enabled = currentScreen != ScreenState.HOME) {
                         when (currentScreen) {
                             ScreenState.SHARE_CARD -> currentScreen = ScreenState.DETAIL
-                            ScreenState.DETAIL, ScreenState.CAMERA_AFTER_PROOF -> {
+                            ScreenState.CAMERA_AFTER_PROOF -> {
+                                currentScreen = afterProofOriginScreen
+                            }
+                            ScreenState.DETAIL -> {
                                 currentScreen = detailOriginScreen
                             }
                             ScreenState.HEATMAP -> currentScreen = ScreenState.CALENDAR
@@ -353,7 +357,10 @@ class MainActivity : ComponentActivity() {
 
                     fun openAfterProofWithCheck(task: Task, origin: ScreenState) {
                         selectedTaskId = task.id
-                        detailOriginScreen = origin
+                        afterProofOriginScreen = origin
+                        if (origin != ScreenState.DETAIL) {
+                            detailOriginScreen = origin
+                        }
                         pendingCameraTarget = ScreenState.CAMERA_AFTER_PROOF
                         val granted = ContextCompat.checkSelfPermission(
                             this@MainActivity,
@@ -482,9 +489,10 @@ class MainActivity : ComponentActivity() {
                                 repository.completeTaskWithProof(
                                     taskId = targetTask.id,
                                     afterImageUri = afterUri,
-                                    completionCaption = caption,
+                                    completionCaption = caption.ifBlank { null },
                                     completedAt = System.currentTimeMillis()
                                 )
+                                selectedTaskId = targetTask.id
                                 currentScreen = ScreenState.DETAIL
                                 Toast.makeText(
                                     this@MainActivity,
@@ -514,7 +522,7 @@ class MainActivity : ComponentActivity() {
                         onOpenFolders = { currentScreen = ScreenState.FOLDERS },
                         onGoHome = { currentScreen = ScreenState.HOME },
                         onBackFromDetail = { currentScreen = detailOriginScreen },
-                        onBackFromAfterProof = { currentScreen = detailOriginScreen },
+                        onBackFromAfterProof = { currentScreen = afterProofOriginScreen },
                         onCloseShareCard = { currentScreen = ScreenState.DETAIL },
                         onInvalidTaskFallback = {
                             currentScreen = ScreenState.HOME

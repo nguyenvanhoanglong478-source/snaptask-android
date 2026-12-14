@@ -44,11 +44,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,7 +74,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.LocalLiquidGlassBackdrop
 import com.snaptask.app.ui.components.liquidGlass
+import com.snaptask.app.ui.components.liquidGlassBackdropSource
+import com.snaptask.app.ui.components.rememberLiquidGlassBackdropState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -345,6 +350,8 @@ fun TaskDetailScreen(
         }
     }
 
+    val detailBackdrop = rememberLiquidGlassBackdropState()
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -353,6 +360,7 @@ fun TaskDetailScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .liquidGlassBackdropSource(detailBackdrop)
                 .verticalScroll(scrollState)
                 .statusBarsPadding()
                 .imePadding()
@@ -637,6 +645,7 @@ fun TaskDetailScreen(
                         onSplitChange = { splitFraction = it },
                         isCardFlipped = isCardFlipped,
                         onToggleFlip = { isCardFlipped = !isCardFlipped },
+                        onRetakeAfter = { onOpenAfterCamera(task) },
                         onOpenFullscreen = { showAfter -> fullscreenShowingAfter = showAfter }
                     )
 
@@ -650,6 +659,7 @@ fun TaskDetailScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
                 } else if (hasBefore && beforeFile != null) {
+                    val singleBeforeBackdrop = rememberLiquidGlassBackdropState()
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -659,61 +669,86 @@ fun TaskDetailScreen(
                             .border(1.dp, colors.border, RoundedCornerShape(36.dp))
                             .clickable { fullscreenShowingAfter = false }
                     ) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(beforeFile)
-                                .size(900)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = "Ảnh trước",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        0.55f to Color.Transparent,
-                                        1.0f to Color(0xCC0A0A09)
-                                    )
-                                )
-                        )
-                        CompareBadgeTag(
-                            text = "TRƯỚC",
-                            isAfter = false,
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(14.dp)
-                        )
-                        ExpandPhotoButton(
-                            onClick = { fullscreenShowingAfter = false },
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(14.dp)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(16.dp)
-                                .height(44.dp)
-                                .clip(CircleShape)
-                                .background(colors.flash)
-                                .clickable(role = Role.Button) { onOpenAfterCamera(task) }
-                                .padding(horizontal = 20.dp),
-                            contentAlignment = Alignment.Center
+                                .liquidGlassBackdropSource(singleBeforeBackdrop)
                         ) {
-                            Text(
-                                text = "Chụp ảnh kết quả (SAU)",
-                                color = colors.onFlash,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.ExtraBold
+                            AsyncImage(
+                                model = ImageRequest.Builder(context)
+                                    .data(beforeFile)
+                                    .size(900)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = "Ảnh trước",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
                             )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            0.55f to Color.Transparent,
+                                            1.0f to Color(0x990A0A09)
+                                        )
+                                    )
+                            )
+                        }
+                        CompositionLocalProvider(LocalLiquidGlassBackdrop provides singleBeforeBackdrop) {
+                            CompareBadgeTag(
+                                text = "TRƯỚC",
+                                isAfter = false,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(14.dp)
+                            )
+                            ExpandPhotoButton(
+                                onClick = { fullscreenShowingAfter = false },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(14.dp)
+                            )
+                            val captureAfterCardInteraction = remember { MutableInteractionSource() }
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(16.dp)
+                                    .height(46.dp)
+                                    .liquidGlass(
+                                        shape = CircleShape,
+                                        tone = GlassTone.Accent,
+                                        interactionSource = captureAfterCardInteraction,
+                                        pressedScale = 0.95f
+                                    )
+                                    .clickable(
+                                        interactionSource = captureAfterCardInteraction,
+                                        indication = null,
+                                        role = Role.Button
+                                    ) { onOpenAfterCamera(task) }
+                                    .padding(horizontal = 20.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Icon(
+                                    imageVector = SnapTaskIcons.Camera,
+                                    contentDescription = null,
+                                    tint = colors.onFlash,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Text(
+                                    text = "Chụp ảnh kết quả (SAU)",
+                                    color = colors.onFlash,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
                         }
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
                 } else if (hasAfter && afterFile != null) {
+                    val singleAfterBackdrop = rememberLiquidGlassBackdropState()
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -723,29 +758,43 @@ fun TaskDetailScreen(
                             .border(1.dp, colors.border, RoundedCornerShape(36.dp))
                             .clickable { fullscreenShowingAfter = true }
                     ) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(afterFile)
-                                .size(900)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = "Ảnh sau",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                        CompareBadgeTag(
-                            text = "SAU",
-                            isAfter = true,
+                        Box(
                             modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(14.dp)
-                        )
-                        ExpandPhotoButton(
-                            onClick = { fullscreenShowingAfter = true },
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(14.dp)
-                        )
+                                .fillMaxSize()
+                                .liquidGlassBackdropSource(singleAfterBackdrop)
+                        ) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context)
+                                    .data(afterFile)
+                                    .size(900)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = "Ảnh sau",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                        CompositionLocalProvider(LocalLiquidGlassBackdrop provides singleAfterBackdrop) {
+                            CompareBadgeTag(
+                                text = "SAU",
+                                isAfter = true,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(14.dp)
+                            )
+                            ExpandPhotoButton(
+                                onClick = { fullscreenShowingAfter = true },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(14.dp)
+                            )
+                            RetakeAfterPillButton(
+                                onClick = { onOpenAfterCamera(task) },
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(14.dp)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -1155,113 +1204,116 @@ fun TaskDetailScreen(
             }
         }
 
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val editInteraction = remember { MutableInteractionSource() }
-            Box(
+        CompositionLocalProvider(LocalLiquidGlassBackdrop provides detailBackdrop) {
+            Row(
                 modifier = Modifier
-                    .weight(0.40f)
-                    .height(52.dp)
-                    .shadow(
-                        elevation = 8.dp,
-                        shape = CircleShape,
-                        ambientColor = Color(0x22000000),
-                        spotColor = Color(0x2A000000)
-                    )
-                    .liquidGlass(
-                        shape = CircleShape,
-                        tone = if (isEditing) GlassTone.Selected else GlassTone.Dock,
-                        interactionSource = editInteraction,
-                        pressedScale = 0.95f
-                    )
-                    .clickable(
-                        interactionSource = editInteraction,
-                        indication = null,
-                        role = Role.Button
-                    ) {
-                        if (isEditing) {
-                            isEditing = false
-                            onSaveTask(buildSnapshot())
-                        } else {
-                            isEditing = true
-                        }
-                    },
-                contentAlignment = Alignment.Center
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                val editInteraction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .weight(0.40f)
+                        .height(52.dp)
+                        .shadow(
+                            elevation = 8.dp,
+                            shape = CircleShape,
+                            ambientColor = Color(0x22000000),
+                            spotColor = Color(0x2A000000)
+                        )
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = if (isEditing) GlassTone.Selected else GlassTone.Dock,
+                            interactionSource = editInteraction,
+                            pressedScale = 0.95f
+                        )
+                        .clickable(
+                            interactionSource = editInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) {
+                            if (isEditing) {
+                                isEditing = false
+                                onSaveTask(buildSnapshot())
+                            } else {
+                                isEditing = true
+                            }
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (isEditing) SnapTaskIcons.Check else SnapTaskIcons.EditPen,
-                        contentDescription = null,
-                        tint = if (isEditing) colors.flash else colors.text,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Text(
-                        text = if (isEditing) "Lưu" else "Sửa",
-                        color = if (isEditing) colors.flash else colors.text,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isEditing) SnapTaskIcons.Check else SnapTaskIcons.EditPen,
+                            contentDescription = null,
+                            tint = if (isEditing) colors.flash else colors.text,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Text(
+                            text = if (isEditing) "Lưu" else "Sửa",
+                            color = if (isEditing) colors.flash else colors.text,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
                 }
-            }
 
-            val showCaptureAfterPrimary = !isCompleted && hasBefore && !hasAfter
-            val primaryCtaInteraction = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .weight(0.60f)
-                    .height(52.dp)
-                    .shadow(
-                        elevation = 8.dp,
-                        shape = CircleShape,
-                        ambientColor = colors.flash.copy(alpha = 0.35f),
-                        spotColor = colors.flash.copy(alpha = 0.40f)
-                    )
-                    .liquidGlass(
-                        shape = CircleShape,
-                        tone = GlassTone.Accent,
-                        interactionSource = primaryCtaInteraction,
-                        pressedScale = 0.95f
-                    )
-                    .clickable(
-                        interactionSource = primaryCtaInteraction,
-                        indication = null,
-                        role = Role.Button
-                    ) {
-                        if (showCaptureAfterPrimary) {
-                            onOpenAfterCamera(task)
-                        } else {
-                            onOpenShareCard(if (hasUnsavedChanges) buildSnapshot() else task)
-                        }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                // Always allow completing the Before/After pair if After photo is missing.
+                val showCaptureAfterPrimary = !hasAfter
+                val primaryCtaInteraction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .weight(0.60f)
+                        .height(52.dp)
+                        .shadow(
+                            elevation = 8.dp,
+                            shape = CircleShape,
+                            ambientColor = colors.flash.copy(alpha = 0.35f),
+                            spotColor = colors.flash.copy(alpha = 0.40f)
+                        )
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Accent,
+                            interactionSource = primaryCtaInteraction,
+                            pressedScale = 0.95f
+                        )
+                        .clickable(
+                            interactionSource = primaryCtaInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) {
+                            if (showCaptureAfterPrimary) {
+                                onOpenAfterCamera(task)
+                            } else {
+                                onOpenShareCard(if (hasUnsavedChanges) buildSnapshot() else task)
+                            }
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (showCaptureAfterPrimary) SnapTaskIcons.Camera else SnapTaskIcons.ShareUp,
-                        contentDescription = null,
-                        tint = colors.onFlash,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = if (showCaptureAfterPrimary) "Chụp kết quả (SAU)" else "Chia sẻ Trước / Sau",
-                        color = colors.onFlash,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (showCaptureAfterPrimary) SnapTaskIcons.Camera else SnapTaskIcons.ShareUp,
+                            contentDescription = null,
+                            tint = colors.onFlash,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = if (showCaptureAfterPrimary) "Chụp kết quả (SAU)" else "Chia sẻ Trước / Sau",
+                            color = colors.onFlash,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
@@ -1322,11 +1374,14 @@ private fun BeforeAfterComparisonBox(
     onSplitChange: (Float) -> Unit,
     isCardFlipped: Boolean,
     onToggleFlip: () -> Unit,
+    onRetakeAfter: () -> Unit,
     onOpenFullscreen: (showingAfter: Boolean) -> Unit
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
     val shape = RoundedCornerShape(36.dp)
+    val latestOnSplitChange by rememberUpdatedState(onSplitChange)
+    val compareBackdrop = rememberLiquidGlassBackdropState()
 
     when (compareMode) {
         0 -> {
@@ -1338,10 +1393,16 @@ private fun BeforeAfterComparisonBox(
                     .background(colors.surface)
                     .border(1.dp, colors.border, shape)
                     .pointerInput(Unit) {
-                        detectHorizontalDragGestures { change, dragAmount ->
+                        detectTapGestures { tapOffset ->
+                            val w = size.width.toFloat().coerceAtLeast(1f)
+                            latestOnSplitChange((tapOffset.x / w).coerceIn(0.06f, 0.94f))
+                        }
+                    }
+                    .pointerInput(Unit) {
+                        detectHorizontalDragGestures { change, _ ->
                             change.consume()
                             val w = size.width.toFloat().coerceAtLeast(1f)
-                            onSplitChange((splitFraction + dragAmount / w).coerceIn(0.08f, 0.92f))
+                            latestOnSplitChange((change.position.x / w).coerceIn(0.06f, 0.94f))
                         }
                     }
             ) {
@@ -1350,87 +1411,104 @@ private fun BeforeAfterComparisonBox(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(SplitLeftClipShape(splitFraction))
+                        .liquidGlassBackdropSource(compareBackdrop)
                 ) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(beforeFile)
-                            .size(900)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = "Ảnh trước",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(SplitLeftClipShape(splitFraction))
+                    ) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(beforeFile)
+                                .size(900)
+                                .crossfade(false)
+                                .build(),
+                            contentDescription = "Ảnh trước",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(SplitRightClipShape(splitFraction))
+                    ) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(afterFile)
+                                .size(900)
+                                .crossfade(false)
+                                .build(),
+                            contentDescription = "Ảnh sau",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(SplitRightClipShape(splitFraction))
-                ) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(afterFile)
-                            .size(900)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = "Ảnh sau",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                CompositionLocalProvider(LocalLiquidGlassBackdrop provides compareBackdrop) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .offset(x = splitOffset - 1.5.dp)
+                            .width(3.dp)
+                            .fillMaxHeight()
+                            .background(Color(0xE6FFFDF9))
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = splitOffset - 22.dp)
+                            .size(44.dp)
+                            .shadow(8.dp, CircleShape)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.Accent,
+                                borderWidth = 1.5.dp
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = SnapTaskIcons.CompareArrows,
+                            contentDescription = "Kéo để so sánh",
+                            tint = colors.onFlash,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    CompareBadgeTag(
+                        text = "TRƯỚC",
+                        isAfter = false,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(14.dp)
+                    )
+
+                    CompareBadgeTag(
+                        text = "SAU",
+                        isAfter = true,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(14.dp)
+                    )
+
+                    RetakeAfterPillButton(
+                        onClick = onRetakeAfter,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(14.dp)
+                    )
+
+                    ExpandPhotoButton(
+                        onClick = { onOpenFullscreen(splitFraction < 0.5f) },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(14.dp)
                     )
                 }
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .offset(x = splitOffset - 1.5.dp)
-                        .width(3.dp)
-                        .fillMaxHeight()
-                        .background(Color(0xFFFAFAF6))
-                )
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .offset(x = splitOffset - 22.dp)
-                        .size(44.dp)
-                        .shadow(6.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(colors.flash)
-                        .border(2.dp, Color(0xFFFFFDF9), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = SnapTaskIcons.CompareArrows,
-                        contentDescription = "Kéo để so sánh",
-                        tint = colors.onFlash,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                CompareBadgeTag(
-                    text = "TRƯỚC",
-                    isAfter = false,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(14.dp)
-                )
-
-                CompareBadgeTag(
-                    text = "SAU",
-                    isAfter = true,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(14.dp)
-                )
-
-                ExpandPhotoButton(
-                    onClick = { onOpenFullscreen(splitFraction < 0.5f) },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(14.dp)
-                )
             }
         }
 
@@ -1443,12 +1521,16 @@ private fun BeforeAfterComparisonBox(
                     .background(colors.surface)
                     .border(1.dp, colors.border, shape)
             ) {
-                Row(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .liquidGlassBackdropSource(compareBackdrop)
+                ) {
                     AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(beforeFile)
                             .size(900)
-                            .crossfade(true)
+                            .crossfade(false)
                             .build(),
                         contentDescription = "Ảnh trước",
                         modifier = Modifier
@@ -1461,13 +1543,13 @@ private fun BeforeAfterComparisonBox(
                         modifier = Modifier
                             .width(3.dp)
                             .fillMaxHeight()
-                            .background(Color(0xFFFAFAF6))
+                            .background(Color(0xE6FFFDF9))
                     )
                     AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(afterFile)
                             .size(900)
-                            .crossfade(true)
+                            .crossfade(false)
                             .build(),
                         contentDescription = "Ảnh sau",
                         modifier = Modifier
@@ -1478,28 +1560,37 @@ private fun BeforeAfterComparisonBox(
                     )
                 }
 
-                CompareBadgeTag(
-                    text = "TRƯỚC",
-                    isAfter = false,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(14.dp)
-                )
+                CompositionLocalProvider(LocalLiquidGlassBackdrop provides compareBackdrop) {
+                    CompareBadgeTag(
+                        text = "TRƯỚC",
+                        isAfter = false,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(14.dp)
+                    )
 
-                CompareBadgeTag(
-                    text = "SAU",
-                    isAfter = true,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(14.dp)
-                )
+                    CompareBadgeTag(
+                        text = "SAU",
+                        isAfter = true,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(14.dp)
+                    )
 
-                ExpandPhotoButton(
-                    onClick = { onOpenFullscreen(true) },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(14.dp)
-                )
+                    RetakeAfterPillButton(
+                        onClick = onRetakeAfter,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(14.dp)
+                    )
+
+                    ExpandPhotoButton(
+                        onClick = { onOpenFullscreen(true) },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(14.dp)
+                    )
+                }
             }
         }
 
@@ -1531,65 +1622,116 @@ private fun BeforeAfterComparisonBox(
                             if (showingAfter) rotationY = 180f
                         }
                 ) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(if (showingAfter) afterFile else beforeFile)
-                            .size(900)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = if (showingAfter) "Ảnh sau" else "Ảnh trước",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-
+                    // Preload both photos simultaneously so crossing 90 deg has zero blank flicker.
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(84.dp)
-                            .align(Alignment.BottomCenter)
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(Color.Transparent, Color(0x8A0A0A09))
-                                )
-                            )
-                    )
-
-                    CompareBadgeTag(
-                        text = if (showingAfter) "SAU" else "TRƯỚC",
-                        isAfter = showingAfter,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(14.dp)
-                    )
-
-                    ExpandPhotoButton(
-                        onClick = { onOpenFullscreen(showingAfter) },
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(14.dp)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 14.dp)
-                            .height(32.dp)
-                            .clip(CircleShape)
-                            .background(colors.bubble)
-                            .border(1.dp, Color(0x2EFFFFFF), CircleShape)
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center
+                            .fillMaxSize()
+                            .liquidGlassBackdropSource(compareBackdrop)
                     ) {
-                        Text(
-                            text = if (showingAfter) "Chạm để xem ảnh TRƯỚC" else "Chạm để lật sang ảnh SAU",
-                            color = Color(0xFFFAFAF6),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(beforeFile)
+                                .size(900)
+                                .crossfade(false)
+                                .build(),
+                            contentDescription = "Ảnh trước",
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = if (showingAfter) 0f else 1f },
+                            contentScale = ContentScale.Crop
                         )
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(afterFile)
+                                .size(900)
+                                .crossfade(false)
+                                .build(),
+                            contentDescription = "Ảnh sau",
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = if (showingAfter) 1f else 0f },
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+
+                    CompositionLocalProvider(LocalLiquidGlassBackdrop provides compareBackdrop) {
+                        CompareBadgeTag(
+                            text = if (showingAfter) "SAU" else "TRƯỚC",
+                            isAfter = showingAfter,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(14.dp)
+                        )
+
+                        ExpandPhotoButton(
+                            onClick = { onOpenFullscreen(showingAfter) },
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(14.dp)
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 14.dp)
+                                .height(34.dp)
+                                .liquidGlass(shape = CircleShape, tone = GlassTone.CameraOverlay)
+                                .padding(horizontal = 15.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (showingAfter) "Chạm để xem ảnh TRƯỚC" else "Chạm để lật sang ảnh SAU",
+                                color = colors.text,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RetakeAfterPillButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.snapColors
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = modifier
+            .height(36.dp)
+            .liquidGlass(
+                shape = CircleShape,
+                tone = GlassTone.CameraOverlay,
+                interactionSource = interaction,
+                pressedScale = 0.93f
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = "Chụp lại ảnh Sau",
+                onClick = onClick
+            )
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Icon(
+            imageVector = SnapTaskIcons.Retake,
+            contentDescription = null,
+            tint = colors.text,
+            modifier = Modifier.size(14.dp)
+        )
+        Text(
+            text = "Chụp lại SAU",
+            color = colors.text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -1599,19 +1741,28 @@ private fun ExpandPhotoButton(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .size(38.dp)
-            .clip(CircleShape)
-            .background(colors.bubble)
-            .border(1.dp, Color(0x33FFFFFF), CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .liquidGlass(
+                shape = CircleShape,
+                tone = GlassTone.CameraOverlay,
+                interactionSource = interaction,
+                pressedScale = 0.92f
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = ExpandPhotoIcon,
             contentDescription = "Xem ảnh toàn màn hình",
-            tint = Color(0xFFFAFAF6),
+            tint = colors.text,
             modifier = Modifier.size(18.dp)
         )
     }
@@ -1919,13 +2070,15 @@ private fun CompareBadgeTag(
         modifier = modifier
             .width(if (isAfter) 66.dp else 76.dp)
             .height(28.dp)
-            .clip(CircleShape)
-            .background(if (isAfter) colors.flash else colors.bubble),
+            .liquidGlass(
+                shape = CircleShape,
+                tone = if (isAfter) GlassTone.Accent else GlassTone.CameraOverlay
+            ),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            color = if (isAfter) colors.onFlash else Color(0xFFFAFAF6),
+            color = if (isAfter) colors.onFlash else colors.text,
             fontSize = 12.sp,
             fontWeight = FontWeight.ExtraBold
         )

@@ -65,40 +65,42 @@ class VermilionThemeTest {
     }
 
     @Test
-    fun liquidGlassPalettes_preserveRefractionRimAndTextContrastInLightAndDark() {
+    fun liquidGlassOpticalSpecs_provideTrueRefractionAndWcagAaContrast() {
         for (themeColors in listOf(LightSnapTaskColors, DarkSnapTaskColors)) {
             for (tone in GlassTone.entries) {
-                val palette = LiquidGlassTokens.resolve(tone, themeColors)
-                assertTrue("translucent glass fill for $tone", palette.midFill.alpha in 0.50f..0.99f)
-                assertTrue("specular rim present for $tone", palette.specularTopLeft.alpha > 0.30f)
-                assertTrue("meniscus highlight present for $tone", palette.meniscusHighlight.alpha > 0.10f)
+                val spec = LiquidGlassTokens.resolve(tone, themeColors)
+                assertTrue("blur radius >= 10dp for $tone", spec.blurRadiusDp >= 10f)
+                assertTrue("lens refraction >= 12px for $tone", spec.refractionPx >= 12f)
+                assertTrue("chromatic dispersion > 1px for $tone", spec.dispersionPx > 1f)
+                assertTrue("vibrancy > 1.1 for $tone", spec.vibrancy > 1.1f)
+                assertTrue("specular rim present for $tone", spec.specularTopLeft.alpha > 0.50f)
             }
 
-            val neutralMid = alphaComposite(
-                LiquidGlassTokens.resolve(GlassTone.Neutral, themeColors).midFill,
+            val neutralBlended = alphaComposite(
+                LiquidGlassTokens.resolve(GlassTone.Neutral, themeColors).tintColor,
                 themeColors.bg
             )
             assertTrue(
                 "text over Neutral glass (${themeColors.isDark})",
-                contrastRatio(themeColors.text, neutralMid) >= 4.5
+                contrastRatio(themeColors.text, neutralBlended) >= 4.5
             )
 
-            val dockMid = alphaComposite(
-                LiquidGlassTokens.resolve(GlassTone.Dock, themeColors).midFill,
+            val dockBlended = alphaComposite(
+                LiquidGlassTokens.resolve(GlassTone.Dock, themeColors).tintColor,
                 themeColors.bg
             )
             assertTrue(
                 "text over Dock glass (${themeColors.isDark})",
-                contrastRatio(themeColors.text, dockMid) >= 4.5
+                contrastRatio(themeColors.text, dockBlended) >= 4.5
             )
 
-            val accentMid = alphaComposite(
-                LiquidGlassTokens.resolve(GlassTone.Accent, themeColors).midFill,
+            val accentBlended = alphaComposite(
+                LiquidGlassTokens.resolve(GlassTone.Accent, themeColors).tintColor,
                 themeColors.bg
             )
             assertTrue(
                 "onFlash over Accent glass (${themeColors.isDark})",
-                contrastRatio(themeColors.onFlash, accentMid) >= 4.5
+                contrastRatio(themeColors.onFlash, accentBlended) >= 4.5
             )
         }
     }

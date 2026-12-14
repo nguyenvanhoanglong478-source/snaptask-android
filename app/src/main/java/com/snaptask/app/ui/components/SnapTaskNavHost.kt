@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +91,7 @@ fun SnapTaskNavHost(
     if (activeDockTab != null) {
         lastDockTab = activeDockTab
     }
+    val dockBackdropState = rememberLiquidGlassBackdropState()
 
     Box(
         modifier = Modifier
@@ -101,7 +103,16 @@ fun SnapTaskNavHost(
             transitionSpec = {
                 SnapMotion.screenTransition(initialState, targetState)
             },
-            label = "SnapTaskNavHost"
+            label = "SnapTaskNavHost",
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (activeDockTab != null) {
+                        Modifier.liquidGlassBackdropSource(dockBackdropState)
+                    } else {
+                        Modifier
+                    }
+                )
         ) { screen ->
             when (screen) {
                 ScreenState.CAMERA_CREATOR -> {
@@ -263,7 +274,7 @@ fun SnapTaskNavHost(
             }
         }
 
-        // Single stationary FloatingBottomDock across all main tabs — never moves or remounts on tab switches.
+        // Single stationary FloatingBottomDock across all main tabs — refracts live content scrolling behind it.
         AnimatedVisibility(
             visible = activeDockTab != null,
             enter = fadeIn(tween(150, easing = SnapMotion.EmphasizedDecelerate)) +
@@ -272,11 +283,13 @@ fun SnapTaskNavHost(
                 slideOutVertically(tween(140, easing = SnapMotion.StandardEasing)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            FloatingBottomDock(
-                activeTab = lastDockTab,
-                onSelectTab = onSelectDockTab,
-                onShutterClick = onOpenCamera
-            )
+            CompositionLocalProvider(LocalLiquidGlassBackdrop provides dockBackdropState) {
+                FloatingBottomDock(
+                    activeTab = lastDockTab,
+                    onSelectTab = onSelectDockTab,
+                    onShutterClick = onOpenCamera
+                )
+            }
         }
     }
 }
