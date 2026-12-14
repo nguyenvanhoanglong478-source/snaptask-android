@@ -1,12 +1,23 @@
 package com.snaptask.app.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.snaptask.app.data.preferences.FolderConfig
 import com.snaptask.app.data.preferences.RepeatCadence
@@ -64,179 +75,208 @@ fun SnapTaskNavHost(
     onSaveFolder: (String?, String, String, Long, Boolean) -> Unit,
     onDeleteFolder: (String) -> Unit
 ) {
+    val colors = MaterialTheme.snapColors
     if (isResolvingDeepLink) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.snapColors.bg)
+                .background(colors.bg)
         )
         return
     }
 
-    AnimatedContent(
-        targetState = currentScreen,
-        transitionSpec = {
-            SnapMotion.screenTransition(initialState, targetState)
-        },
-        label = "SnapTaskNavHost"
-    ) { screen ->
-        when (screen) {
-            ScreenState.CAMERA_CREATOR -> {
-                CameraCreatorScreen(
-                    tasks = tasks,
-                    folders = folderConfig.folders,
-                    hasCameraPermission = hasCameraPermission,
-                    onRequestCameraPermission = onRequestCameraPermission,
-                    onSaveTask = onSaveCameraTask,
-                    onSaveQuickNote = onSaveQuickNote,
-                    onGoHome = onGoHome,
-                    onOpenFolders = onOpenFolders
-                )
-            }
+    val activeDockTab = SnapMotion.dockTabForScreen(currentScreen)
+    var lastDockTab by remember { mutableStateOf(activeDockTab ?: DockTab.TODAY) }
+    if (activeDockTab != null) {
+        lastDockTab = activeDockTab
+    }
 
-            ScreenState.HOME -> {
-                HomeScreen(
-                    tasks = tasks,
-                    isLoading = isLoadingTasks,
-                    folders = folderConfig.folders,
-                    smartUrgentEnabled = folderConfig.smartUrgentEnabled,
-                    smartProofEnabled = folderConfig.smartProofEnabled,
-                    repeatByTaskId = folderConfig.repeatByTaskId,
-                    isDarkTheme = isDarkTheme,
-                    onToggleTheme = onToggleTheme,
-                    onOpenCamera = onOpenCamera,
-                    onOpenProofCamera = { task -> onOpenAfterProof(task, ScreenState.HOME) },
-                    onQuickComplete = onQuickComplete,
-                    onToggleTaskStatus = onToggleTaskStatus,
-                    onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.HOME) },
-                    onSaveQuickNote = onSaveQuickNote,
-                    onOpenCalendar = onOpenCalendar,
-                    onOpenRecap = onOpenRecap,
-                    onOpenFolders = onOpenFolders,
-                    onSelectDockTab = onSelectDockTab
-                )
-            }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.bg)
+    ) {
+        AnimatedContent(
+            targetState = currentScreen,
+            transitionSpec = {
+                SnapMotion.screenTransition(initialState, targetState)
+            },
+            label = "SnapTaskNavHost"
+        ) { screen ->
+            when (screen) {
+                ScreenState.CAMERA_CREATOR -> {
+                    CameraCreatorScreen(
+                        tasks = tasks,
+                        folders = folderConfig.folders,
+                        hasCameraPermission = hasCameraPermission,
+                        onRequestCameraPermission = onRequestCameraPermission,
+                        onSaveTask = onSaveCameraTask,
+                        onSaveQuickNote = onSaveQuickNote,
+                        onGoHome = onGoHome,
+                        onOpenFolders = onOpenFolders
+                    )
+                }
 
-            ScreenState.CALENDAR -> {
-                CalendarScreen(
-                    tasks = tasks,
-                    isLoading = isLoadingTasks,
-                    initialSelectedDateMillis = calendarFocusMillis,
-                    onOpenHeatmap = onOpenHeatmap,
-                    onOpenCamera = onOpenCamera,
-                    onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.CALENDAR) },
-                    onToggleTask = onToggleTaskStatus,
-                    onSelectDockTab = onSelectDockTab
-                )
-            }
+                ScreenState.HOME -> {
+                    HomeScreen(
+                        tasks = tasks,
+                        isLoading = isLoadingTasks,
+                        folders = folderConfig.folders,
+                        smartUrgentEnabled = folderConfig.smartUrgentEnabled,
+                        smartProofEnabled = folderConfig.smartProofEnabled,
+                        repeatByTaskId = folderConfig.repeatByTaskId,
+                        isDarkTheme = isDarkTheme,
+                        onToggleTheme = onToggleTheme,
+                        onOpenCamera = onOpenCamera,
+                        onOpenProofCamera = { task -> onOpenAfterProof(task, ScreenState.HOME) },
+                        onQuickComplete = onQuickComplete,
+                        onToggleTaskStatus = onToggleTaskStatus,
+                        onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.HOME) },
+                        onSaveQuickNote = onSaveQuickNote,
+                        onOpenCalendar = onOpenCalendar,
+                        onOpenRecap = onOpenRecap,
+                        onOpenFolders = onOpenFolders,
+                        onSelectDockTab = onSelectDockTab
+                    )
+                }
 
-            ScreenState.HEATMAP -> {
-                HeatmapScreen(
-                    tasks = tasks,
-                    isLoading = isLoadingTasks,
-                    folders = folderConfig.folders,
-                    onOpenCalendar = onOpenCalendar,
-                    onOpenCamera = onOpenCamera,
-                    onSelectDockTab = onSelectDockTab
-                )
-            }
+                ScreenState.CALENDAR -> {
+                    CalendarScreen(
+                        tasks = tasks,
+                        isLoading = isLoadingTasks,
+                        initialSelectedDateMillis = calendarFocusMillis,
+                        onOpenHeatmap = onOpenHeatmap,
+                        onOpenCamera = onOpenCamera,
+                        onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.CALENDAR) },
+                        onToggleTask = onToggleTaskStatus,
+                        onSelectDockTab = onSelectDockTab
+                    )
+                }
 
-            ScreenState.FOLDERS -> {
-                FolderManagerScreen(
-                    tasks = tasks,
-                    folders = folderConfig.folders,
-                    smartUrgentEnabled = folderConfig.smartUrgentEnabled,
-                    smartProofEnabled = folderConfig.smartProofEnabled,
-                    onToggleSmartUrgent = onToggleSmartUrgent,
-                    onToggleSmartProof = onToggleSmartProof,
-                    onMoveFolder = onMoveFolder,
-                    onSaveFolder = onSaveFolder,
-                    onDeleteFolder = onDeleteFolder,
-                    onOpenCamera = onOpenCamera,
-                    onSelectDockTab = onSelectDockTab
-                )
-            }
+                ScreenState.HEATMAP -> {
+                    HeatmapScreen(
+                        tasks = tasks,
+                        isLoading = isLoadingTasks,
+                        folders = folderConfig.folders,
+                        onOpenCalendar = onOpenCalendar,
+                        onOpenCamera = onOpenCamera,
+                        onSelectDockTab = onSelectDockTab
+                    )
+                }
 
-            ScreenState.BOARD -> {
-                BoardScreen(
-                    tasks = tasks,
-                    isLoading = isLoadingTasks,
-                    folders = folderConfig.folders,
-                    onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.BOARD) },
-                    onToggleTaskStatus = onToggleTaskStatus,
-                    onOpenCamera = onOpenCamera,
-                    onOpenFolders = onOpenFolders,
-                    onSelectDockTab = onSelectDockTab
-                )
-            }
+                ScreenState.FOLDERS -> {
+                    FolderManagerScreen(
+                        tasks = tasks,
+                        folders = folderConfig.folders,
+                        smartUrgentEnabled = folderConfig.smartUrgentEnabled,
+                        smartProofEnabled = folderConfig.smartProofEnabled,
+                        onToggleSmartUrgent = onToggleSmartUrgent,
+                        onToggleSmartProof = onToggleSmartProof,
+                        onMoveFolder = onMoveFolder,
+                        onSaveFolder = onSaveFolder,
+                        onDeleteFolder = onDeleteFolder,
+                        onOpenCamera = onOpenCamera,
+                        onSelectDockTab = onSelectDockTab
+                    )
+                }
 
-            ScreenState.WEEKLY_RECAP -> {
-                WeeklyRecapScreen(
-                    tasks = tasks,
-                    onBack = onGoHome,
-                    onOpenHeatmap = onOpenHeatmap,
-                    onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.WEEKLY_RECAP) }
-                )
-            }
+                ScreenState.BOARD -> {
+                    BoardScreen(
+                        tasks = tasks,
+                        isLoading = isLoadingTasks,
+                        folders = folderConfig.folders,
+                        onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.BOARD) },
+                        onToggleTaskStatus = onToggleTaskStatus,
+                        onOpenCamera = onOpenCamera,
+                        onOpenFolders = onOpenFolders,
+                        onSelectDockTab = onSelectDockTab
+                    )
+                }
 
-            ScreenState.CAMERA_AFTER_PROOF -> {
-                when {
-                    isLoadingTasks -> Box(modifier = Modifier.fillMaxSize())
-                    selectedTask != null -> {
-                        CameraAfterProofScreen(
-                            task = selectedTask,
-                            onProofCaptured = { afterUri, caption ->
-                                onProofCaptured(selectedTask, afterUri, caption)
-                            },
-                            onClose = onBackFromAfterProof
-                        )
+                ScreenState.WEEKLY_RECAP -> {
+                    WeeklyRecapScreen(
+                        tasks = tasks,
+                        onBack = onGoHome,
+                        onOpenHeatmap = onOpenHeatmap,
+                        onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.WEEKLY_RECAP) }
+                    )
+                }
+
+                ScreenState.CAMERA_AFTER_PROOF -> {
+                    when {
+                        isLoadingTasks -> Box(modifier = Modifier.fillMaxSize())
+                        selectedTask != null -> {
+                            CameraAfterProofScreen(
+                                task = selectedTask,
+                                onProofCaptured = { afterUri, caption ->
+                                    onProofCaptured(selectedTask, afterUri, caption)
+                                },
+                                onClose = onBackFromAfterProof
+                            )
+                        }
+                        screen == currentScreen -> {
+                            LaunchedEffect(Unit) { onInvalidTaskFallback() }
+                        }
+                        else -> Box(modifier = Modifier.fillMaxSize())
                     }
-                    screen == currentScreen -> {
-                        LaunchedEffect(Unit) { onInvalidTaskFallback() }
+                }
+
+                ScreenState.DETAIL -> {
+                    when {
+                        isLoadingTasks -> Box(modifier = Modifier.fillMaxSize())
+                        selectedTask != null -> {
+                            TaskDetailScreen(
+                                task = selectedTask,
+                                folders = folderConfig.folders,
+                                onBack = onBackFromDetail,
+                                onSaveTask = onSaveTaskDetail,
+                                onDeleteTask = onDeleteTask,
+                                onOpenAfterCamera = { targetTask ->
+                                    onOpenAfterProof(targetTask, ScreenState.DETAIL)
+                                },
+                                onOpenFolders = onOpenFolders,
+                                onOpenShareCard = onOpenShareCard
+                            )
+                        }
+                        screen == currentScreen -> {
+                            LaunchedEffect(Unit) { onInvalidTaskFallback() }
+                        }
+                        else -> Box(modifier = Modifier.fillMaxSize())
                     }
-                    else -> Box(modifier = Modifier.fillMaxSize())
+                }
+
+                ScreenState.SHARE_CARD -> {
+                    when {
+                        isLoadingTasks -> Box(modifier = Modifier.fillMaxSize())
+                        selectedTask != null -> {
+                            ShareCardScreen(
+                                task = selectedTask,
+                                onClose = onCloseShareCard
+                            )
+                        }
+                        screen == currentScreen -> {
+                            LaunchedEffect(Unit) { onInvalidTaskFallback() }
+                        }
+                        else -> Box(modifier = Modifier.fillMaxSize())
+                    }
                 }
             }
+        }
 
-            ScreenState.DETAIL -> {
-                when {
-                    isLoadingTasks -> Box(modifier = Modifier.fillMaxSize())
-                    selectedTask != null -> {
-                        TaskDetailScreen(
-                            task = selectedTask,
-                            folders = folderConfig.folders,
-                            onBack = onBackFromDetail,
-                            onSaveTask = onSaveTaskDetail,
-                            onDeleteTask = onDeleteTask,
-                            onOpenAfterCamera = { targetTask ->
-                                onOpenAfterProof(targetTask, ScreenState.DETAIL)
-                            },
-                            onOpenFolders = onOpenFolders,
-                            onOpenShareCard = onOpenShareCard
-                        )
-                    }
-                    screen == currentScreen -> {
-                        LaunchedEffect(Unit) { onInvalidTaskFallback() }
-                    }
-                    else -> Box(modifier = Modifier.fillMaxSize())
-                }
-            }
-
-            ScreenState.SHARE_CARD -> {
-                when {
-                    isLoadingTasks -> Box(modifier = Modifier.fillMaxSize())
-                    selectedTask != null -> {
-                        ShareCardScreen(
-                            task = selectedTask,
-                            onClose = onCloseShareCard
-                        )
-                    }
-                    screen == currentScreen -> {
-                        LaunchedEffect(Unit) { onInvalidTaskFallback() }
-                    }
-                    else -> Box(modifier = Modifier.fillMaxSize())
-                }
-            }
+        // Single stationary FloatingBottomDock across all main tabs — never moves or remounts on tab switches.
+        AnimatedVisibility(
+            visible = activeDockTab != null,
+            enter = fadeIn(tween(150, easing = SnapMotion.EmphasizedDecelerate)) +
+                slideInVertically(tween(170, easing = SnapMotion.EmphasizedDecelerate)) { it / 2 },
+            exit = fadeOut(tween(120, easing = SnapMotion.StandardEasing)) +
+                slideOutVertically(tween(140, easing = SnapMotion.StandardEasing)) { it / 2 },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            FloatingBottomDock(
+                activeTab = lastDockTab,
+                onSelectTab = onSelectDockTab,
+                onShutterClick = onOpenCamera
+            )
         }
     }
 }

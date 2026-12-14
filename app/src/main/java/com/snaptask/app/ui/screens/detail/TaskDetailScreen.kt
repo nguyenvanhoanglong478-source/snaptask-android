@@ -70,6 +70,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.liquidGlass
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -371,14 +374,23 @@ fun TaskDetailScreen(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
+                    val statusInteraction = remember { MutableInteractionSource() }
                     if (isCompleted) {
                         val mins = SnapDateHelper.durationMinutes(task)
                         Box(
                             modifier = Modifier
                                 .height(38.dp)
-                                .clip(CircleShape)
-                                .background(colors.flash)
-                                .clickable(role = Role.Button) {
+                                .liquidGlass(
+                                    shape = CircleShape,
+                                    tone = GlassTone.Accent,
+                                    interactionSource = statusInteraction,
+                                    pressedScale = 0.94f
+                                )
+                                .clickable(
+                                    interactionSource = statusInteraction,
+                                    indication = null,
+                                    role = Role.Button
+                                ) {
                                     isCompleted = false
                                     onSaveTask(buildSnapshot(completed = false, completedAtOverride = null))
                                 }
@@ -407,10 +419,17 @@ fun TaskDetailScreen(
                         Box(
                             modifier = Modifier
                                 .height(38.dp)
-                                .clip(CircleShape)
-                                .background(colors.elevated)
-                                .border(1.dp, colors.border, CircleShape)
-                                .clickable(role = Role.Button) {
+                                .liquidGlass(
+                                    shape = CircleShape,
+                                    tone = GlassTone.Neutral,
+                                    interactionSource = statusInteraction,
+                                    pressedScale = 0.94f
+                                )
+                                .clickable(
+                                    interactionSource = statusInteraction,
+                                    indication = null,
+                                    role = Role.Button
+                                ) {
                                     isCompleted = true
                                     onSaveTask(
                                         buildSnapshot(
@@ -1140,21 +1159,33 @@ fun TaskDetailScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(colors.bg)
-                .border(1.dp, colors.border)
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val editInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
-                    .width(116.dp)
+                    .weight(0.40f)
                     .height(52.dp)
-                    .clip(CircleShape)
-                    .background(colors.elevated)
-                    .border(1.dp, colors.border, CircleShape)
-                    .clickable(role = Role.Button) {
+                    .shadow(
+                        elevation = 8.dp,
+                        shape = CircleShape,
+                        ambientColor = Color(0x22000000),
+                        spotColor = Color(0x2A000000)
+                    )
+                    .liquidGlass(
+                        shape = CircleShape,
+                        tone = if (isEditing) GlassTone.Selected else GlassTone.Dock,
+                        interactionSource = editInteraction,
+                        pressedScale = 0.95f
+                    )
+                    .clickable(
+                        interactionSource = editInteraction,
+                        indication = null,
+                        role = Role.Button
+                    ) {
                         if (isEditing) {
                             isEditing = false
                             onSaveTask(buildSnapshot())
@@ -1171,26 +1202,41 @@ fun TaskDetailScreen(
                     Icon(
                         imageVector = if (isEditing) SnapTaskIcons.Check else SnapTaskIcons.EditPen,
                         contentDescription = null,
-                        tint = colors.text,
+                        tint = if (isEditing) colors.flash else colors.text,
                         modifier = Modifier.size(17.dp)
                     )
                     Text(
                         text = if (isEditing) "Lưu" else "Sửa",
-                        color = colors.text,
+                        color = if (isEditing) colors.flash else colors.text,
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
             }
 
             val showCaptureAfterPrimary = !isCompleted && hasBefore && !hasAfter
+            val primaryCtaInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(0.60f)
                     .height(52.dp)
-                    .clip(CircleShape)
-                    .background(colors.flash)
-                    .clickable(role = Role.Button) {
+                    .shadow(
+                        elevation = 8.dp,
+                        shape = CircleShape,
+                        ambientColor = colors.flash.copy(alpha = 0.35f),
+                        spotColor = colors.flash.copy(alpha = 0.40f)
+                    )
+                    .liquidGlass(
+                        shape = CircleShape,
+                        tone = GlassTone.Accent,
+                        interactionSource = primaryCtaInteraction,
+                        pressedScale = 0.95f
+                    )
+                    .clickable(
+                        interactionSource = primaryCtaInteraction,
+                        indication = null,
+                        role = Role.Button
+                    ) {
                         if (showCaptureAfterPrimary) {
                             onOpenAfterCamera(task)
                         } else {
@@ -1203,19 +1249,18 @@ fun TaskDetailScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (!showCaptureAfterPrimary) {
-                        Icon(
-                            imageVector = SnapTaskIcons.ShareUp,
-                            contentDescription = null,
-                            tint = colors.onFlash,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = if (showCaptureAfterPrimary) SnapTaskIcons.Camera else SnapTaskIcons.ShareUp,
+                        contentDescription = null,
+                        tint = colors.onFlash,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Text(
-                        text = if (showCaptureAfterPrimary) "Chụp ảnh kết quả (SAU)" else "Chia sẻ Trước / Sau",
+                        text = if (showCaptureAfterPrimary) "Chụp kết quả (SAU)" else "Chia sẻ Trước / Sau",
                         color = colors.onFlash,
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
                     )
                 }
             }

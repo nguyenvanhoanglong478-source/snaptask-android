@@ -55,9 +55,11 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.domain.model.Task
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.snaptask.app.ui.components.DockTab
-import com.snaptask.app.ui.components.FloatingBottomDock
+import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.SnapDateHelper
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.SnapSegmentedControl
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.theme.SnapTaskIcons
@@ -178,14 +180,22 @@ fun HeatmapScreen(
                         letterSpacing = (-0.8).sp
                     )
 
+                    val calBtnInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .width(124.dp)
                             .height(38.dp)
-                            .clip(CircleShape)
-                            .background(colors.elevated)
-                            .border(1.dp, colors.border, CircleShape)
-                            .clickable(role = Role.Button) { onOpenCalendar(selectedDayKey) },
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.Neutral,
+                                interactionSource = calBtnInteraction,
+                                pressedScale = 0.94f
+                            )
+                            .clickable(
+                                interactionSource = calBtnInteraction,
+                                indication = null,
+                                role = Role.Button
+                            ) { onOpenCalendar(selectedDayKey) },
                         contentAlignment = Alignment.Center
                     ) {
                         Row(
@@ -727,13 +737,6 @@ fun HeatmapScreen(
                 }
             }
         }
-
-        FloatingBottomDock(
-            activeTab = DockTab.CALENDAR,
-            onSelectTab = onSelectDockTab,
-            onShutterClick = onOpenCamera,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
     }
 }
 

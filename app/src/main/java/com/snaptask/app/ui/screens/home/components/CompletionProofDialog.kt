@@ -39,6 +39,13 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.snaptask.app.domain.model.Task
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
+import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.RoundIconButton
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import java.io.File
@@ -79,12 +86,13 @@ fun CompletionProofBottomSheet(
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
-                IconButton(
+                RoundIconButton(
+                    icon = SnapTaskIcons.Close,
+                    contentDescription = "Đóng",
                     onClick = onDismissRequest,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Icon(SnapTaskIcons.Close, contentDescription = "Đóng", tint = colors.textSecondary)
-                }
+                    size = 34.dp,
+                    iconSize = 16.dp
+                )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -152,21 +160,29 @@ fun CompletionProofBottomSheet(
             Spacer(modifier = Modifier.height(20.dp))
 
             // Option 1: Primary CTA (Chụp ảnh kết quả After Proof)
-            Button(
-                onClick = onCaptureProof,
+            val primaryInteraction = remember { MutableInteractionSource() }
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.flash,
-                    contentColor = colors.onFlash
-                )
+                    .height(50.dp)
+                    .liquidGlass(
+                        shape = RoundedCornerShape(16.dp),
+                        tone = GlassTone.Accent,
+                        interactionSource = primaryInteraction,
+                        pressedScale = 0.96f
+                    )
+                    .clickable(
+                        interactionSource = primaryInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onCaptureProof
+                    ),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "Chụp ảnh kết quả (After Proof)",
                     color = colors.onFlash,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp
                 )
             }
@@ -174,22 +190,30 @@ fun CompletionProofBottomSheet(
             Spacer(modifier = Modifier.height(10.dp))
 
             // Option 2: Secondary CTA (Hoàn thành nhanh không chụp ảnh)
-            OutlinedButton(
-                onClick = onQuickComplete,
+            val secondaryInteraction = remember { MutableInteractionSource() }
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, colors.border),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = colors.text
-                )
+                    .height(48.dp)
+                    .liquidGlass(
+                        shape = RoundedCornerShape(16.dp),
+                        tone = GlassTone.Neutral,
+                        interactionSource = secondaryInteraction,
+                        pressedScale = 0.96f
+                    )
+                    .clickable(
+                        interactionSource = secondaryInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onQuickComplete
+                    ),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "Hoàn thành nhanh (Không chụp ảnh)",
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
-                    color = colors.textSecondary
+                    color = colors.text
                 )
             }
         }

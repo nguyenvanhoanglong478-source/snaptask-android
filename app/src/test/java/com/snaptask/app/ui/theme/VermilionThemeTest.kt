@@ -1,13 +1,18 @@
 package com.snaptask.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.ui.ScreenState
+import com.snaptask.app.ui.components.DockTab
+import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.LiquidGlassTokens
 import com.snaptask.app.ui.components.SnapMotion
+import kotlin.math.pow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.pow
 
 class VermilionThemeTest {
 
@@ -23,6 +28,16 @@ class VermilionThemeTest {
         val l1 = relativeLuminance(foreground)
         val l2 = relativeLuminance(background)
         return (maxOf(l1, l2) + 0.05) / (minOf(l1, l2) + 0.05)
+    }
+
+    private fun alphaComposite(over: Color, under: Color): Color {
+        val a = over.alpha
+        return Color(
+            red = over.red * a + under.red * (1f - a),
+            green = over.green * a + under.green * (1f - a),
+            blue = over.blue * a + under.blue * (1f - a),
+            alpha = 1f
+        )
     }
 
     @Test
@@ -47,6 +62,68 @@ class VermilionThemeTest {
         assertTrue("onFlash on flash", contrastRatio(c.onFlash, c.flash) >= 4.5)
         assertTrue("onUrgent on urgent", contrastRatio(c.onUrgent, c.urgent) >= 4.5)
         assertTrue("done on surface", contrastRatio(c.done, c.surface) >= 4.5)
+    }
+
+    @Test
+    fun liquidGlassPalettes_preserveRefractionRimAndTextContrastInLightAndDark() {
+        for (themeColors in listOf(LightSnapTaskColors, DarkSnapTaskColors)) {
+            for (tone in GlassTone.entries) {
+                val palette = LiquidGlassTokens.resolve(tone, themeColors)
+                assertTrue("translucent glass fill for $tone", palette.midFill.alpha in 0.50f..0.99f)
+                assertTrue("specular rim present for $tone", palette.specularTopLeft.alpha > 0.30f)
+                assertTrue("meniscus highlight present for $tone", palette.meniscusHighlight.alpha > 0.10f)
+            }
+
+            val neutralMid = alphaComposite(
+                LiquidGlassTokens.resolve(GlassTone.Neutral, themeColors).midFill,
+                themeColors.bg
+            )
+            assertTrue(
+                "text over Neutral glass (${themeColors.isDark})",
+                contrastRatio(themeColors.text, neutralMid) >= 4.5
+            )
+
+            val dockMid = alphaComposite(
+                LiquidGlassTokens.resolve(GlassTone.Dock, themeColors).midFill,
+                themeColors.bg
+            )
+            assertTrue(
+                "text over Dock glass (${themeColors.isDark})",
+                contrastRatio(themeColors.text, dockMid) >= 4.5
+            )
+
+            val accentMid = alphaComposite(
+                LiquidGlassTokens.resolve(GlassTone.Accent, themeColors).midFill,
+                themeColors.bg
+            )
+            assertTrue(
+                "onFlash over Accent glass (${themeColors.isDark})",
+                contrastRatio(themeColors.onFlash, accentMid) >= 4.5
+            )
+        }
+    }
+
+    @Test
+    fun stationaryDockRouting_mapsMainTabsAndHidesOnFullScreenOverlays() {
+        assertEquals(DockTab.TODAY, SnapMotion.dockTabForScreen(ScreenState.HOME))
+        assertEquals(DockTab.CALENDAR, SnapMotion.dockTabForScreen(ScreenState.CALENDAR))
+        assertEquals(DockTab.CALENDAR, SnapMotion.dockTabForScreen(ScreenState.HEATMAP))
+        assertEquals(DockTab.BOARD, SnapMotion.dockTabForScreen(ScreenState.BOARD))
+        assertEquals(DockTab.FOLDERS, SnapMotion.dockTabForScreen(ScreenState.FOLDERS))
+
+        assertNull(SnapMotion.dockTabForScreen(ScreenState.CAMERA_CREATOR))
+        assertNull(SnapMotion.dockTabForScreen(ScreenState.CAMERA_AFTER_PROOF))
+        assertNull(SnapMotion.dockTabForScreen(ScreenState.DETAIL))
+        assertNull(SnapMotion.dockTabForScreen(ScreenState.SHARE_CARD))
+        assertNull(SnapMotion.dockTabForScreen(ScreenState.WEEKLY_RECAP))
+    }
+
+    @Test
+    fun updatedBoardAndGalleryIcons_maintainStandard24dpViewport() {
+        assertEquals(24.dp, SnapTaskIcons.Board.defaultWidth)
+        assertEquals(24.dp, SnapTaskIcons.Board.defaultHeight)
+        assertEquals(24.dp, SnapTaskIcons.Gallery.defaultWidth)
+        assertEquals(24.dp, SnapTaskIcons.Gallery.defaultHeight)
     }
 
     @Test

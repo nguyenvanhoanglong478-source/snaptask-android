@@ -52,6 +52,12 @@ import com.snaptask.app.data.local.Converters
 import com.snaptask.app.domain.model.SubTask
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.semantics.Role
+import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.RoundIconButton
+import com.snaptask.app.ui.components.SnapSwitch
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -137,20 +143,13 @@ fun QuickNoteBottomSheet(
                     )
                 }
 
-                IconButton(
+                RoundIconButton(
+                    icon = SnapTaskIcons.Close,
+                    contentDescription = "Đóng",
                     onClick = onDismissRequest,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(colors.elevated, CircleShape)
-                        .border(1.dp, colors.border, CircleShape)
-                ) {
-                    Icon(
-                        SnapTaskIcons.Close,
-                        contentDescription = "Đóng",
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+                    size = 34.dp,
+                    iconSize = 16.dp
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -453,15 +452,10 @@ fun QuickNoteBottomSheet(
                         fontWeight = FontWeight.Medium
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Switch(
+                    SnapSwitch(
                         checked = isPinned,
                         onCheckedChange = { isPinned = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = colors.onFlash,
-                            checkedTrackColor = colors.flash,
-                            uncheckedThumbColor = colors.textMuted,
-                            uncheckedTrackColor = colors.elevated
-                        )
+                        contentDescription = "Ghim Widget"
                     )
                 }
             }
@@ -469,13 +463,22 @@ fun QuickNoteBottomSheet(
             Spacer(modifier = Modifier.height(20.dp))
 
             // Submit Button
+            val submitInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.flash)
-                    .clickable {
+                    .height(52.dp)
+                    .liquidGlass(
+                        shape = RoundedCornerShape(16.dp),
+                        tone = GlassTone.Accent,
+                        interactionSource = submitInteraction,
+                        pressedScale = 0.96f
+                    )
+                    .clickable(
+                        interactionSource = submitInteraction,
+                        indication = null,
+                        role = Role.Button
+                    ) {
                         if (title.isBlank()) {
                             Toast.makeText(context, "Vui lòng nhập tiêu đề task!", Toast.LENGTH_SHORT).show()
                             return@clickable

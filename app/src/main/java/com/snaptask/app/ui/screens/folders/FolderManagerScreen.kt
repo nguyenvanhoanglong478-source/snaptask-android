@@ -65,9 +65,11 @@ import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.snaptask.app.ui.components.DockTab
-import com.snaptask.app.ui.components.FloatingBottomDock
+import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.RoundIconButton
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.SnapSwitch
 import com.snaptask.app.ui.components.SquareIconButton
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
@@ -182,13 +184,23 @@ fun FolderManagerScreen(
                         letterSpacing = (-0.8).sp
                     )
 
+                    val createFolderInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .width(116.dp)
                             .height(38.dp)
-                            .clip(CircleShape)
-                            .background(colors.flash)
-                            .clickable(role = Role.Button, onClick = ::openNewFolderSheet),
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.Accent,
+                                interactionSource = createFolderInteraction,
+                                pressedScale = 0.94f
+                            )
+                            .clickable(
+                                interactionSource = createFolderInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = ::openNewFolderSheet
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -447,13 +459,22 @@ fun FolderManagerScreen(
                             iconSize = 15.dp,
                             enabled = idx < folders.lastIndex
                         )
+                        val editFolderInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .width(56.dp)
                                 .height(34.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(colors.elevated)
-                                .clickable(role = Role.Button) { openEditFolderSheet(folder) },
+                                .liquidGlass(
+                                    shape = RoundedCornerShape(11.dp),
+                                    tone = GlassTone.Neutral,
+                                    interactionSource = editFolderInteraction,
+                                    pressedScale = 0.93f
+                                )
+                                .clickable(
+                                    interactionSource = editFolderInteraction,
+                                    indication = null,
+                                    role = Role.Button
+                                ) { openEditFolderSheet(folder) },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -594,13 +615,19 @@ fun FolderManagerScreen(
                                 modifier = Modifier.weight(1f)
                             )
 
+                            val cleanCacheInteraction = remember { MutableInteractionSource() }
                             Row(
                                 modifier = Modifier
-                                    .alpha(if (isClearingCache) 0.55f else 1f)
-                                    .clip(CircleShape)
-                                    .background(colors.elevated)
-                                    .border(1.dp, colors.border, CircleShape)
+                                    .liquidGlass(
+                                        shape = CircleShape,
+                                        tone = GlassTone.Neutral,
+                                        interactionSource = cleanCacheInteraction,
+                                        pressedScale = 0.94f,
+                                        enabled = !isClearingCache
+                                    )
                                     .clickable(
+                                        interactionSource = cleanCacheInteraction,
+                                        indication = null,
                                         enabled = !isClearingCache,
                                         role = Role.Button
                                     ) {
@@ -641,13 +668,6 @@ fun FolderManagerScreen(
                 }
             }
         }
-
-        FloatingBottomDock(
-            activeTab = DockTab.FOLDERS,
-            onSelectTab = onSelectDockTab,
-            onShutterClick = onOpenCamera,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
     }
 
     if (showEditorSheet) {

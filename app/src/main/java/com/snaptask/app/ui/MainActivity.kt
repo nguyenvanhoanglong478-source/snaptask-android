@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
             "DARK" -> true
             else -> initialSystemDark
         }
-        val initialDarkBars = initialIsDark || pendingTaskIdState.value == null
+        val initialDarkBars = initialIsDark
         applyEdgeToEdgeBars(darkBars = initialDarkBars)
 
         var keepSplashScreen = true
@@ -182,9 +182,7 @@ class MainActivity : ComponentActivity() {
             }
             var hasPromptedOnReminderThisSession by rememberSaveable { mutableStateOf(false) }
 
-            val effectiveDarkBars = isDark ||
-                currentScreen == ScreenState.CAMERA_CREATOR ||
-                currentScreen == ScreenState.CAMERA_AFTER_PROOF
+            val effectiveDarkBars = isDark
 
             DisposableEffect(effectiveDarkBars) {
                 applyEdgeToEdgeBars(darkBars = effectiveDarkBars)

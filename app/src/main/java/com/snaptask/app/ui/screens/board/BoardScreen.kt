@@ -58,9 +58,11 @@ import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.snaptask.app.ui.components.DockTab
-import com.snaptask.app.ui.components.FloatingBottomDock
+import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.SnapCheckbox
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.SnapSegmentedControl
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
@@ -187,14 +189,23 @@ fun BoardScreen(
                     letterSpacing = (-0.8).sp
                 )
 
+                val folderBtnInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .width(124.dp)
                         .height(38.dp)
-                        .clip(CircleShape)
-                        .background(colors.elevated)
-                        .border(1.dp, colors.border, CircleShape)
-                        .clickable(role = Role.Button, onClick = onOpenFolders),
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Neutral,
+                            interactionSource = folderBtnInteraction,
+                            pressedScale = 0.94f
+                        )
+                        .clickable(
+                            interactionSource = folderBtnInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onOpenFolders
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Row(
@@ -287,13 +298,6 @@ fun BoardScreen(
                 }
             }
         }
-
-        FloatingBottomDock(
-            activeTab = DockTab.BOARD,
-            onSelectTab = onSelectDockTab,
-            onShutterClick = onOpenCamera,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
     }
 }
 

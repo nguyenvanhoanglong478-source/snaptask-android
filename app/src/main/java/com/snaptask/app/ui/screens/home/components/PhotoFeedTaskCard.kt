@@ -41,6 +41,8 @@ import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
+import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -329,11 +331,13 @@ fun PhotoFeedTaskCard(
 
             Box(
                 modifier = Modifier
-                    .pressScale(checkInteraction, pressedScale = 0.88f)
                     .size(42.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(colors.elevated)
-                    .border(1.dp, colors.borderHighlight, RoundedCornerShape(13.dp))
+                    .liquidGlass(
+                        shape = RoundedCornerShape(13.dp),
+                        tone = GlassTone.Neutral,
+                        interactionSource = checkInteraction,
+                        pressedScale = 0.88f
+                    )
                     .clickable(
                         interactionSource = checkInteraction,
                         indication = null,

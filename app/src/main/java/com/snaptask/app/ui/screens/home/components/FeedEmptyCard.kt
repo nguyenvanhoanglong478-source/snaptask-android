@@ -26,6 +26,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 
@@ -120,14 +124,25 @@ fun FeedEmptyCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            val primaryInteraction = remember { MutableInteractionSource() }
+            val secondaryInteraction = remember { MutableInteractionSource() }
             if (isFilteredEmpty) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
-                        .clip(CircleShape)
-                        .background(colors.flash)
-                        .clickable(role = Role.Button, onClick = onClearFilter),
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Accent,
+                            interactionSource = primaryInteraction,
+                            pressedScale = 0.95f
+                        )
+                        .clickable(
+                            interactionSource = primaryInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onClearFilter
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -141,10 +156,18 @@ fun FeedEmptyCard(
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
-                        .clip(CircleShape)
-                        .background(colors.elevated)
-                        .border(1.dp, colors.border, CircleShape)
-                        .clickable(role = Role.Button, onClick = onOpenCamera),
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Neutral,
+                            interactionSource = secondaryInteraction,
+                            pressedScale = 0.95f
+                        )
+                        .clickable(
+                            interactionSource = secondaryInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onOpenCamera
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -159,9 +182,18 @@ fun FeedEmptyCard(
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
-                        .clip(CircleShape)
-                        .background(colors.flash)
-                        .clickable(role = Role.Button, onClick = onOpenCamera),
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Accent,
+                            interactionSource = primaryInteraction,
+                            pressedScale = 0.95f
+                        )
+                        .clickable(
+                            interactionSource = primaryInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onOpenCamera
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -175,10 +207,18 @@ fun FeedEmptyCard(
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
-                        .clip(CircleShape)
-                        .background(colors.elevated)
-                        .border(1.dp, colors.border, CircleShape)
-                        .clickable(role = Role.Button, onClick = onOpenQuickNote),
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Neutral,
+                            interactionSource = secondaryInteraction,
+                            pressedScale = 0.95f
+                        )
+                        .clickable(
+                            interactionSource = secondaryInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onOpenQuickNote
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(

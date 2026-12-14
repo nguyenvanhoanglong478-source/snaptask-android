@@ -10,9 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,17 +23,18 @@ import com.snaptask.app.ui.ScreenState
 
 /**
  * Lightweight GPU-layer motion tokens tuned for smooth 60fps transitions on 1GB-3GB RAM devices.
- * Every transition animates transform/alpha only so layouts are never re-measured mid-frame.
+ * Bottom-dock tabs switch via pure alpha crossfade while the hoisted Liquid Glass dock stays 100% still.
  */
 object SnapMotion {
     val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
     val StandardEasing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
 
-    const val TAB_TRANSITION_MS = 210
-    const val OVERLAY_ENTER_MS = 240
-    const val OVERLAY_EXIT_MS = 180
-    const val CAMERA_ENTER_MS = 220
-    const val CAMERA_EXIT_MS = 170
+    const val TAB_FADE_IN_MS = 145
+    const val TAB_FADE_OUT_MS = 105
+    const val OVERLAY_ENTER_MS = 230
+    const val OVERLAY_EXIT_MS = 175
+    const val CAMERA_ENTER_MS = 210
+    const val CAMERA_EXIT_MS = 165
 
     val PressSpring = spring<Float>(
         dampingRatio = 0.74f,
@@ -63,13 +62,16 @@ object SnapMotion {
         ScreenState.CAMERA_AFTER_PROOF
     )
 
-    private fun tabOrder(screen: ScreenState): Int = when (screen) {
-        ScreenState.HOME -> 0
-        ScreenState.CALENDAR -> 1
-        ScreenState.HEATMAP -> 2
-        ScreenState.BOARD -> 3
-        ScreenState.FOLDERS -> 4
-        else -> -1
+    /**
+     * Maps a primary tab screen to its active [DockTab], or null when full-screen overlays
+     * (Camera, Detail, Share Card, Weekly Recap) own the viewport.
+     */
+    fun dockTabForScreen(screen: ScreenState): DockTab? = when (screen) {
+        ScreenState.HOME -> DockTab.TODAY
+        ScreenState.CALENDAR, ScreenState.HEATMAP -> DockTab.CALENDAR
+        ScreenState.BOARD -> DockTab.BOARD
+        ScreenState.FOLDERS -> DockTab.FOLDERS
+        else -> null
     }
 
     fun screenTransition(from: ScreenState, to: ScreenState): ContentTransform {
@@ -78,7 +80,7 @@ object SnapMotion {
             return (fadeIn(tween(CAMERA_ENTER_MS, easing = EmphasizedDecelerate)) +
                 slideInVertically(
                     animationSpec = tween(CAMERA_ENTER_MS, easing = EmphasizedDecelerate),
-                    initialOffsetY = { (it * 0.06f).toInt() }
+                    initialOffsetY = { (it * 0.05f).toInt() }
                 )) togetherWith fadeOut(tween(CAMERA_EXIT_MS, easing = StandardEasing))
         }
         if (from in CAMERA_SCREENS) {
@@ -86,7 +88,7 @@ object SnapMotion {
                 (fadeOut(tween(CAMERA_EXIT_MS, easing = StandardEasing)) +
                     slideOutVertically(
                         animationSpec = tween(CAMERA_EXIT_MS, easing = StandardEasing),
-                        targetOffsetY = { (it * 0.05f).toInt() }
+                        targetOffsetY = { (it * 0.04f).toInt() }
                     ))
         }
 
@@ -94,26 +96,26 @@ object SnapMotion {
         if (to in OVERLAY_SCREENS && from !in OVERLAY_SCREENS) {
             return (fadeIn(tween(OVERLAY_ENTER_MS, easing = EmphasizedDecelerate)) +
                 scaleIn(
-                    initialScale = 0.95f,
+                    initialScale = 0.96f,
                     animationSpec = tween(OVERLAY_ENTER_MS, easing = EmphasizedDecelerate)
                 ) +
                 slideInVertically(
                     animationSpec = tween(OVERLAY_ENTER_MS, easing = EmphasizedDecelerate),
-                    initialOffsetY = { (it * 0.04f).toInt() }
+                    initialOffsetY = { (it * 0.035f).toInt() }
                 )) togetherWith (fadeOut(tween(OVERLAY_EXIT_MS, easing = StandardEasing)) +
                 scaleOut(
-                    targetScale = 0.98f,
+                    targetScale = 0.985f,
                     animationSpec = tween(OVERLAY_EXIT_MS, easing = StandardEasing)
                 ))
         }
         if (from in OVERLAY_SCREENS && to !in OVERLAY_SCREENS) {
             return (fadeIn(tween(OVERLAY_ENTER_MS, easing = EmphasizedDecelerate)) +
                 scaleIn(
-                    initialScale = 0.98f,
+                    initialScale = 0.985f,
                     animationSpec = tween(OVERLAY_ENTER_MS, easing = EmphasizedDecelerate)
                 )) togetherWith (fadeOut(tween(OVERLAY_EXIT_MS, easing = StandardEasing)) +
                 scaleOut(
-                    targetScale = 0.95f,
+                    targetScale = 0.96f,
                     animationSpec = tween(OVERLAY_EXIT_MS, easing = StandardEasing)
                 ) +
                 slideOutVertically(
@@ -122,20 +124,10 @@ object SnapMotion {
                 ))
         }
 
-        // Directional horizontal cross-slide between main bottom-rail tabs.
-        val fromIdx = tabOrder(from)
-        val toIdx = tabOrder(to)
-        if (fromIdx >= 0 && toIdx >= 0 && fromIdx != toIdx) {
-            val dir = if (toIdx > fromIdx) 1 else -1
-            return (fadeIn(tween(TAB_TRANSITION_MS, easing = EmphasizedDecelerate)) +
-                slideInHorizontally(
-                    animationSpec = tween(TAB_TRANSITION_MS, easing = EmphasizedDecelerate),
-                    initialOffsetX = { (it * 0.07f * dir).toInt() }
-                )) togetherWith (fadeOut(tween(TAB_TRANSITION_MS - 40, easing = StandardEasing)) +
-                slideOutHorizontally(
-                    animationSpec = tween(TAB_TRANSITION_MS, easing = StandardEasing),
-                    targetOffsetX = { (-it * 0.05f * dir).toInt() }
-                ))
+        // Zero-jitter pure GPU alpha crossfade between main bottom-dock tabs.
+        if (dockTabForScreen(from) != null && dockTabForScreen(to) != null) {
+            return fadeIn(tween(TAB_FADE_IN_MS, easing = StandardEasing)) togetherWith
+                fadeOut(tween(TAB_FADE_OUT_MS, easing = StandardEasing))
         }
 
         return fadeIn(tween(OVERLAY_EXIT_MS, easing = EmphasizedDecelerate)) togetherWith

@@ -1,8 +1,10 @@
 package com.snaptask.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,7 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -33,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -62,7 +63,11 @@ enum class DockTab(val label: String, val shortLabel: String) {
     FOLDERS("Thư mục", "Thư mục")
 }
 
-// Vermilion Paper flat editorial bottom rail with a protruding centered Vermilion shutter button.
+/**
+ * Stationary Floating Liquid Glass Dock Capsule.
+ * Hosted once at the NavHost level so switching tabs never translates or remounts the dock.
+ * Symmetrical 5-slot balance: [Hôm nay | Lịch | 50dp Shutter | Bảng | Thư mục].
+ */
 @Composable
 fun FloatingBottomDock(
     activeTab: DockTab,
@@ -72,102 +77,101 @@ fun FloatingBottomDock(
 ) {
     val colors = MaterialTheme.snapColors
     val shutterInteraction = remember { MutableInteractionSource() }
+    val dockShape = RoundedCornerShape(34.dp)
 
     Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.BottomCenter
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
-        // Flat editorial rail anchored cleanly at the bottom edge.
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.dock)
+                .height(68.dp)
+                .shadow(
+                    elevation = 14.dp,
+                    shape = dockShape,
+                    ambientColor = Color(0x28000000),
+                    spotColor = Color(0x36000000)
+                )
+                .liquidGlass(
+                    shape = dockShape,
+                    tone = GlassTone.Dock,
+                    borderWidth = 1.dp
+                )
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            DockRailTab(
+                icon = SnapTaskIcons.Today,
+                label = DockTab.TODAY.shortLabel,
+                contentDesc = DockTab.TODAY.label,
+                selected = activeTab == DockTab.TODAY,
+                onClick = { onSelectTab(DockTab.TODAY) },
+                modifier = Modifier.weight(1f)
+            )
+            DockRailTab(
+                icon = SnapTaskIcons.Calendar,
+                label = DockTab.CALENDAR.shortLabel,
+                contentDesc = DockTab.CALENDAR.label,
+                selected = activeTab == DockTab.CALENDAR,
+                onClick = { onSelectTab(DockTab.CALENDAR) },
+                modifier = Modifier.weight(1f)
+            )
+
+            // Symmetrical centered Liquid Glass Shutter inside the capsule (equal 8dp clearance).
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.border)
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .height(64.dp)
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 4.dp)
+                    .size(52.dp)
+                    .shadow(
+                        elevation = 8.dp,
+                        shape = CircleShape,
+                        ambientColor = colors.flash.copy(alpha = 0.42f),
+                        spotColor = colors.flash.copy(alpha = 0.45f)
+                    )
+                    .liquidGlass(
+                        shape = CircleShape,
+                        tone = GlassTone.Accent,
+                        interactionSource = shutterInteraction,
+                        pressedScale = 0.91f,
+                        borderWidth = 1.2.dp
+                    )
+                    .clickable(
+                        interactionSource = shutterInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = "Chụp việc mới",
+                        onClick = onShutterClick
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                DockRailTab(
-                    icon = SnapTaskIcons.Today,
-                    label = DockTab.TODAY.shortLabel,
-                    contentDesc = DockTab.TODAY.label,
-                    selected = activeTab == DockTab.TODAY,
-                    onClick = { onSelectTab(DockTab.TODAY) },
-                    modifier = Modifier.weight(1f)
-                )
-                DockRailTab(
-                    icon = SnapTaskIcons.Calendar,
-                    label = DockTab.CALENDAR.shortLabel,
-                    contentDesc = DockTab.CALENDAR.label,
-                    selected = activeTab == DockTab.CALENDAR,
-                    onClick = { onSelectTab(DockTab.CALENDAR) },
-                    modifier = Modifier.weight(1f)
-                )
-
-                // Center slot reserved for the raised shutter circle.
-                Spacer(modifier = Modifier.width(72.dp))
-
-                DockRailTab(
-                    icon = SnapTaskIcons.Board,
-                    label = DockTab.BOARD.shortLabel,
-                    contentDesc = DockTab.BOARD.label,
-                    selected = activeTab == DockTab.BOARD,
-                    onClick = { onSelectTab(DockTab.BOARD) },
-                    modifier = Modifier.weight(1f)
-                )
-                DockRailTab(
-                    icon = SnapTaskIcons.Folder,
-                    label = DockTab.FOLDERS.shortLabel,
-                    contentDesc = DockTab.FOLDERS.label,
-                    selected = activeTab == DockTab.FOLDERS,
-                    onClick = { onSelectTab(DockTab.FOLDERS) },
-                    modifier = Modifier.weight(1f)
+                Icon(
+                    imageVector = SnapTaskIcons.Camera,
+                    contentDescription = "Chụp việc mới",
+                    tint = colors.onFlash,
+                    modifier = Modifier.size(23.dp)
                 )
             }
-        }
 
-        // Raised centered Vermilion Red Shutter Button with warm paper halo ring.
-        Box(
-            modifier = Modifier
-                .navigationBarsPadding()
-                .padding(bottom = 22.dp)
-                .pressScale(shutterInteraction, pressedScale = 0.92f)
-                .size(58.dp)
-                .shadow(
-                    elevation = 10.dp,
-                    shape = CircleShape,
-                    ambientColor = colors.flash.copy(alpha = 0.45f),
-                    spotColor = colors.flash.copy(alpha = 0.45f)
-                )
-                .clip(CircleShape)
-                .background(colors.bg)
-                .padding(4.dp)
-                .clip(CircleShape)
-                .background(colors.flash)
-                .clickable(
-                    interactionSource = shutterInteraction,
-                    indication = null,
-                    role = Role.Button,
-                    onClickLabel = "Chụp việc mới",
-                    onClick = onShutterClick
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = SnapTaskIcons.Camera,
-                contentDescription = "Chụp việc mới",
-                tint = colors.onFlash,
-                modifier = Modifier.size(24.dp)
+            DockRailTab(
+                icon = SnapTaskIcons.Board,
+                label = DockTab.BOARD.shortLabel,
+                contentDesc = DockTab.BOARD.label,
+                selected = activeTab == DockTab.BOARD,
+                onClick = { onSelectTab(DockTab.BOARD) },
+                modifier = Modifier.weight(1f)
+            )
+            DockRailTab(
+                icon = SnapTaskIcons.Folder,
+                label = DockTab.FOLDERS.shortLabel,
+                contentDesc = DockTab.FOLDERS.label,
+                selected = activeTab == DockTab.FOLDERS,
+                onClick = { onSelectTab(DockTab.FOLDERS) },
+                modifier = Modifier.weight(1f)
             )
         }
     }
@@ -184,21 +188,36 @@ private fun DockRailTab(
 ) {
     val colors = MaterialTheme.snapColors
     val interaction = remember { MutableInteractionSource() }
+    val tabShape = RoundedCornerShape(24.dp)
+
     val tintColor by animateColorAsState(
-        targetValue = if (selected) colors.flash else colors.textMuted,
-        animationSpec = tween(durationMillis = 180),
+        targetValue = if (selected) colors.flash else colors.textSecondary,
+        animationSpec = tween(durationMillis = 160),
         label = "DockRailTint"
     )
     val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.08f else 1f,
+        targetValue = if (selected) 1.06f else 1f,
         animationSpec = SnapMotion.ToggleSpring,
         label = "DockRailScale"
     )
 
+    val pillModifier = if (selected) {
+        Modifier.liquidGlass(
+            shape = tabShape,
+            tone = GlassTone.Selected,
+            interactionSource = interaction,
+            pressedScale = 0.94f
+        )
+    } else {
+        Modifier
+            .pressScale(interaction, pressedScale = 0.94f)
+            .clip(tabShape)
+    }
+
     Column(
         modifier = modifier
-            .pressScale(interaction, pressedScale = 0.94f)
-            .clip(RoundedCornerShape(14.dp))
+            .fillMaxHeight()
+            .then(pillModifier)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -206,16 +225,16 @@ private fun DockRailTab(
                 onClickLabel = contentDesc,
                 onClick = onClick
             )
-            .padding(vertical = 6.dp),
+            .padding(horizontal = 4.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        verticalArrangement = Arrangement.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDesc,
             tint = tintColor,
             modifier = Modifier
-                .size(21.dp)
+                .size(20.dp)
                 .graphicsLayer {
                     scaleX = iconScale
                     scaleY = iconScale
@@ -225,14 +244,16 @@ private fun DockRailTab(
             text = label,
             color = tintColor,
             fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            lineHeight = 13.sp,
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 2.dp)
         )
     }
 }
 
-// Equal-column segmented control with smooth animated active selection.
+// Equal-column Liquid Glass segmented control with tactile active pill.
 @Composable
 fun SnapSegmentedControl(
     options: List<String>,
@@ -241,13 +262,13 @@ fun SnapSegmentedControl(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
+    val outerShape = RoundedCornerShape(16.dp)
+    val innerShape = RoundedCornerShape(12.dp)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.elevated)
-            .border(1.dp, colors.border, RoundedCornerShape(14.dp))
+            .liquidGlass(shape = outerShape, tone = GlassTone.Neutral)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -255,23 +276,29 @@ fun SnapSegmentedControl(
         options.forEachIndexed { idx, label ->
             val selected = idx == selectedIndex
             val interaction = remember { MutableInteractionSource() }
-            val bgColor by animateColorAsState(
-                targetValue = if (selected) colors.surface else Color.Transparent,
-                animationSpec = tween(180),
-                label = "SegBg"
-            )
             val txtColor by animateColorAsState(
-                targetValue = if (selected) colors.text else colors.textSecondary,
-                animationSpec = tween(180),
+                targetValue = if (selected) colors.flash else colors.textSecondary,
+                animationSpec = tween(160),
                 label = "SegTxt"
             )
+            val segmentModifier = if (selected) {
+                Modifier.liquidGlass(
+                    shape = innerShape,
+                    tone = GlassTone.Selected,
+                    interactionSource = interaction,
+                    pressedScale = 0.97f
+                )
+            } else {
+                Modifier
+                    .pressScale(interaction, pressedScale = 0.97f)
+                    .clip(innerShape)
+            }
+
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(36.dp)
-                    .pressScale(interaction, pressedScale = 0.97f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(bgColor)
+                    .height(38.dp)
+                    .then(segmentModifier)
                     .clickable(
                         interactionSource = interaction,
                         indication = null,
@@ -284,7 +311,7 @@ fun SnapSegmentedControl(
                     text = label,
                     color = txtColor,
                     fontSize = 13.sp,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -301,21 +328,31 @@ fun RoundIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
-    iconSize: Dp = 22.dp,
-    containerColor: Color = MaterialTheme.snapColors.surface,
+    iconSize: Dp = 21.dp,
+    containerColor: Color = Color.Unspecified,
     contentColor: Color = MaterialTheme.snapColors.text,
+    tone: GlassTone = GlassTone.Neutral,
     enabled: Boolean = true
 ) {
     val colors = MaterialTheme.snapColors
     val interaction = remember { MutableInteractionSource() }
+    val resolvedTone = when {
+        tone != GlassTone.Neutral -> tone
+        containerColor == colors.flash -> GlassTone.Accent
+        containerColor == colors.urgent || containerColor == colors.urgentSoft -> GlassTone.Urgent
+        else -> GlassTone.Neutral
+    }
+
     Box(
         modifier = modifier
-            .pressScale(interaction, pressedScale = 0.92f, enabled = enabled)
             .size(size)
-            .alpha(if (enabled) 1f else 0.35f)
-            .clip(CircleShape)
-            .background(containerColor)
-            .border(1.dp, colors.border, CircleShape)
+            .liquidGlass(
+                shape = CircleShape,
+                tone = resolvedTone,
+                interactionSource = interaction,
+                pressedScale = 0.92f,
+                enabled = enabled
+            )
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -342,20 +379,31 @@ fun SquareIconButton(
     modifier: Modifier = Modifier,
     size: Dp = 38.dp,
     iconSize: Dp = 16.dp,
-    containerColor: Color = MaterialTheme.snapColors.elevated,
+    containerColor: Color = Color.Unspecified,
     contentColor: Color = MaterialTheme.snapColors.text,
+    tone: GlassTone = GlassTone.Neutral,
     enabled: Boolean = true
 ) {
     val colors = MaterialTheme.snapColors
     val interaction = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(12.dp)
+    val resolvedTone = when {
+        tone != GlassTone.Neutral -> tone
+        containerColor == colors.flash -> GlassTone.Accent
+        containerColor == colors.urgent || containerColor == colors.urgentSoft -> GlassTone.Urgent
+        else -> GlassTone.Neutral
+    }
+
     Box(
         modifier = modifier
-            .pressScale(interaction, pressedScale = 0.92f, enabled = enabled)
             .size(size)
-            .alpha(if (enabled) 1f else 0.32f)
-            .clip(RoundedCornerShape(11.dp))
-            .background(containerColor)
-            .border(1.dp, colors.border, RoundedCornerShape(11.dp))
+            .liquidGlass(
+                shape = shape,
+                tone = resolvedTone,
+                interactionSource = interaction,
+                pressedScale = 0.92f,
+                enabled = enabled
+            )
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -384,32 +432,29 @@ fun SnapSwitch(
     val colors = MaterialTheme.snapColors
     val interaction = remember { MutableInteractionSource() }
     val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 21.dp else 3.dp,
-        animationSpec = androidx.compose.animation.core.spring(
+        targetValue = if (checked) 21.dp else 4.dp,
+        animationSpec = spring(
             dampingRatio = 0.72f,
-            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+            stiffness = Spring.StiffnessMedium
         ),
         label = "SnapSwitchThumb"
     )
-    val trackColor by animateColorAsState(
-        targetValue = if (checked) colors.flash else colors.elevated,
-        animationSpec = tween(180),
-        label = "SnapSwitchTrack"
-    )
     val thumbColor by animateColorAsState(
         targetValue = if (checked) colors.onFlash else colors.textSecondary,
-        animationSpec = tween(180),
+        animationSpec = tween(160),
         label = "SnapSwitchKnob"
     )
 
     Box(
         modifier = modifier
-            .pressScale(interaction, pressedScale = 0.94f)
             .width(46.dp)
             .height(28.dp)
-            .clip(CircleShape)
-            .background(trackColor)
-            .border(1.dp, if (checked) Color.Transparent else colors.border, CircleShape)
+            .liquidGlass(
+                shape = CircleShape,
+                tone = if (checked) GlassTone.Accent else GlassTone.Neutral,
+                interactionSource = interaction,
+                pressedScale = 0.94f
+            )
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -435,16 +480,7 @@ fun SnapCheckbox(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
-    val bgColor by animateColorAsState(
-        targetValue = if (checked) colors.flash else Color.Transparent,
-        animationSpec = tween(170),
-        label = "SnapCheckBg"
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (checked) colors.flash else colors.textMuted,
-        animationSpec = tween(170),
-        label = "SnapCheckBorder"
-    )
+    val shape = RoundedCornerShape(8.dp)
     val checkScale by animateFloatAsState(
         targetValue = if (checked) 1f else 0.4f,
         animationSpec = SnapMotion.ToggleSpring,
@@ -453,13 +489,15 @@ fun SnapCheckbox(
 
     Box(
         modifier = modifier
-            .size(22.dp)
-            .clip(RoundedCornerShape(7.dp))
-            .background(bgColor)
-            .border(
-                width = 2.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(7.dp)
+            .size(24.dp)
+            .then(
+                if (checked) {
+                    Modifier.liquidGlass(shape = shape, tone = GlassTone.Accent)
+                } else {
+                    Modifier
+                        .liquidGlass(shape = shape, tone = GlassTone.Neutral)
+                        .border(1.2.dp, colors.borderHighlight, shape)
+                }
             ),
         contentAlignment = Alignment.Center
     ) {

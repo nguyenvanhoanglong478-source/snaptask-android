@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.sp
 import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
+import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -191,14 +193,23 @@ fun QuickNoteFeedCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val folderInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
                     .widthIn(min = 90.dp)
                     .height(32.dp)
-                    .clip(CircleShape)
-                    .background(colors.elevated)
-                    .border(1.dp, colors.border, CircleShape)
-                    .clickable(role = Role.Button, onClick = onFolderClick)
+                    .liquidGlass(
+                        shape = CircleShape,
+                        tone = GlassTone.Neutral,
+                        interactionSource = folderInteraction,
+                        pressedScale = 0.94f
+                    )
+                    .clickable(
+                        interactionSource = folderInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onFolderClick
+                    )
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -225,11 +236,13 @@ fun QuickNoteFeedCard(
 
             Box(
                 modifier = Modifier
-                    .pressScale(checkInteraction, pressedScale = 0.88f)
                     .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.elevated)
-                    .border(1.dp, colors.borderHighlight, RoundedCornerShape(12.dp))
+                    .liquidGlass(
+                        shape = RoundedCornerShape(12.dp),
+                        tone = GlassTone.Neutral,
+                        interactionSource = checkInteraction,
+                        pressedScale = 0.88f
+                    )
                     .clickable(
                         interactionSource = checkInteraction,
                         indication = null,

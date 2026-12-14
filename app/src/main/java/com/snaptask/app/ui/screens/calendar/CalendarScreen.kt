@@ -49,9 +49,11 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.snaptask.app.domain.model.Task
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.snaptask.app.ui.components.DockTab
-import com.snaptask.app.ui.components.FloatingBottomDock
+import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.SnapCheckbox
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.SnapSegmentedControl
 import com.snaptask.app.ui.components.SquareIconButton
@@ -187,14 +189,23 @@ fun CalendarScreen(
                         letterSpacing = (-0.8).sp
                     )
 
+                    val hmBtnInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .width(124.dp)
                             .height(38.dp)
-                            .clip(CircleShape)
-                            .background(colors.elevated)
-                            .border(1.dp, colors.border, CircleShape)
-                            .clickable(role = Role.Button, onClick = onOpenHeatmap),
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.Neutral,
+                                interactionSource = hmBtnInteraction,
+                                pressedScale = 0.94f
+                            )
+                            .clickable(
+                                interactionSource = hmBtnInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = onOpenHeatmap
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(
@@ -324,13 +335,6 @@ fun CalendarScreen(
                 )
             }
         }
-
-        FloatingBottomDock(
-            activeTab = DockTab.CALENDAR,
-            onSelectTab = onSelectDockTab,
-            onShutterClick = onOpenCamera,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
     }
 }
 

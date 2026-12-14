@@ -79,9 +79,20 @@ object SnapTaskIcons {
     }
 
     val Board = createIcon("Board") {
-        addRoundedRect(3.5f, 4f, 4.5f, 16f, 2f)
-        addRoundedRect(9.75f, 4f, 4.5f, 11f, 2f)
-        addRoundedRect(16f, 4f, 4.5f, 7f, 2f)
+        // Optically balanced 17x17 2-column Bento/Kanban board centered around (12, 12)
+        addRoundedRect(3.5f, 3.5f, 7.2f, 17f, 2.4f)
+        addRoundedRect(13.3f, 3.5f, 7.2f, 7.3f, 2.2f)
+        addRoundedRect(13.3f, 13.2f, 7.2f, 7.3f, 2.2f)
+    }
+
+    val Gallery = createIcon("Gallery") {
+        addRoundedRect(3.5f, 4f, 17f, 16f, 2.4f)
+        addCircle(8.8f, 9f, 1.3f)
+        moveTo(4f, 16.6f)
+        lineTo(9.2f, 11.8f)
+        lineTo(13.4f, 15.6f)
+        lineTo(16.2f, 13.1f)
+        lineTo(20f, 16.8f)
     }
 
     val Folder = createIcon("Folder") {

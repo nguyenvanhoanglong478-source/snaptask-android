@@ -52,10 +52,10 @@ import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.components.DockTab
-import com.snaptask.app.ui.components.FloatingBottomDock
+import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.SnapMotion
-import com.snaptask.app.ui.components.pressScale
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.screens.home.components.CompletedBentoTile
 import com.snaptask.app.ui.screens.home.components.CompletionProofBottomSheet
@@ -285,41 +285,34 @@ fun HomeScreen(
                         items(smartFilters, key = { it.key }) { chip ->
                             val selected = chip.key == effectiveFilter
                             val interaction = remember { MutableInteractionSource() }
-                            val bg by animateColorAsState(
-                                targetValue = if (selected) colors.text else colors.elevated,
-                                animationSpec = tween(170),
-                                label = "FilterBg"
-                            )
                             val fg by animateColorAsState(
-                                targetValue = if (selected) colors.bg else colors.textSecondary,
-                                animationSpec = tween(170),
+                                targetValue = if (selected) colors.flash else colors.textSecondary,
+                                animationSpec = tween(160),
                                 label = "FilterFg"
                             )
                             Box(
                                 modifier = Modifier
-                                    .pressScale(interaction, pressedScale = 0.95f)
                                     .widthIn(min = 90.dp)
-                                    .height(34.dp)
-                                    .clip(CircleShape)
-                                    .background(bg)
-                                    .border(
-                                        width = 1.dp,
-                                        color = if (selected) colors.text else colors.border,
-                                        shape = CircleShape
+                                    .height(36.dp)
+                                    .liquidGlass(
+                                        shape = CircleShape,
+                                        tone = if (selected) GlassTone.Selected else GlassTone.Neutral,
+                                        interactionSource = interaction,
+                                        pressedScale = 0.95f
                                     )
                                     .clickable(
                                         interactionSource = interaction,
                                         indication = null,
                                         role = Role.Tab
                                     ) { activeFilter = chip.key }
-                                    .padding(horizontal = 13.dp),
+                                    .padding(horizontal = 14.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = chip.label,
                                     color = fg,
                                     fontSize = 12.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                     maxLines = 1
                                 )
                             }
@@ -328,20 +321,29 @@ fun HomeScreen(
 
                     // Row 2: Visually distinct custom folder chips
                     if (folderFilters.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(7.dp))
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             item(key = "folders_shortcut") {
+                                val folderShortcutInteraction = remember { MutableInteractionSource() }
                                 Box(
                                     modifier = Modifier
-                                        .size(30.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(colors.surface)
-                                        .border(1.dp, colors.border, RoundedCornerShape(10.dp))
-                                        .clickable(role = Role.Button, onClick = onOpenFolders),
+                                        .size(32.dp)
+                                        .liquidGlass(
+                                            shape = RoundedCornerShape(11.dp),
+                                            tone = GlassTone.Neutral,
+                                            interactionSource = folderShortcutInteraction,
+                                            pressedScale = 0.93f
+                                        )
+                                        .clickable(
+                                            interactionSource = folderShortcutInteraction,
+                                            indication = null,
+                                            role = Role.Button,
+                                            onClick = onOpenFolders
+                                        ),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -357,14 +359,12 @@ fun HomeScreen(
                                 val interaction = remember { MutableInteractionSource() }
                                 Box(
                                     modifier = Modifier
-                                        .pressScale(interaction, pressedScale = 0.95f)
-                                        .height(30.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (selected) colors.accentSoft else colors.surface)
-                                        .border(
-                                            width = 1.dp,
-                                            color = if (selected) colors.flash else colors.border,
-                                            shape = RoundedCornerShape(10.dp)
+                                        .height(32.dp)
+                                        .liquidGlass(
+                                            shape = RoundedCornerShape(11.dp),
+                                            tone = if (selected) GlassTone.Selected else GlassTone.Neutral,
+                                            interactionSource = interaction,
+                                            pressedScale = 0.95f
                                         )
                                         .clickable(
                                             interactionSource = interaction,
@@ -373,7 +373,7 @@ fun HomeScreen(
                                         ) {
                                             activeFilter = if (selected) "all" else chip.key
                                         }
-                                        .padding(horizontal = 10.dp),
+                                        .padding(horizontal = 11.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Row(
@@ -396,7 +396,7 @@ fun HomeScreen(
                                             text = chip.label,
                                             color = if (selected) colors.flash else colors.text,
                                             fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                                             maxLines = 1
                                         )
                                     }
@@ -565,13 +565,6 @@ fun HomeScreen(
                 }
             }
         }
-
-        FloatingBottomDock(
-            activeTab = DockTab.TODAY,
-            onSelectTab = onSelectDockTab,
-            onShutterClick = onOpenCamera,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
     }
 
     val targetForProof = proofTargetTask

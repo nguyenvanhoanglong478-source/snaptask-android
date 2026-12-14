@@ -60,6 +60,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.liquidGlass
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -399,25 +402,29 @@ fun ShareCardScreen(
             ) {
                 listOf("Dọc 9:16", "Vuông 1:1", "Cạnh nhau").forEachIndexed { idx, label ->
                     val selected = idx == formatIndex
+                    val fmtInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(38.dp)
-                            .clip(CircleShape)
-                            .background(if (selected) colors.text else colors.elevated)
-                            .border(
-                                width = 1.dp,
-                                color = if (selected) colors.text else colors.border,
-                                shape = CircleShape
+                            .height(40.dp)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = if (selected) GlassTone.Selected else GlassTone.Neutral,
+                                interactionSource = fmtInteraction,
+                                pressedScale = 0.95f
                             )
-                            .clickable(role = Role.Tab) { formatIndex = idx },
+                            .clickable(
+                                interactionSource = fmtInteraction,
+                                indication = null,
+                                role = Role.Tab
+                            ) { formatIndex = idx },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = label,
-                            color = if (selected) colors.bg else colors.text,
+                            color = if (selected) colors.flash else colors.text,
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold
                         )
                     }
                 }
@@ -523,18 +530,29 @@ private fun ShareActionColumn(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.snapColors
+    val actionInteraction = remember { MutableInteractionSource() }
     Column(
-        modifier = Modifier.alpha(if (enabled) 1f else 0.5f),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
             modifier = Modifier
                 .size(56.dp)
-                .clip(CircleShape)
-                .background(colors.surface)
-                .border(1.dp, colors.border, CircleShape)
-                .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
+                .liquidGlass(
+                    shape = CircleShape,
+                    tone = GlassTone.Neutral,
+                    interactionSource = actionInteraction,
+                    pressedScale = 0.92f,
+                    enabled = enabled
+                )
+                .clickable(
+                    interactionSource = actionInteraction,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClickLabel = label,
+                    onClick = onClick
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
