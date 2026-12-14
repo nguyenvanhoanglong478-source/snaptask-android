@@ -34,7 +34,10 @@ data class SnapTaskColors(
     val hm3: Color,
     val hm4: Color,
     val hmBorder: Color
-)
+) {
+    val isDark: Boolean
+        get() = bg.red < 0.5f
+}
 
 // WCAG AA verified tokens for Vermilion Paper light theme (default daylight editorial paper).
 // #FFFDF9 on #CC321B = 5.12:1; #181614 on #F7F4EE = 16.4:1; #6B655B on #FFFDF9 = 5.6:1.

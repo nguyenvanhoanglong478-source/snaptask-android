@@ -19,6 +19,15 @@ object FileUtils {
         return dir
     }
 
+    fun createTempImageFile(context: Context, prefix: String = "raw_"): File {
+        val safePrefix = if (CAMERA_TEMP_PREFIXES.any { prefix.startsWith(it) }) {
+            prefix
+        } else {
+            "raw_$prefix"
+        }
+        return File(context.cacheDir, "${safePrefix}${System.currentTimeMillis()}_${System.nanoTime()}.jpg")
+    }
+
     fun deleteFile(path: String?) {
         if (path.isNullOrBlank()) return
         try {

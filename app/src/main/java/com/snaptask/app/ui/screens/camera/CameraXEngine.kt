@@ -385,10 +385,10 @@ class CameraXSessionController internal constructor(
                         override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
                             scope.launch {
                                 try {
-                                    val compressedPath = ImageCompressor.compressAndGenerateThumbnail(
+                                    val compressedPath = ImageCompressor.compressPhoto(
                                         context,
                                         createdRaw
-                                    ).imagePath
+                                    )
                                     focusIndicator = null
                                     onCaptured(compressedPath)
                                 } catch (e: CancellationException) {
