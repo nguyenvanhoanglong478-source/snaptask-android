@@ -145,9 +145,9 @@ object LiquidGlassTokens {
 
             GlassTone.Accent -> if (isDark) {
                 LiquidGlassPalette(
-                    topFill = Color(0xFAFF6F56),
-                    midFill = Color(0xF2EB4C32),
-                    bottomFill = Color(0xF7D43B22),
+                    topFill = Color(0xFAFF765E),
+                    midFill = Color(0xF7F4573D),
+                    bottomFill = Color(0xFAD94027),
                     specularTopLeft = Color(0xBDFFFFFF),
                     specularMid = Color(0x3DFFD0C4),
                     specularBottomRight = Color(0x75FF9E8A),
@@ -156,9 +156,9 @@ object LiquidGlassTokens {
                 )
             } else {
                 LiquidGlassPalette(
-                    topFill = Color(0xFAF35A3E),
-                    midFill = Color(0xF5DE4127),
-                    bottomFill = Color(0xF7C6321B),
+                    topFill = Color(0xFAD93820),
+                    midFill = Color(0xF7C83019),
+                    bottomFill = Color(0xFAAE2510),
                     specularTopLeft = Color(0xC7FFFFFF),
                     specularMid = Color(0x47FFC7B8),
                     specularBottomRight = Color(0x80FF9882),
