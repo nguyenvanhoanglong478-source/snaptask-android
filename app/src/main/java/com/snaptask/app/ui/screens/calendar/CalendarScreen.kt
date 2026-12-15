@@ -55,6 +55,7 @@ import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.LocalBackdropInvalidator
 import com.snaptask.app.ui.components.SnapCheckbox
 import com.snaptask.app.ui.components.liquidGlass
+import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.SnapSegmentedControl
 import com.snaptask.app.ui.components.SquareIconButton
@@ -210,7 +211,8 @@ fun CalendarScreen(
                                 shape = CircleShape,
                                 tone = GlassTone.Neutral,
                                 interactionSource = hmBtnInteraction,
-                                pressedScale = 0.94f
+                                pressedScale = 0.94f,
+                                useBackdrop = false
                             )
                             .clickable(
                                 interactionSource = hmBtnInteraction,
@@ -387,13 +389,20 @@ private fun CalendarDayCell(
         else -> colors.border
     }
 
+    val dayInteraction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .aspectRatio(1f / 1.08f)
+            .pressScale(dayInteraction, pressedScale = 0.93f)
             .clip(shape)
             .background(colors.surface)
             .border(borderWidth, borderColor, shape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = dayInteraction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
     ) {
         if (photoMode && bestPhotoFile != null) {
             AsyncImage(
@@ -565,13 +574,24 @@ private fun SelectedDayAgendaCard(
                 )
             }
 
+            val addTaskInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
-                    .width(112.dp)
+                    .width(114.dp)
                     .height(36.dp)
-                    .clip(CircleShape)
-                    .background(colors.flash)
-                    .clickable(role = Role.Button, onClick = onAddTask),
+                    .liquidGlass(
+                        shape = CircleShape,
+                        tone = GlassTone.Accent,
+                        interactionSource = addTaskInteraction,
+                        pressedScale = 0.94f,
+                        useBackdrop = false
+                    )
+                    .clickable(
+                        interactionSource = addTaskInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onAddTask
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(

@@ -9,11 +9,9 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.MaterialTheme
@@ -174,13 +172,13 @@ object LiquidGlassSafety {
         if (!isPressed) return Pair(1f, 1f)
         val safePressed = if (pressedScale.isFinite()) pressedScale.coerceIn(0.85f, 1.08f) else 0.95f
         if (safePressed <= 0.92f) {
-            return Pair((safePressed + 0.03f).coerceAtMost(0.98f), safePressed)
+            return Pair((safePressed + 0.035f).coerceAtMost(0.97f), safePressed)
         }
         val isWidePill = widthPx > 0 && heightPx > 0 && widthPx > heightPx * 1.35f
         return if (isWidePill) {
-            Pair(1.036f, 0.958f)
+            Pair(1.052f, 0.942f)
         } else {
-            Pair(1.052f, 1.032f)
+            Pair(1.072f, 1.045f)
         }
     }
 }
@@ -518,36 +516,36 @@ object LiquidGlassTokens {
 
             GlassTone.Accent -> if (isDark) {
                 LiquidGlassSpec(
-                    tintColor = Color(0xE8F55B40),
-                    fallbackFillTop = Color(0xF2FF7058),
-                    fallbackFillBottom = Color(0xE6D83B22),
-                    fallbackOuterEdge = Color(0x33FFB5A6),
-                    specularTopLeft = Color(0x6EFFFFFF),
-                    specularMid = Color(0x1AFFD4C9),
-                    specularBottomRight = Color(0x40FFA491),
+                    tintColor = Color(0xD6FF5C40),
+                    fallbackFillTop = Color(0xEBFF7257),
+                    fallbackFillBottom = Color(0xDCC92F17),
+                    fallbackOuterEdge = Color(0x38FFB8A8),
+                    specularTopLeft = Color(0x80FFFFFF),
+                    specularMid = Color(0x20FFD4C9),
+                    specularBottomRight = Color(0x52FFAA96),
                     blurRadiusDp = 2.4f,
-                    refractionPx = 24f,
-                    dispersionPx = 2.1f,
-                    vibrancy = 1.26f,
-                    rimStrength = 0.76f,
-                    edgeShadowStrength = 0.09f,
+                    refractionPx = 28f,
+                    dispersionPx = 2.3f,
+                    vibrancy = 1.30f,
+                    rimStrength = 0.84f,
+                    edgeShadowStrength = 0.10f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
             } else {
                 LiquidGlassSpec(
-                    tintColor = Color(0xE8C42D17),
-                    fallbackFillTop = Color(0xF2DD3B22),
-                    fallbackFillBottom = Color(0xEBB02410),
-                    fallbackOuterEdge = Color(0x247A1508),
-                    specularTopLeft = Color(0x73FFFFFF),
-                    specularMid = Color(0x1AFFCABD),
-                    specularBottomRight = Color(0x40FF9C87),
+                    tintColor = Color(0xDEBA2814),
+                    fallbackFillTop = Color(0xEBDF3C24),
+                    fallbackFillBottom = Color(0xE0AB200D),
+                    fallbackOuterEdge = Color(0x287A1508),
+                    specularTopLeft = Color(0x8AFFFFFF),
+                    specularMid = Color(0x20FFCABD),
+                    specularBottomRight = Color(0x52FFA18C),
                     blurRadiusDp = 2.4f,
-                    refractionPx = 24f,
-                    dispersionPx = 2.0f,
-                    vibrancy = 1.24f,
-                    rimStrength = 0.76f,
-                    edgeShadowStrength = 0.09f,
+                    refractionPx = 28f,
+                    dispersionPx = 2.2f,
+                    vibrancy = 1.28f,
+                    rimStrength = 0.84f,
+                    edgeShadowStrength = 0.10f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
             }
@@ -715,22 +713,22 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         float touchDist = length(fromTouch);
         float2 rippleDir = fromTouch / max(touchDist, 1.0);
 
-        float waveRadius = ripplePhase * max(glassSize.x, glassSize.y) * 0.72;
+        float waveRadius = ripplePhase * max(glassSize.x, glassSize.y) * 0.78;
         float ringDist = abs(touchDist - waveRadius);
-        float ringEnv = exp(-(ringDist * ringDist) / max(minDim * 12.0, 220.0));
-        float rippleWave = sin((touchDist - waveRadius) * 0.18) * ringEnv * rippleAmp;
+        float ringEnv = exp(-(ringDist * ringDist) / max(minDim * 14.0, 260.0));
+        float rippleWave = sin((touchDist - waveRadius) * 0.16) * ringEnv * rippleAmp;
 
-        float localBloom = exp(-touchDist / max(minDim * 0.72, 24.0)) * pressGlow;
-        float touchHighlight = localBloom * 0.28 + ringEnv * rippleAmp * 0.20;
+        float localBloom = exp(-touchDist / max(minDim * 0.88, 30.0)) * pressGlow;
+        float touchHighlight = localBloom * 0.42 + ringEnv * rippleAmp * 0.28;
 
-        float2 refractShift = -normal * (safeRefract * meniscusBend * (1.0 + pressGlow * 0.22))
-            + rippleDir * (rippleWave * 7.0 + localBloom * 3.2);
+        float2 refractShift = -normal * (safeRefract * meniscusBend * (1.0 + pressGlow * 0.26))
+            + rippleDir * (rippleWave * 8.5 + localBloom * 4.0);
         float2 centerMag = -p * (0.016 * (1.0 - rimCurve));
         float2 samplePos = clamp(fragCoord + refractShift + centerMag, float2(0.5), bufferSize - float2(0.5));
 
         // Edge-only prismatic RGB chromatic dispersion along curved rim lip
         float safeDisp = min(dispersionPx, safeRefract * 0.16);
-        float2 dispVec = normal * (safeDisp * pow(domeAngle, 2.75) + rippleWave * 1.2);
+        float2 dispVec = normal * (safeDisp * pow(domeAngle, 2.75) + rippleWave * 1.4);
         half rCh = backdrop.eval(clamp(samplePos + dispVec, float2(0.5), bufferSize - float2(0.5))).r;
         half gCh = backdrop.eval(samplePos).g;
         half bCh = backdrop.eval(clamp(samplePos - dispVec, float2(0.5), bufferSize - float2(0.5))).b;
@@ -739,7 +737,9 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         float luma = dot(refracted, float3(0.299, 0.587, 0.114));
         refracted = clamp(mix(float3(luma), refracted, vibrancy), 0.0, 1.0);
 
-        float3 glassBody = mix(refracted, tintColor.rgb, tintColor.a);
+        // Thinner glass lip near curved outer perimeter reveals bent refracted light even on rich Accent glass
+        float bodyTintAlpha = tintColor.a * mix(0.76, 1.0, t);
+        float3 glassBody = mix(refracted, tintColor.rgb, bodyTintAlpha);
 
         // Whisper-thin outer optical depth contour (strictly monotonic smoothstep edge0 < edge1)
         float innerDist = max(-d, 0.0);
@@ -750,23 +750,23 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         // iPhone curved-edge Fresnel catchlight + soft inner caustic bounce + finger-side gleam
         float topLeftLight = pow(max(dot(normal, normalize(float2(-0.56, -0.83))), 0.0), 1.9);
         float botRightLight = pow(max(dot(normal, normalize(float2(0.52, 0.85))), 0.0), 2.2);
-        float edgeBand = (1.0 - smoothstep(0.30, 1.85, innerDist)) * smoothstep(0.0, 0.45, innerDist);
+        float edgeBand = (1.0 - smoothstep(0.30, 1.95, innerDist)) * smoothstep(0.0, 0.45, innerDist);
         float causticOuter = max(rimBand * 0.85, 2.5);
         float innerCaustic = (1.0 - smoothstep(1.6, causticOuter, innerDist)) * smoothstep(0.4, 2.4, innerDist);
 
         float2 touchDir = normalize((touchLocal - float2(0.5)) * 2.0 + float2(1e-4, 0.0));
-        float touchRim = pow(max(dot(normal, touchDir), 0.0), 2.0) * pressGlow;
+        float touchRim = pow(max(dot(normal, touchDir), 0.0), 1.8) * pressGlow;
 
-        float rimGlow = edgeBand * (0.14 + 0.62 * topLeftLight + 0.40 * botRightLight + 0.42 * touchRim)
-            + innerCaustic * (0.05 + 0.16 * topLeftLight + 0.12 * botRightLight);
+        float rimGlow = edgeBand * (0.16 + 0.66 * topLeftLight + 0.44 * botRightLight + 0.62 * touchRim)
+            + innerCaustic * (0.06 + 0.18 * topLeftLight + 0.14 * botRightLight);
 
-        float topMeniscus = pow(max(0.0, 1.0 - (localPos.y / max(glassSize.y * 0.45, 1.0))), 2.8) * 0.065;
+        float topMeniscus = pow(max(0.0, 1.0 - (localPos.y / max(glassSize.y * 0.45, 1.0))), 2.8) * 0.085;
 
         float3 finalRgb = clamp(
             glassBody
                 + float3(rimGlow * rimStrength)
                 + float3(topMeniscus)
-                + float3(touchHighlight * (isDark > 0.5 ? 0.82 : 0.62)),
+                + float3(touchHighlight * (isDark > 0.5 ? 0.92 : 0.72)),
             0.0,
             1.0
         );
@@ -883,11 +883,11 @@ private fun DrawScope.drawDropletTouchOverlay(
     val center = Offset(x = safeTx * size.width, y = safeTy * size.height)
 
     if (safeGlow > 0.01f) {
-        val bloomRadius = (maxSpan * 0.65f).coerceAtLeast(24f)
+        val bloomRadius = (maxSpan * 0.88f).coerceAtLeast(32f)
         drawCircle(
             brush = Brush.radialGradient(
-                0.0f to Color.White.copy(alpha = (0.24f * safeGlow).coerceIn(0f, 1f)),
-                0.55f to Color.White.copy(alpha = (0.08f * safeGlow).coerceIn(0f, 1f)),
+                0.0f to Color.White.copy(alpha = (0.42f * safeGlow).coerceIn(0f, 1f)),
+                0.42f to Color.White.copy(alpha = (0.18f * safeGlow).coerceIn(0f, 1f)),
                 1.0f to Color.Transparent,
                 center = center,
                 radius = bloomRadius
@@ -897,12 +897,20 @@ private fun DrawScope.drawDropletTouchOverlay(
         )
     }
     if (safeAmp > 0.01f) {
-        val waveRadius = (safePhase * maxSpan * 0.78f).coerceAtLeast(4f)
+        val waveRadius = (safePhase * maxSpan * 0.85f).coerceAtLeast(5f)
+        // Soft luminous outer aura wave ("loang vệt sáng")
         drawCircle(
-            color = Color.White.copy(alpha = (0.26f * safeAmp).coerceIn(0f, 1f)),
+            color = Color.White.copy(alpha = (0.18f * safeAmp).coerceIn(0f, 1f)),
             radius = waveRadius,
             center = center,
-            style = Stroke(width = (3.0f * (0.4f + safeAmp)).coerceAtLeast(1.2f))
+            style = Stroke(width = (9.5f * (0.35f + safeAmp)).coerceAtLeast(3.0f))
+        )
+        // Crisp liquid crest ring
+        drawCircle(
+            color = Color.White.copy(alpha = (0.38f * safeAmp).coerceIn(0f, 1f)),
+            radius = waveRadius,
+            center = center,
+            style = Stroke(width = (2.8f * (0.4f + safeAmp)).coerceAtLeast(1.2f))
         )
     }
 }
@@ -913,6 +921,8 @@ private fun DrawScope.drawFallbackCrystalGlass(
     fallbackBodyBrush: Brush,
     topArcBrush: Brush,
     topArcHeight: Float,
+    bottomCausticBrush: Brush,
+    bottomCausticHeight: Float,
     spec: LiquidGlassSpec,
     rimBrush: Brush,
     strokePx: Float,
@@ -924,10 +934,17 @@ private fun DrawScope.drawFallbackCrystalGlass(
 ) {
     drawOutline(outline = outline, brush = fallbackBodyBrush)
     clipPath(clipOutlinePath) {
+        // Curved overhead glass meniscus sheen
         drawRect(
             brush = topArcBrush,
             topLeft = Offset.Zero,
             size = Size(size.width, topArcHeight)
+        )
+        // Curved lower inner caustic bounce (creates 3D liquid glass curvature on non-backdrop buttons)
+        drawRect(
+            brush = bottomCausticBrush,
+            topLeft = Offset(0f, (size.height - bottomCausticHeight).coerceAtLeast(0f)),
+            size = Size(size.width, bottomCausticHeight)
         )
         drawDropletTouchOverlay(
             touchLocalX = touchLocalX,
@@ -937,16 +954,16 @@ private fun DrawScope.drawFallbackCrystalGlass(
             rippleAmp = rippleAmp
         )
     }
-    // Ultra-delicate hairline rim
+    // Ultra-delicate Fresnel hairline rim
     drawOutline(
         outline = outline,
         color = spec.fallbackOuterEdge,
-        style = Stroke(width = strokePx * 0.70f)
+        style = Stroke(width = strokePx * 0.72f)
     )
     drawOutline(
         outline = outline,
         brush = rimBrush,
-        style = Stroke(width = strokePx * 0.85f)
+        style = Stroke(width = strokePx * (0.90f + pressGlow.coerceIn(0f, 1f) * 0.35f))
     )
 }
 
@@ -997,42 +1014,123 @@ fun Modifier.liquidGlass(
         if (allowSamplingLayer) CachedRenderEffectHolder() else null
     }
 
-    val isPressed = if (interactionSource != null) {
-        val pressedState by interactionSource.collectIsPressedAsState()
-        enabled && pressedState
-    } else {
-        false
-    }
-
     var ownRootOffset by remember { mutableStateOf(Offset.Zero) }
     var ownSize by remember { mutableStateOf(IntSize.Zero) }
     var touchLocalX by remember { mutableFloatStateOf(0.5f) }
     var touchLocalY by remember { mutableFloatStateOf(0.5f) }
+    val scaleXAnim = remember { Animatable(1f) }
+    val scaleYAnim = remember { Animatable(1f) }
+    val glowAnim = remember { Animatable(0f) }
     val rippleProgress = remember { Animatable(1f) }
 
     if (interactionSource != null) {
-        LaunchedEffect(interactionSource, enabled) {
+        LaunchedEffect(interactionSource, enabled, pressedScale) {
+            if (!enabled) {
+                scaleXAnim.snapTo(1f)
+                scaleYAnim.snapTo(1f)
+                glowAnim.snapTo(0f)
+                return@LaunchedEffect
+            }
+            var scaleJob: Job? = null
+            var glowJob: Job? = null
             var rippleJob: Job? = null
             interactionSource.interactions.collect { interaction ->
-                if (enabled && interaction is PressInteraction.Press) {
-                    val w = ownSize.width
-                    val h = ownSize.height
-                    if (w > 0 && h > 0) {
-                        val px = interaction.pressPosition.x
-                        val py = interaction.pressPosition.y
-                        touchLocalX = if (px.isFinite()) (px / w.toFloat()).coerceIn(0f, 1f) else 0.5f
-                        touchLocalY = if (py.isFinite()) (py / h.toFloat()).coerceIn(0f, 1f) else 0.5f
-                    } else {
-                        touchLocalX = 0.5f
-                        touchLocalY = 0.5f
-                    }
-                    rippleJob?.cancel()
-                    rippleJob = launch {
-                        rippleProgress.snapTo(0f)
-                        rippleProgress.animateTo(
-                            targetValue = 1f,
-                            animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
+                when (interaction) {
+                    is PressInteraction.Press -> {
+                        val w = ownSize.width
+                        val h = ownSize.height
+                        if (w > 0 && h > 0) {
+                            val px = interaction.pressPosition.x
+                            val py = interaction.pressPosition.y
+                            touchLocalX = if (px.isFinite()) (px / w.toFloat()).coerceIn(0f, 1f) else 0.5f
+                            touchLocalY = if (py.isFinite()) (py / h.toFloat()).coerceIn(0f, 1f) else 0.5f
+                        } else {
+                            touchLocalX = 0.5f
+                            touchLocalY = 0.5f
+                        }
+                        val (targetSx, targetSy) = LiquidGlassSafety.computeDropletScale(
+                            widthPx = w,
+                            heightPx = h,
+                            isPressed = true,
+                            pressedScale = pressedScale
                         )
+                        val isDeepPress = pressedScale <= 0.92f
+                        val isWidePill = w > 0 && h > 0 && w > h * 1.35f
+
+                        scaleJob?.cancel()
+                        scaleJob = launch {
+                            launch {
+                                scaleXAnim.animateTo(
+                                    targetValue = targetSx,
+                                    animationSpec = SnapMotion.DropletPressSpring,
+                                    initialVelocity = if (isDeepPress) -0.45f else 0.95f
+                                )
+                            }
+                            launch {
+                                scaleYAnim.animateTo(
+                                    targetValue = targetSy,
+                                    animationSpec = SnapMotion.DropletPressSpring,
+                                    initialVelocity = if (isDeepPress) -0.75f else if (isWidePill) -0.75f else 0.35f
+                                )
+                            }
+                        }
+
+                        // Instant light-bloom flash ensures even a quick 40ms tap visibly glows like liquid glass
+                        glowJob?.cancel()
+                        glowJob = launch {
+                            glowAnim.snapTo(0.95f)
+                        }
+
+                        rippleJob?.cancel()
+                        rippleJob = launch {
+                            rippleProgress.snapTo(0f)
+                            rippleProgress.animateTo(
+                                targetValue = 1f,
+                                animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing)
+                            )
+                        }
+                    }
+
+                    is PressInteraction.Release -> {
+                        val isDeepPress = pressedScale <= 0.92f
+                        // Elastic water-droplet snap rebound velocity matching the approved prototype
+                        scaleJob?.cancel()
+                        scaleJob = launch {
+                            launch {
+                                scaleXAnim.animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = SnapMotion.DropletPressSpring,
+                                    initialVelocity = if (isDeepPress) 1.35f else -1.55f
+                                )
+                            }
+                            launch {
+                                scaleYAnim.animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = SnapMotion.DropletPressSpring,
+                                    initialVelocity = if (isDeepPress) 1.55f else 1.45f
+                                )
+                            }
+                        }
+
+                        glowJob?.cancel()
+                        glowJob = launch {
+                            glowAnim.animateTo(
+                                targetValue = 0f,
+                                animationSpec = tween(durationMillis = 440, easing = FastOutSlowInEasing)
+                            )
+                        }
+                    }
+
+                    is PressInteraction.Cancel -> {
+                        scaleJob?.cancel()
+                        scaleJob = launch {
+                            launch { scaleXAnim.animateTo(1f, SnapMotion.DropletPressSpring) }
+                            launch { scaleYAnim.animateTo(1f, SnapMotion.DropletPressSpring) }
+                        }
+                        glowJob?.cancel()
+                        glowJob = launch {
+                            glowAnim.animateTo(0f, tween(durationMillis = 260))
+                        }
                     }
                 }
             }
@@ -1043,36 +1141,22 @@ fun Modifier.liquidGlass(
         LaunchedEffect(rippleTrigger) {
             touchLocalX = if (rippleOriginX.isFinite()) rippleOriginX.coerceIn(0f, 1f) else 0.5f
             touchLocalY = 0.5f
-            rippleProgress.snapTo(0f)
-            rippleProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 440, easing = FastOutSlowInEasing)
-            )
+            launch {
+                glowAnim.snapTo(1.0f)
+                glowAnim.animateTo(
+                    targetValue = 0f,
+                    animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing)
+                )
+            }
+            launch {
+                rippleProgress.snapTo(0f)
+                rippleProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing)
+                )
+            }
         }
     }
-
-    val (targetScaleX, targetScaleY) = LiquidGlassSafety.computeDropletScale(
-        widthPx = ownSize.width,
-        heightPx = ownSize.height,
-        isPressed = isPressed,
-        pressedScale = pressedScale
-    )
-
-    val scaleX by animateFloatAsState(
-        targetValue = targetScaleX,
-        animationSpec = SnapMotion.DropletPressSpring,
-        label = "LiquidGlassDropletScaleX"
-    )
-    val scaleY by animateFloatAsState(
-        targetValue = targetScaleY,
-        animationSpec = SnapMotion.DropletPressSpring,
-        label = "LiquidGlassDropletScaleY"
-    )
-    val pressGlow by animateFloatAsState(
-        targetValue = if (isPressed) 1f else 0f,
-        animationSpec = SnapMotion.DropletPressSpring,
-        label = "LiquidGlassDropletGlow"
-    )
 
     val needsGeometry = allowSamplingLayer || interactionSource != null
     val posModifier = if (needsGeometry) {
@@ -1093,8 +1177,8 @@ fun Modifier.liquidGlass(
     this
         .then(posModifier)
         .graphicsLayer {
-            this.scaleX = scaleX
-            this.scaleY = scaleY
+            this.scaleX = scaleXAnim.value
+            this.scaleY = scaleYAnim.value
             alpha = if (enabled) 1f else 0.42f
         }
         .clip(shape)
@@ -1112,12 +1196,20 @@ fun Modifier.liquidGlass(
                 0.0f to spec.fallbackFillTop,
                 1.0f to spec.fallbackFillBottom
             )
-            val topArcHeight = (size.height * 0.36f).coerceAtLeast(1f)
+            val topArcHeight = (size.height * 0.42f).coerceAtLeast(1f)
             val topArcBrush = Brush.verticalGradient(
-                0.0f to Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.50f),
+                0.0f to Color.White.copy(alpha = if (colors.isDark) 0.24f else 0.56f),
+                0.55f to Color.White.copy(alpha = if (colors.isDark) 0.06f else 0.16f),
                 1.0f to Color.Transparent,
                 startY = 0f,
                 endY = topArcHeight
+            )
+            val bottomCausticHeight = (size.height * 0.28f).coerceAtLeast(1f)
+            val bottomCausticBrush = Brush.verticalGradient(
+                0.0f to Color.Transparent,
+                1.0f to spec.specularBottomRight.copy(alpha = (spec.specularBottomRight.alpha * 0.42f).coerceIn(0f, 0.35f)),
+                startY = (size.height - bottomCausticHeight).coerceAtLeast(0f),
+                endY = size.height
             )
             val rimBrush = Brush.linearGradient(
                 0.0f to spec.specularTopLeft,
@@ -1146,6 +1238,7 @@ fun Modifier.liquidGlass(
                 val bufW = w + pad * 2
                 val bufH = h + pad * 2
 
+                val currentGlow = glowAnim.value.coerceIn(0f, 1f)
                 val rPhase = rippleProgress.value
                 val rAmp = if (rPhase < 0.99f) (1f - rPhase).coerceIn(0f, 1f) else 0f
 
@@ -1192,7 +1285,7 @@ fun Modifier.liquidGlass(
                             }
 
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                val pressBucket = LiquidGlassSafety.quantizePressGlow(pressGlow)
+                                val pressBucket = LiquidGlassSafety.quantizePressGlow(currentGlow)
                                 val rippleBucket = if (rAmp > 0.01f) {
                                     1 + LiquidGlassSafety.quantizeUnit(rPhase, steps = 11)
                                 } else {
@@ -1250,6 +1343,16 @@ fun Modifier.liquidGlass(
                                         translate(left = -pad.toFloat(), top = -pad.toFloat()) {
                                             drawLayer(localSampleLayer)
                                         }
+                                        // Smooth continuous 60/120fps touch light bloom & wave overlay atop quantized AGSL
+                                        if (currentGlow > 0.01f || rAmp > 0.01f) {
+                                            drawDropletTouchOverlay(
+                                                touchLocalX = touchLocalX,
+                                                touchLocalY = touchLocalY,
+                                                pressGlow = currentGlow * 0.65f,
+                                                ripplePhase = rPhase,
+                                                rippleAmp = rAmp * 0.72f
+                                            )
+                                        }
                                     }
                                     drewLiveGlass = true
                                 }
@@ -1279,7 +1382,7 @@ fun Modifier.liquidGlass(
                                         drawDropletTouchOverlay(
                                             touchLocalX = touchLocalX,
                                             touchLocalY = touchLocalY,
-                                            pressGlow = pressGlow,
+                                            pressGlow = currentGlow,
                                             ripplePhase = rPhase,
                                             rippleAmp = rAmp
                                         )
@@ -1305,10 +1408,12 @@ fun Modifier.liquidGlass(
                         fallbackBodyBrush = fallbackBodyBrush,
                         topArcBrush = topArcBrush,
                         topArcHeight = topArcHeight,
+                        bottomCausticBrush = bottomCausticBrush,
+                        bottomCausticHeight = bottomCausticHeight,
                         spec = activeSpec,
                         rimBrush = rimBrush,
                         strokePx = strokePx,
-                        pressGlow = pressGlow,
+                        pressGlow = currentGlow,
                         touchLocalX = touchLocalX,
                         touchLocalY = touchLocalY,
                         ripplePhase = rPhase,

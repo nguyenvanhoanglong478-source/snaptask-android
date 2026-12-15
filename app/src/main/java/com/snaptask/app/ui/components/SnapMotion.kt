@@ -1,9 +1,9 @@
 package com.snaptask.app.ui.components
 
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -12,12 +12,15 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import com.snaptask.app.ui.ScreenState
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * Lightweight GPU-layer motion tokens tuned for smooth 60fps transitions on 1GB-3GB RAM devices.
@@ -39,16 +42,16 @@ object SnapMotion {
         stiffness = Spring.StiffnessMedium
     )
 
-    /** Smooth water-droplet press deformation spring (damping 0.62, stiffness 320). */
+    /** Smooth elastic water-droplet press deformation & snap-rebound spring. */
     val DropletPressSpring = spring<Float>(
-        dampingRatio = 0.62f,
-        stiffness = 320f
+        dampingRatio = 0.56f,
+        stiffness = 340f
     )
 
     /** Smooth elastic liquid-droplet glide spring for the stationary bottom dock pill. */
     val DropletDockSpring = spring<Float>(
-        dampingRatio = 0.62f,
-        stiffness = 285f
+        dampingRatio = 0.60f,
+        stiffness = 290f
     )
 
     val ToggleSpring = spring<Float>(
@@ -125,21 +128,80 @@ object SnapMotion {
 }
 
 /**
- * Tactile spring press scale rendered purely in graphicsLayer (no relayout overhead).
+ * Organic water-droplet press & snap-rebound deformation rendered purely in graphicsLayer
+ * (zero relayout overhead, visibly elastic even on quick 40ms finger taps).
  */
 fun Modifier.pressScale(
     interactionSource: MutableInteractionSource,
     pressedScale: Float = 0.96f,
     enabled: Boolean = true
 ): Modifier = composed {
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (enabled && isPressed) pressedScale else 1f,
-        animationSpec = SnapMotion.PressSpring,
-        label = "PressScale"
-    )
+    val scaleXAnim = remember { Animatable(1f) }
+    val scaleYAnim = remember { Animatable(1f) }
+    val isLargeCard = pressedScale >= 0.97f
+
+    LaunchedEffect(interactionSource, enabled, pressedScale) {
+        if (!enabled) {
+            scaleXAnim.snapTo(1f)
+            scaleYAnim.snapTo(1f)
+            return@LaunchedEffect
+        }
+        var animJob: Job? = null
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> {
+                    animJob?.cancel()
+                    animJob = launch {
+                        val targetX = if (isLargeCard) pressedScale else (1f + (1f - pressedScale) * 0.72f).coerceAtMost(1.045f)
+                        val targetY = if (isLargeCard) pressedScale else pressedScale.coerceAtLeast(0.93f)
+                        launch {
+                            scaleXAnim.animateTo(
+                                targetValue = targetX,
+                                animationSpec = SnapMotion.DropletPressSpring,
+                                initialVelocity = if (isLargeCard) -0.35f else 0.85f
+                            )
+                        }
+                        launch {
+                            scaleYAnim.animateTo(
+                                targetValue = targetY,
+                                animationSpec = SnapMotion.DropletPressSpring,
+                                initialVelocity = if (isLargeCard) -0.35f else -0.65f
+                            )
+                        }
+                    }
+                }
+                is PressInteraction.Release -> {
+                    animJob?.cancel()
+                    animJob = launch {
+                        launch {
+                            scaleXAnim.animateTo(
+                                targetValue = 1f,
+                                animationSpec = SnapMotion.DropletPressSpring,
+                                initialVelocity = if (isLargeCard) 0.55f else -1.25f
+                            )
+                        }
+                        launch {
+                            scaleYAnim.animateTo(
+                                targetValue = 1f,
+                                animationSpec = SnapMotion.DropletPressSpring,
+                                initialVelocity = if (isLargeCard) 0.55f else 1.15f
+                            )
+                        }
+                    }
+                }
+                is PressInteraction.Cancel -> {
+                    animJob?.cancel()
+                    animJob = launch {
+                        launch { scaleXAnim.animateTo(1f, SnapMotion.DropletPressSpring) }
+                        launch { scaleYAnim.animateTo(1f, SnapMotion.DropletPressSpring) }
+                    }
+                }
+            }
+        }
+    }
+
     graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+        scaleX = scaleXAnim.value
+        scaleY = scaleYAnim.value
     }
 }

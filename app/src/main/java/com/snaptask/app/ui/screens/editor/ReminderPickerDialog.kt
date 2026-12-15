@@ -3,10 +3,8 @@ package com.snaptask.app.ui.screens.editor
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,15 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -35,12 +30,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.RoundIconButton
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import com.snaptask.app.util.DateTimeUtils
@@ -136,21 +134,34 @@ fun ReminderPickerDialog(
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
-                IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
-                    Icon(SnapTaskIcons.Close, contentDescription = "Đóng", tint = colors.textSecondary)
-                }
+                RoundIconButton(
+                    icon = SnapTaskIcons.Close,
+                    contentDescription = "Đóng",
+                    onClick = onDismiss,
+                    size = 34.dp,
+                    iconSize = 16.dp
+                )
             }
 
             // Notification permission warning if turned off in system settings
             if (!notificationsEnabled) {
                 Spacer(modifier = Modifier.height(10.dp))
+                val notifWarnInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.urgent.copy(alpha = 0.15f))
-                        .border(1.dp, colors.urgent, RoundedCornerShape(12.dp))
-                        .clickable { NotificationPermissionHelper.openNotificationSettings(context) }
+                        .liquidGlass(
+                            shape = RoundedCornerShape(12.dp),
+                            tone = GlassTone.Urgent,
+                            interactionSource = notifWarnInteraction,
+                            pressedScale = 0.97f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = notifWarnInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) { NotificationPermissionHelper.openNotificationSettings(context) }
                         .padding(10.dp)
                 ) {
                     Text(
@@ -165,13 +176,22 @@ fun ReminderPickerDialog(
             // Exact alarm permission guidance on Android 12+ when Alarm mode is selected
             if (selectedType == "ALARM" && !exactAlarmsEnabled) {
                 Spacer(modifier = Modifier.height(10.dp))
+                val alarmWarnInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.urgent.copy(alpha = 0.12f))
-                        .border(1.dp, colors.urgent, RoundedCornerShape(12.dp))
-                        .clickable { NotificationPermissionHelper.openExactAlarmSettings(context) }
+                        .liquidGlass(
+                            shape = RoundedCornerShape(12.dp),
+                            tone = GlassTone.Urgent,
+                            interactionSource = alarmWarnInteraction,
+                            pressedScale = 0.97f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = alarmWarnInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) { NotificationPermissionHelper.openExactAlarmSettings(context) }
                         .padding(10.dp)
                 ) {
                     Text(
@@ -199,13 +219,22 @@ fun ReminderPickerDialog(
             ) {
                 // Option Notification
                 val isNotif = selectedType == "NOTIFICATION"
+                val notifInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (isNotif) colors.flash else colors.elevated)
-                        .border(1.dp, if (isNotif) colors.flash else colors.border, RoundedCornerShape(14.dp))
-                        .clickable { selectedType = "NOTIFICATION" }
+                        .liquidGlass(
+                            shape = RoundedCornerShape(14.dp),
+                            tone = if (isNotif) GlassTone.Accent else GlassTone.Neutral,
+                            interactionSource = notifInteraction,
+                            pressedScale = 0.95f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = notifInteraction,
+                            indication = null,
+                            role = Role.Tab
+                        ) { selectedType = "NOTIFICATION" }
                         .padding(vertical = 12.dp, horizontal = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -228,13 +257,22 @@ fun ReminderPickerDialog(
 
                 // Option Alarm
                 val isAlarm = selectedType == "ALARM"
+                val alarmInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (isAlarm) colors.flash else colors.elevated)
-                        .border(1.dp, if (isAlarm) colors.flash else colors.border, RoundedCornerShape(14.dp))
-                        .clickable { selectedType = "ALARM" }
+                        .liquidGlass(
+                            shape = RoundedCornerShape(14.dp),
+                            tone = if (isAlarm) GlassTone.Accent else GlassTone.Neutral,
+                            interactionSource = alarmInteraction,
+                            pressedScale = 0.95f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = alarmInteraction,
+                            indication = null,
+                            role = Role.Tab
+                        ) { selectedType = "ALARM" }
                         .padding(vertical = 12.dp, horizontal = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -271,39 +309,66 @@ fun ReminderPickerDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val m5Interaction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.elevated)
-                            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-                            .clickable { setQuickTime(5) }
+                            .liquidGlass(
+                                shape = RoundedCornerShape(12.dp),
+                                tone = GlassTone.Neutral,
+                                interactionSource = m5Interaction,
+                                pressedScale = 0.95f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = m5Interaction,
+                                indication = null,
+                                role = Role.Button
+                            ) { setQuickTime(5) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("+5 phút", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
 
+                    val m15Interaction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.elevated)
-                            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-                            .clickable { setQuickTime(15) }
+                            .liquidGlass(
+                                shape = RoundedCornerShape(12.dp),
+                                tone = GlassTone.Neutral,
+                                interactionSource = m15Interaction,
+                                pressedScale = 0.95f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = m15Interaction,
+                                indication = null,
+                                role = Role.Button
+                            ) { setQuickTime(15) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("+15 phút", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
 
+                    val h1Interaction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.elevated)
-                            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-                            .clickable { setQuickTime(60) }
+                            .liquidGlass(
+                                shape = RoundedCornerShape(12.dp),
+                                tone = GlassTone.Neutral,
+                                interactionSource = h1Interaction,
+                                pressedScale = 0.95f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = h1Interaction,
+                                indication = null,
+                                role = Role.Button
+                            ) { setQuickTime(60) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -315,26 +380,44 @@ fun ReminderPickerDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val tonightInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.elevated)
-                            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-                            .clickable { setTargetTime(20, 0, nextDayIfPast = true) }
+                            .liquidGlass(
+                                shape = RoundedCornerShape(12.dp),
+                                tone = GlassTone.Neutral,
+                                interactionSource = tonightInteraction,
+                                pressedScale = 0.95f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = tonightInteraction,
+                                indication = null,
+                                role = Role.Button
+                            ) { setTargetTime(20, 0, nextDayIfPast = true) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("Tối nay (20:00)", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
 
+                    val tomorrowInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.elevated)
-                            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-                            .clickable { setTargetTime(8, 0, nextDayIfPast = true) }
+                            .liquidGlass(
+                                shape = RoundedCornerShape(12.dp),
+                                tone = GlassTone.Neutral,
+                                interactionSource = tomorrowInteraction,
+                                pressedScale = 0.95f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = tomorrowInteraction,
+                                indication = null,
+                                role = Role.Button
+                            ) { setTargetTime(8, 0, nextDayIfPast = true) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -346,13 +429,22 @@ fun ReminderPickerDialog(
             Spacer(modifier = Modifier.height(14.dp))
 
             // 3. Custom Date/Time Picker Button
+            val customTimeInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.bg)
-                    .border(1.dp, colors.border, RoundedCornerShape(14.dp))
-                    .clickable { openDateTimePicker() }
+                    .liquidGlass(
+                        shape = RoundedCornerShape(14.dp),
+                        tone = GlassTone.Neutral,
+                        interactionSource = customTimeInteraction,
+                        pressedScale = 0.97f,
+                        useBackdrop = false
+                    )
+                    .clickable(
+                        interactionSource = customTimeInteraction,
+                        indication = null,
+                        role = Role.Button
+                    ) { openDateTimePicker() }
                     .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 Row(
@@ -377,49 +469,67 @@ fun ReminderPickerDialog(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Action Buttons
-            Button(
-                onClick = {
-                    if (!NotificationPermissionHelper.areNotificationsEnabled(context)) {
-                        Toast.makeText(context, "Cần bật quyền thông báo để chuông hoạt động!", Toast.LENGTH_LONG).show()
-                        NotificationPermissionHelper.openNotificationSettings(context)
-                    }
-                    onConfirm(selectedTime, selectedType)
-                },
-                enabled = selectedTime != null,
+            val confirmInteraction = remember { MutableInteractionSource() }
+            val canConfirm = selectedTime != null
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.flash,
-                    contentColor = colors.onFlash,
-                    disabledContainerColor = colors.elevated,
-                    disabledContentColor = colors.textMuted
-                )
+                    .height(48.dp)
+                    .liquidGlass(
+                        shape = CircleShape,
+                        tone = if (canConfirm) GlassTone.Accent else GlassTone.Neutral,
+                        interactionSource = confirmInteraction,
+                        pressedScale = 0.95f,
+                        enabled = canConfirm,
+                        useBackdrop = false
+                    )
+                    .clickable(
+                        interactionSource = confirmInteraction,
+                        indication = null,
+                        enabled = canConfirm,
+                        role = Role.Button
+                    ) {
+                        if (!NotificationPermissionHelper.areNotificationsEnabled(context)) {
+                            Toast.makeText(context, "Cần bật quyền thông báo để chuông hoạt động!", Toast.LENGTH_LONG).show()
+                            NotificationPermissionHelper.openNotificationSettings(context)
+                        }
+                        onConfirm(selectedTime, selectedType)
+                    },
+                contentAlignment = Alignment.Center
             ) {
                 Text(
-                    "Xác nhận hẹn giờ",
-                    fontWeight = FontWeight.Bold,
+                    text = "Xác nhận hẹn giờ",
+                    fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp,
-                    color = if (selectedTime != null) colors.onFlash else colors.textMuted
+                    color = if (canConfirm) colors.onFlash else colors.textMuted
                 )
             }
 
             if (selectedTime != null) {
                 Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = {
-                        selectedTime = null
-                        onConfirm(null, "NONE")
-                    },
+                val clearRemInteraction = remember { MutableInteractionSource() }
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, colors.border),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary)
+                        .height(44.dp)
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Neutral,
+                            interactionSource = clearRemInteraction,
+                            pressedScale = 0.95f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = clearRemInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) {
+                            selectedTime = null
+                            onConfirm(null, "NONE")
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text("Tắt báo thức / nhắc nhở", fontSize = 13.sp, color = colors.textSecondary)
+                    Text("Tắt báo thức / nhắc nhở", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary)
                 }
             }
         }

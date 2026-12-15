@@ -81,11 +81,11 @@ fun FeedEmptyCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(colors.surface)
             .border(1.dp, colors.border, RoundedCornerShape(22.dp))
-            .padding(24.dp),
+            .padding(horizontal = 20.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
@@ -130,7 +130,7 @@ fun FeedEmptyCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .height(46.dp)
                         .liquidGlass(
                             shape = CircleShape,
                             tone = GlassTone.Accent,
@@ -156,7 +156,7 @@ fun FeedEmptyCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .height(46.dp)
                         .liquidGlass(
                             shape = CircleShape,
                             tone = GlassTone.Neutral,
@@ -183,7 +183,7 @@ fun FeedEmptyCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .height(46.dp)
                         .liquidGlass(
                             shape = CircleShape,
                             tone = GlassTone.Accent,
@@ -209,7 +209,7 @@ fun FeedEmptyCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .height(46.dp)
                         .liquidGlass(
                             shape = CircleShape,
                             tone = GlassTone.Neutral,

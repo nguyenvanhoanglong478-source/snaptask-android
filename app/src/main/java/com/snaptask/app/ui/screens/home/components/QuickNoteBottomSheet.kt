@@ -2,7 +2,6 @@ package com.snaptask.app.ui.screens.home.components
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -299,18 +298,30 @@ fun QuickNoteBottomSheet(
                     singleLine = true
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                IconButton(
-                    onClick = {
-                        if (newSubtaskText.isNotBlank()) {
-                            subtasks = subtasks + SubTask(id = java.util.UUID.randomUUID().toString(), title = newSubtaskText.trim(), isDone = false)
-                            newSubtaskText = ""
-                        }
-                    },
+                val addSubInteraction = remember { MutableInteractionSource() }
+                Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .background(colors.flash, RoundedCornerShape(10.dp))
+                        .liquidGlass(
+                            shape = RoundedCornerShape(12.dp),
+                            tone = GlassTone.Accent,
+                            interactionSource = addSubInteraction,
+                            pressedScale = 0.92f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = addSubInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) {
+                            if (newSubtaskText.isNotBlank()) {
+                                subtasks = subtasks + SubTask(id = java.util.UUID.randomUUID().toString(), title = newSubtaskText.trim(), isDone = false)
+                                newSubtaskText = ""
+                            }
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(SnapTaskIcons.Plus, contentDescription = "Thêm", tint = colors.onFlash)
+                    Icon(SnapTaskIcons.Plus, contentDescription = "Thêm", tint = colors.onFlash, modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -324,30 +335,40 @@ fun QuickNoteBottomSheet(
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(6.dp))
+            val selectedChipTint = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(defaultFolderOptions) { folder ->
                     val isSelected = selectedFolder == folder
+                    val chipInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) colors.flash else colors.elevated)
-                            .border(1.dp, if (isSelected) colors.flash else colors.border, RoundedCornerShape(10.dp))
-                            .clickable { selectedFolder = folder }
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = if (isSelected) GlassTone.Selected else GlassTone.Neutral,
+                                interactionSource = chipInteraction,
+                                pressedScale = 0.95f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = chipInteraction,
+                                indication = null,
+                                role = Role.Tab
+                            ) { selectedFolder = folder }
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 SnapTaskIcons.Folder,
                                 contentDescription = null,
-                                tint = if (isSelected) colors.onFlash else colors.textSecondary,
+                                tint = if (isSelected) selectedChipTint else colors.textSecondary,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = folder,
-                                color = if (isSelected) colors.onFlash else colors.textSecondary,
+                                color = if (isSelected) selectedChipTint else colors.text,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold
                             )
                         }
                     }
@@ -370,31 +391,45 @@ fun QuickNoteBottomSheet(
             ) {
                 TaskPriority.entries.forEach { p ->
                     val isSelected = priority == p
+                    val prioInteraction = remember { MutableInteractionSource() }
                     val label = when (p) {
                         TaskPriority.LOW -> "Thấp"
                         TaskPriority.MEDIUM -> "Bình thường"
                         TaskPriority.HIGH -> "Gấp"
                     }
-                    val badgeColor = when (p) {
-                        TaskPriority.LOW -> colors.textMuted
-                        TaskPriority.MEDIUM -> colors.warning
-                        TaskPriority.HIGH -> colors.urgent
+                    val prioTone = when {
+                        !isSelected -> GlassTone.Neutral
+                        p == TaskPriority.HIGH -> GlassTone.Urgent
+                        else -> GlassTone.Selected
+                    }
+                    val activeTextColor = when {
+                        !isSelected -> colors.text
+                        p == TaskPriority.HIGH -> colors.urgent
+                        else -> selectedChipTint
                     }
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) badgeColor.copy(alpha = 0.25f) else colors.elevated)
-                            .border(1.dp, if (isSelected) badgeColor else colors.border, RoundedCornerShape(10.dp))
-                            .clickable { priority = p }
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = prioTone,
+                                interactionSource = prioInteraction,
+                                pressedScale = 0.95f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = prioInteraction,
+                                indication = null,
+                                role = Role.Tab
+                            ) { priority = p }
                             .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = label,
-                            color = if (isSelected) badgeColor else colors.textSecondary,
+                            color = activeTextColor,
                             fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold
                         )
                     }
                 }
@@ -409,27 +444,36 @@ fun QuickNoteBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Reminder Trigger Chip
+                val remChipInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (reminderTime != null) colors.flash else colors.elevated)
-                        .border(1.dp, if (reminderTime != null) colors.flash else colors.border, RoundedCornerShape(10.dp))
-                        .clickable { showReminderDialog = true }
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = if (reminderTime != null) GlassTone.Selected else GlassTone.Neutral,
+                            interactionSource = remChipInteraction,
+                            pressedScale = 0.95f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = remChipInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) { showReminderDialog = true }
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = if (reminderType == "ALARM") SnapTaskIcons.AlarmClock else SnapTaskIcons.Bell,
                             contentDescription = null,
-                            tint = if (reminderTime != null) colors.onFlash else colors.textSecondary,
+                            tint = if (reminderTime != null) selectedChipTint else colors.textSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = reminderTime?.let { DateTimeUtils.formatDateTime(it) } ?: "Hẹn giờ nhắc",
-                            color = if (reminderTime != null) colors.onFlash else colors.textSecondary,
+                            color = if (reminderTime != null) selectedChipTint else colors.text,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -470,7 +514,8 @@ fun QuickNoteBottomSheet(
                         shape = RoundedCornerShape(16.dp),
                         tone = GlassTone.Accent,
                         interactionSource = submitInteraction,
-                        pressedScale = 0.96f
+                        pressedScale = 0.96f,
+                        useBackdrop = false
                     )
                     .clickable(
                         interactionSource = submitInteraction,

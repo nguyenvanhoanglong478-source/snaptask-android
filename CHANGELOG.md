@@ -2,6 +2,17 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.2.9] - 2026-12-15
+### Sửa đè khung màn Hôm nay, rút gọn dải nút lọc, kích hoạt Liquid Glass + loang sáng cho nút cam thanh Dock & nảy giọt nước toàn ứng dụng
+- **Sửa triệt để lỗi đè khung `Chưa có việc nào` (`HomeScreen.kt`):** Đặt `.onSizeChanged` trước `.statusBarsPadding()` trên header nổi cố định để đo đủ chiều cao gồm thanh trạng thái (`+ 6dp` khoảng đệm), bảo đảm nội dung `LazyColumn` luôn bắt đầu sạch sẽ dưới dải nút lọc trên mọi độ phân giải/tai thỏ.
+- **Rút gọn giao diện màn Hôm nay (`HomeScreen.kt`, `WeekStripRow.kt`, `FeedEmptyCard.kt`):** Gom dải nút lọc xuống **1 hàng kính lỏng duy nhất** (ưu tiên 3 nút chính `Cần làm`, `Đã xong`, `Gấp & Trễ` trên khung nhìn đầu như bản preview; cuộn ngang để mở rộng `Trước / Sau` và thư mục), gọn hóa hàng tuần lịch (`48dp`) và thẻ trống.
+- **Liquid Glass thật + hiệu ứng loang vệt sáng cho nút cam giữa & thanh Dock (`SnapPopComponents.kt`, `LiquidGlass.kt`):**
+  - Bật `useBackdrop = true` cho nút chụp tròn đỏ cam giữa thanh Dock để chạy shader AGSL bẻ cong ánh sáng mép kính trực tiếp qua nền đang cuộn (kèm truyền sáng mỏng hơn ở mép cong `mix(0.76, 1.0, t)`).
+  - Bổ sung xung sáng `glowAnim` và gợn sóng kép (`drawDropletTouchOverlay` + AGSL `localBloom`) khi chuyển tab hoặc bấm nút cam giữa, tạo đúng hiệu ứng **loang vệt sáng** trên cả vỏ kính thanh Dock lẫn viên chọn trượt.
+- **Phủ vật lý nảy giọt nước & Liquid Glass cho toàn bộ nút tương tác trong app (`LiquidGlass.kt`, `SnapMotion.kt`, `BoardScreen`, `CalendarScreen`, `HeatmapScreen`, `FolderManagerScreen`, `TaskDetailScreen`, `ReminderPickerDialog`, `QuickNoteBottomSheet`, `CompletedBentoTile`, `HomeHeader`):**
+  - Chuyển hoạt ảnh nhấn của `Modifier.liquidGlass` và `Modifier.pressScale` sang `Animatable` có lực bật đàn hồi khi nhả ngón tay (`initialVelocity` đối xứng ngang/dọc) và phát vệt sáng loang ngay lập tức kể cả khi chạm nhanh `40ms`.
+  - Bổ sung phản xạ sáng đáy kính (`bottomCausticBrush`) cho các nút không lấy nền camera, và chuyển toàn bộ nút còn lại trên 10 màn hình + hộp thoại hẹn giờ / ghi chú nhanh sang `liquidGlass` + `pressScale`.
+
 ## [3.2.8] - 2026-12-15
 ### Đồng bộ 1:1 giao diện Android theo bản Preview Liquid Glass đã duyệt (Sáng & Tối)
 - **Bảng màu & Chất kính Liquid Glass (`Color.kt`, `LiquidGlass.kt`):** Đồng bộ chính xác bảng màu Giấy son (`#F7F3EC`) và Mực đêm (`#11100E`) đạt chuẩn tương phản WCAG AA; tinh chỉnh sắc kính tối mờ sâu kiểu thủy tinh khói (`fallbackFillTop/Bottom`) cho các nút không lấy nền camera, giữ chuẩn bẻ cong ánh sáng mép kính `30px` / `28%` và độ nảy giọt nước `Êm (0.62)`.

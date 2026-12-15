@@ -1,7 +1,6 @@
 package com.snaptask.app.ui.screens.folders
 
 import android.widget.Toast
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,10 +48,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -70,6 +66,7 @@ import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.LocalBackdropInvalidator
 import com.snaptask.app.ui.components.RoundIconButton
 import com.snaptask.app.ui.components.liquidGlass
+import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.components.SnapSwitch
 import com.snaptask.app.ui.components.SquareIconButton
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
@@ -206,7 +203,8 @@ fun FolderManagerScreen(
                                 shape = CircleShape,
                                 tone = GlassTone.Accent,
                                 interactionSource = createFolderInteraction,
-                                pressedScale = 0.94f
+                                pressedScale = 0.94f,
+                                useBackdrop = false
                             )
                             .clickable(
                                 interactionSource = createFolderInteraction,
@@ -481,7 +479,8 @@ fun FolderManagerScreen(
                                     shape = RoundedCornerShape(11.dp),
                                     tone = GlassTone.Neutral,
                                     interactionSource = editFolderInteraction,
-                                    pressedScale = 0.93f
+                                    pressedScale = 0.93f,
+                                    useBackdrop = false
                                 )
                                 .clickable(
                                     interactionSource = editFolderInteraction,
@@ -502,26 +501,27 @@ fun FolderManagerScreen(
             }
 
             item(key = "add_folder_dashed") {
-                val dashColor = colors.borderHighlight
+                val addFolderInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                         .height(50.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable(role = Role.Button, onClick = ::openNewFolderSheet),
+                        .liquidGlass(
+                            shape = RoundedCornerShape(18.dp),
+                            tone = GlassTone.Neutral,
+                            interactionSource = addFolderInteraction,
+                            pressedScale = 0.96f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = addFolderInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = ::openNewFolderSheet
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawRoundRect(
-                            color = dashColor,
-                            cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx()),
-                            style = Stroke(
-                                width = 1.5.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 12f), 0f)
-                            )
-                        )
-                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -529,12 +529,12 @@ fun FolderManagerScreen(
                         Icon(
                             imageVector = SnapTaskIcons.Plus,
                             contentDescription = null,
-                            tint = colors.textSecondary,
+                            tint = colors.text,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "Thêm thư mục mới",
-                            color = colors.textSecondary,
+                            color = colors.text,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -636,7 +636,8 @@ fun FolderManagerScreen(
                                         tone = GlassTone.Neutral,
                                         interactionSource = cleanCacheInteraction,
                                         pressedScale = 0.94f,
-                                        enabled = !isClearingCache
+                                        enabled = !isClearingCache,
+                                        useBackdrop = false
                                     )
                                     .clickable(
                                         interactionSource = cleanCacheInteraction,
@@ -831,24 +832,29 @@ fun FolderManagerScreen(
                         ) {
                             rowKeys.forEach { key ->
                                 val selected = key == editIconKey
+                                val iconInteraction = remember { MutableInteractionSource() }
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(44.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(if (selected) colors.text else colors.elevated)
-                                        .border(
-                                            width = 1.dp,
-                                            color = if (selected) colors.text else colors.border,
-                                            shape = RoundedCornerShape(12.dp)
+                                        .liquidGlass(
+                                            shape = RoundedCornerShape(12.dp),
+                                            tone = if (selected) GlassTone.Selected else GlassTone.Neutral,
+                                            interactionSource = iconInteraction,
+                                            pressedScale = 0.93f,
+                                            useBackdrop = false
                                         )
-                                        .clickable(role = Role.RadioButton) { editIconKey = key },
+                                        .clickable(
+                                            interactionSource = iconInteraction,
+                                            indication = null,
+                                            role = Role.RadioButton
+                                        ) { editIconKey = key },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = SnapTaskIcons.folderIconByKey(key),
                                         contentDescription = key,
-                                        tint = if (selected) colors.bg else colors.text,
+                                        tint = if (selected) (if (colors.isDark) Color(0xFFFFD8CF) else colors.flash) else colors.text,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -873,9 +879,11 @@ fun FolderManagerScreen(
                 ) {
                     FolderPreferencesRepository.COLOR_PRESETS.forEach { preset ->
                         val selected = preset.hex == editColorHex
+                        val colorInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
+                                .pressScale(colorInteraction, pressedScale = 0.92f)
                                 .clip(CircleShape)
                                 .background(Color(preset.hex))
                                 .border(
@@ -884,6 +892,8 @@ fun FolderManagerScreen(
                                     shape = CircleShape
                                 )
                                 .clickable(
+                                    interactionSource = colorInteraction,
+                                    indication = null,
                                     role = Role.RadioButton,
                                     onClickLabel = preset.label
                                 ) { editColorHex = preset.hex },
@@ -961,14 +971,23 @@ fun FolderManagerScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            val keepInteraction = remember { MutableInteractionSource() }
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(44.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.surface)
-                                    .border(1.dp, colors.border, CircleShape)
-                                    .clickable(role = Role.Button) { confirmingDelete = false },
+                                    .liquidGlass(
+                                        shape = CircleShape,
+                                        tone = GlassTone.Neutral,
+                                        interactionSource = keepInteraction,
+                                        pressedScale = 0.95f,
+                                        useBackdrop = false
+                                    )
+                                    .clickable(
+                                        interactionSource = keepInteraction,
+                                        indication = null,
+                                        role = Role.Button
+                                    ) { confirmingDelete = false },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -978,13 +997,23 @@ fun FolderManagerScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                             }
+                            val confirmDelInteraction = remember { MutableInteractionSource() }
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(44.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.urgent)
-                                    .clickable(role = Role.Button) {
+                                    .liquidGlass(
+                                        shape = CircleShape,
+                                        tone = GlassTone.Urgent,
+                                        interactionSource = confirmDelInteraction,
+                                        pressedScale = 0.95f,
+                                        useBackdrop = false
+                                    )
+                                    .clickable(
+                                        interactionSource = confirmDelInteraction,
+                                        indication = null,
+                                        role = Role.Button
+                                    ) {
                                         val idToRemove = editingId
                                         showEditorSheet = false
                                         if (idToRemove != null) {
@@ -995,7 +1024,7 @@ fun FolderManagerScreen(
                             ) {
                                 Text(
                                     text = "Xác nhận xóa",
-                                    color = colors.onUrgent,
+                                    color = colors.urgent,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
@@ -1008,14 +1037,23 @@ fun FolderManagerScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (editingId != null && folders.size > 1) {
+                            val deleteBtnInteraction = remember { MutableInteractionSource() }
                             Box(
                                 modifier = Modifier
                                     .width(104.dp)
                                     .height(48.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.urgentSoft)
-                                    .border(1.dp, colors.urgent, CircleShape)
-                                    .clickable(role = Role.Button) { confirmingDelete = true },
+                                    .liquidGlass(
+                                        shape = CircleShape,
+                                        tone = GlassTone.Urgent,
+                                        interactionSource = deleteBtnInteraction,
+                                        pressedScale = 0.95f,
+                                        useBackdrop = false
+                                    )
+                                    .clickable(
+                                        interactionSource = deleteBtnInteraction,
+                                        indication = null,
+                                        role = Role.Button
+                                    ) { confirmingDelete = true },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -1027,13 +1065,23 @@ fun FolderManagerScreen(
                             }
                         }
 
+                        val saveFolderInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
-                                .clip(CircleShape)
-                                .background(colors.flash)
-                                .clickable(role = Role.Button) {
+                                .liquidGlass(
+                                    shape = CircleShape,
+                                    tone = GlassTone.Accent,
+                                    interactionSource = saveFolderInteraction,
+                                    pressedScale = 0.95f,
+                                    useBackdrop = false
+                                )
+                                .clickable(
+                                    interactionSource = saveFolderInteraction,
+                                    indication = null,
+                                    role = Role.Button
+                                ) {
                                     onSaveFolder(
                                         editingId,
                                         editName,

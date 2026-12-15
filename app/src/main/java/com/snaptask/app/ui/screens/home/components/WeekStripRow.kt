@@ -1,7 +1,6 @@
 package com.snaptask.app.ui.screens.home.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snaptask.app.domain.model.Task
+import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.SnapDateHelper
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.theme.snapColors
 import java.util.Calendar
@@ -72,24 +73,32 @@ fun WeekStripRow(
             val count = (countsByDay[dayKeyMillis] ?: 0).coerceAtMost(3)
             val interaction = remember { MutableInteractionSource() }
 
+            val dayShape = RoundedCornerShape(13.dp)
+            val daySurfaceMod = if (isToday) {
+                Modifier.liquidGlass(
+                    shape = dayShape,
+                    tone = GlassTone.Neutral,
+                    interactionSource = interaction,
+                    pressedScale = 0.94f,
+                    useBackdrop = false
+                )
+            } else {
+                Modifier
+                    .pressScale(interaction, pressedScale = 0.94f)
+                    .clip(dayShape)
+            }
+
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .height(52.dp)
-                    .pressScale(interaction, pressedScale = 0.94f)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(if (isToday) colors.surface else Color.Transparent)
-                    .border(
-                        width = 1.dp,
-                        color = if (isToday) colors.border else Color.Transparent,
-                        shape = RoundedCornerShape(13.dp)
-                    )
+                    .height(48.dp)
+                    .then(daySurfaceMod)
                     .clickable(
                         interactionSource = interaction,
                         indication = null,
                         role = Role.Button
                     ) { onSelectDay(dayKeyMillis) }
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = 5.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {

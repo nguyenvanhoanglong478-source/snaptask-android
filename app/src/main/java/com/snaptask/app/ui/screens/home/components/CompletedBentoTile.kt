@@ -39,7 +39,9 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.snaptask.app.domain.model.Task
+import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.SnapDateHelper
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -176,12 +178,24 @@ fun CompletedBentoTile(
                     Spacer(modifier = Modifier.size(1.dp))
                 }
 
+                val reopenInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Color(0xD61E6B4B))
-                        .clickable(role = Role.Button, onClickLabel = "Mở lại việc", onClick = onReopen)
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Success,
+                            interactionSource = reopenInteraction,
+                            pressedScale = 0.92f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = reopenInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClickLabel = "Mở lại việc",
+                            onClick = onReopen
+                        )
+                        .padding(horizontal = 9.dp, vertical = 3.5.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -249,12 +263,24 @@ fun CompletedBentoTile(
                     tint = colors.textMuted,
                     modifier = Modifier.size(16.dp)
                 )
+                val reopenNoteInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(colors.doneSoft)
-                        .clickable(role = Role.Button, onClickLabel = "Mở lại việc", onClick = onReopen)
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Success,
+                            interactionSource = reopenNoteInteraction,
+                            pressedScale = 0.92f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = reopenNoteInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClickLabel = "Mở lại việc",
+                            onClick = onReopen
+                        )
+                        .padding(horizontal = 9.dp, vertical = 3.5.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(

@@ -836,23 +836,29 @@ fun TaskDetailScreen(
                     }
                 }
 
+                val selectedChipTint = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val isUrgentPriority = currentPriority == TaskPriority.HIGH
+                    val prioInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(40.dp)
-                            .clip(CircleShape)
-                            .background(if (isUrgentPriority) colors.urgent else colors.elevated)
-                            .border(
-                                width = 1.dp,
-                                color = if (isUrgentPriority) colors.urgent else colors.border,
-                                shape = CircleShape
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = if (isUrgentPriority) GlassTone.Urgent else GlassTone.Neutral,
+                                interactionSource = prioInteraction,
+                                pressedScale = 0.94f,
+                                useBackdrop = false
                             )
-                            .clickable(role = Role.Button) {
+                            .clickable(
+                                interactionSource = prioInteraction,
+                                indication = null,
+                                role = Role.Button
+                            ) {
                                 val next = when (currentPriority) {
                                     TaskPriority.LOW -> TaskPriority.MEDIUM
                                     TaskPriority.MEDIUM -> TaskPriority.HIGH
@@ -873,12 +879,12 @@ fun TaskDetailScreen(
                             Icon(
                                 imageVector = SnapTaskIcons.FlagPriority,
                                 contentDescription = null,
-                                tint = if (isUrgentPriority) colors.onUrgent else colors.text,
+                                tint = if (isUrgentPriority) colors.urgent else colors.text,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = currentPriority.label,
-                                color = if (isUrgentPriority) colors.onUrgent else colors.text,
+                                color = if (isUrgentPriority) colors.urgent else colors.text,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -890,18 +896,23 @@ fun TaskDetailScreen(
                     val remShort = remember(reminderTime) {
                         reminderTime?.let { timeFormat.format(Date(it)) } ?: "Nhắc giờ"
                     }
+                    val remInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(40.dp)
-                            .clip(CircleShape)
-                            .background(if (reminderTime != null) colors.flash else colors.elevated)
-                            .border(
-                                width = 1.dp,
-                                color = if (reminderTime != null) colors.flash else colors.border,
-                                shape = CircleShape
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = if (reminderTime != null) GlassTone.Selected else GlassTone.Neutral,
+                                interactionSource = remInteraction,
+                                pressedScale = 0.94f,
+                                useBackdrop = false
                             )
-                            .clickable(role = Role.Button) { showReminderPicker = true }
+                            .clickable(
+                                interactionSource = remInteraction,
+                                indication = null,
+                                role = Role.Button
+                            ) { showReminderPicker = true }
                             .padding(horizontal = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -912,12 +923,12 @@ fun TaskDetailScreen(
                             Icon(
                                 imageVector = SnapTaskIcons.Clock,
                                 contentDescription = null,
-                                tint = if (reminderTime != null) colors.onFlash else colors.text,
+                                tint = if (reminderTime != null) selectedChipTint else colors.text,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = remShort,
-                                color = if (reminderTime != null) colors.onFlash else colors.text,
+                                color = if (reminderTime != null) selectedChipTint else colors.text,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -926,14 +937,23 @@ fun TaskDetailScreen(
                         }
                     }
 
+                    val folderChipInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(40.dp)
-                            .clip(CircleShape)
-                            .background(colors.elevated)
-                            .border(1.dp, colors.border, CircleShape)
-                            .clickable(role = Role.Button) {
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.Neutral,
+                                interactionSource = folderChipInteraction,
+                                pressedScale = 0.94f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = folderChipInteraction,
+                                indication = null,
+                                role = Role.Button
+                            ) {
                                 if (isEditing && folders.isNotEmpty()) {
                                     val curIdx = folders.indexOfFirst { it.name.equals(currentFolder, ignoreCase = true) }
                                     val nextFolder = folders[(curIdx + 1) % folders.size].name
@@ -978,22 +998,27 @@ fun TaskDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val dueInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(40.dp)
-                            .clip(CircleShape)
-                            .background(if (isTaskOverdue) colors.urgentSoft else colors.elevated)
-                            .border(
-                                width = 1.dp,
-                                color = when {
-                                    isTaskOverdue -> colors.urgent
-                                    currentDueDate != null -> colors.borderHighlight
-                                    else -> colors.border
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = when {
+                                    isTaskOverdue -> GlassTone.Urgent
+                                    currentDueDate != null -> GlassTone.Selected
+                                    else -> GlassTone.Neutral
                                 },
-                                shape = CircleShape
+                                interactionSource = dueInteraction,
+                                pressedScale = 0.95f,
+                                useBackdrop = false
                             )
-                            .clickable(role = Role.Button) { openDueDatePicker() }
+                            .clickable(
+                                interactionSource = dueInteraction,
+                                indication = null,
+                                role = Role.Button
+                            ) { openDueDatePicker() }
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1006,7 +1031,7 @@ fun TaskDetailScreen(
                                 contentDescription = null,
                                 tint = when {
                                     isTaskOverdue -> colors.urgent
-                                    currentDueDate != null -> colors.done
+                                    currentDueDate != null -> selectedChipTint
                                     else -> colors.textSecondary
                                 },
                                 modifier = Modifier.size(14.dp)
@@ -1019,8 +1044,8 @@ fun TaskDetailScreen(
                                 },
                                 color = when {
                                     isTaskOverdue -> colors.urgent
-                                    currentDueDate != null -> colors.text
-                                    else -> colors.textSecondary
+                                    currentDueDate != null -> selectedChipTint
+                                    else -> colors.text
                                 },
                                 fontSize = 12.sp,
                                 fontWeight = if (isTaskOverdue) FontWeight.ExtraBold else FontWeight.Bold,
@@ -1031,13 +1056,22 @@ fun TaskDetailScreen(
                     }
 
                     if (currentDueDate != null) {
+                        val clearDueInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .clip(CircleShape)
-                                .background(colors.elevated)
-                                .border(1.dp, colors.border, CircleShape)
-                                .clickable(role = Role.Button) {
+                                .liquidGlass(
+                                    shape = CircleShape,
+                                    tone = GlassTone.Neutral,
+                                    interactionSource = clearDueInteraction,
+                                    pressedScale = 0.92f,
+                                    useBackdrop = false
+                                )
+                                .clickable(
+                                    interactionSource = clearDueInteraction,
+                                    indication = null,
+                                    role = Role.Button
+                                ) {
                                     currentDueDate = null
                                     if (!isEditing) {
                                         onSaveTask(buildSnapshot(dueDate = null))
@@ -1160,12 +1194,22 @@ fun TaskDetailScreen(
                             modifier = Modifier.weight(1f)
                         )
 
+                        val addSubInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .size(52.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(colors.flash)
-                                .clickable(role = Role.Button) {
+                                .liquidGlass(
+                                    shape = RoundedCornerShape(14.dp),
+                                    tone = GlassTone.Accent,
+                                    interactionSource = addSubInteraction,
+                                    pressedScale = 0.92f,
+                                    useBackdrop = false
+                                )
+                                .clickable(
+                                    interactionSource = addSubInteraction,
+                                    indication = null,
+                                    role = Role.Button
+                                ) {
                                     addSubtask()
                                     keyboardController?.hide()
                                 },
@@ -1767,13 +1811,24 @@ private fun UnsavedChangesDialog(
             )
             Spacer(modifier = Modifier.height(20.dp))
 
+            val saveDlgInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(46.dp)
-                    .clip(CircleShape)
-                    .background(colors.flash)
-                    .clickable(role = Role.Button, onClick = onSave),
+                    .liquidGlass(
+                        shape = CircleShape,
+                        tone = GlassTone.Accent,
+                        interactionSource = saveDlgInteraction,
+                        pressedScale = 0.95f,
+                        useBackdrop = false
+                    )
+                    .clickable(
+                        interactionSource = saveDlgInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onSave
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -1790,14 +1845,24 @@ private fun UnsavedChangesDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                val discardDlgInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(44.dp)
-                        .clip(CircleShape)
-                        .background(colors.urgentSoft)
-                        .border(1.dp, colors.urgent, CircleShape)
-                        .clickable(role = Role.Button, onClick = onDiscard),
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Urgent,
+                            interactionSource = discardDlgInteraction,
+                            pressedScale = 0.95f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = discardDlgInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onDiscard
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -1808,14 +1873,24 @@ private fun UnsavedChangesDialog(
                     )
                 }
 
+                val cancelDlgInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(44.dp)
-                        .clip(CircleShape)
-                        .background(colors.elevated)
-                        .border(1.dp, colors.border, CircleShape)
-                        .clickable(role = Role.Button, onClick = onCancel),
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Neutral,
+                            interactionSource = cancelDlgInteraction,
+                            pressedScale = 0.95f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = cancelDlgInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onCancel
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -1925,19 +2000,31 @@ private fun FullscreenPhotoDialog(
                 if (canSwitch) {
                     Row(
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Color(0xAD1A1A18))
-                            .border(1.dp, Color(0x33FFFFFF), CircleShape)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.CameraOverlay,
+                                useBackdrop = false
+                            )
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val beforeTabInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .height(34.dp)
-                                .clip(CircleShape)
-                                .background(if (!showingAfter) colors.flash else Color.Transparent)
-                                .clickable(role = Role.Tab) { showingAfter = false }
+                                .liquidGlass(
+                                    shape = CircleShape,
+                                    tone = if (!showingAfter) GlassTone.Accent else GlassTone.CameraOverlay,
+                                    interactionSource = beforeTabInteraction,
+                                    pressedScale = 0.94f,
+                                    useBackdrop = false
+                                )
+                                .clickable(
+                                    interactionSource = beforeTabInteraction,
+                                    indication = null,
+                                    role = Role.Tab
+                                ) { showingAfter = false }
                                 .padding(horizontal = 16.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -1949,12 +2036,22 @@ private fun FullscreenPhotoDialog(
                             )
                         }
 
+                        val afterTabInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .height(34.dp)
-                                .clip(CircleShape)
-                                .background(if (showingAfter) colors.flash else Color.Transparent)
-                                .clickable(role = Role.Tab) { showingAfter = true }
+                                .liquidGlass(
+                                    shape = CircleShape,
+                                    tone = if (showingAfter) GlassTone.Accent else GlassTone.CameraOverlay,
+                                    interactionSource = afterTabInteraction,
+                                    pressedScale = 0.94f,
+                                    useBackdrop = false
+                                )
+                                .clickable(
+                                    interactionSource = afterTabInteraction,
+                                    indication = null,
+                                    role = Role.Tab
+                                ) { showingAfter = true }
                                 .padding(horizontal = 16.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -1973,13 +2070,23 @@ private fun FullscreenPhotoDialog(
                     )
                 }
 
+                val closeFsInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xAD1A1A18))
-                        .border(1.dp, Color(0x33FFFFFF), CircleShape)
-                        .clickable(role = Role.Button, onClick = onDismiss),
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.CameraOverlay,
+                            interactionSource = closeFsInteraction,
+                            pressedScale = 0.92f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = closeFsInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onDismiss
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

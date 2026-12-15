@@ -64,6 +64,7 @@ import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.LocalBackdropInvalidator
 import com.snaptask.app.ui.components.SnapCheckbox
 import com.snaptask.app.ui.components.liquidGlass
+import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.SnapSegmentedControl
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
@@ -208,7 +209,8 @@ fun BoardScreen(
                             shape = CircleShape,
                             tone = GlassTone.Neutral,
                             interactionSource = folderBtnInteraction,
-                            pressedScale = 0.94f
+                            pressedScale = 0.94f,
+                            useBackdrop = false
                         )
                         .clickable(
                             interactionSource = folderBtnInteraction,
@@ -267,12 +269,24 @@ fun BoardScreen(
                 if (groupMode == 1) {
                     item(key = "manage_folders_column") {
                         val dashColor = colors.borderHighlight
+                        val addFolderColInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .width(220.dp)
                                 .height(180.dp)
-                                .clip(RoundedCornerShape(26.dp))
-                                .clickable(role = Role.Button, onClick = onOpenFolders)
+                                .liquidGlass(
+                                    shape = RoundedCornerShape(26.dp),
+                                    tone = GlassTone.Neutral,
+                                    interactionSource = addFolderColInteraction,
+                                    pressedScale = 0.96f,
+                                    useBackdrop = false
+                                )
+                                .clickable(
+                                    interactionSource = addFolderColInteraction,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = onOpenFolders
+                                )
                                 .padding(2.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -322,7 +336,6 @@ private fun BoardKanbanColumn(
     onOpenCamera: () -> Unit
 ) {
     val colors = MaterialTheme.snapColors
-    val dashColor = colors.borderHighlight
 
     Column(
         modifier = Modifier
@@ -464,27 +477,29 @@ private fun BoardKanbanColumn(
 
         Spacer(modifier = Modifier.height(10.dp))
 
+        val addTaskInteraction = remember { MutableInteractionSource() }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(42.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(role = Role.Button, onClick = onOpenCamera),
+                .liquidGlass(
+                    shape = RoundedCornerShape(14.dp),
+                    tone = GlassTone.Neutral,
+                    interactionSource = addTaskInteraction,
+                    pressedScale = 0.95f,
+                    useBackdrop = false
+                )
+                .clickable(
+                    interactionSource = addTaskInteraction,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onOpenCamera
+                ),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawRoundRect(
-                    color = dashColor,
-                    cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-                    style = Stroke(
-                        width = 1.2.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
-                    )
-                )
-            }
             Text(
                 text = "+ Chụp thêm",
-                color = colors.textSecondary,
+                color = colors.text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -548,13 +563,19 @@ private fun BoardTaskCard(
         else -> null
     }
 
+    val cardInteraction = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(cardInteraction, pressedScale = 0.985f)
             .clip(RoundedCornerShape(20.dp))
             .background(colors.elevated)
             .border(1.dp, colors.border, RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = null,
+                onClick = onClick
+            )
     ) {
         if (hasPhoto) {
             Box(

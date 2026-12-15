@@ -31,6 +31,7 @@ import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.RoundIconButton
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.liquidGlass
+import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 
@@ -57,10 +58,16 @@ fun HomeHeader(
         verticalAlignment = Alignment.Bottom
     ) {
         Column(modifier = Modifier.weight(1f)) {
+            val dateInteraction = remember { MutableInteractionSource() }
             Row(
                 modifier = Modifier
+                    .pressScale(dateInteraction, pressedScale = 0.95f)
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button) { onOpenCalendar(nowMillis) }
+                    .clickable(
+                        interactionSource = dateInteraction,
+                        indication = null,
+                        role = Role.Button
+                    ) { onOpenCalendar(nowMillis) }
                     .padding(vertical = 2.dp, horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp)

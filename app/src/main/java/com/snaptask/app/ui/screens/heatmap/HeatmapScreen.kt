@@ -200,7 +200,8 @@ fun HeatmapScreen(
                                 shape = CircleShape,
                                 tone = GlassTone.Neutral,
                                 interactionSource = calBtnInteraction,
-                                pressedScale = 0.94f
+                                pressedScale = 0.94f,
+                                useBackdrop = false
                             )
                             .clickable(
                                 interactionSource = calBtnInteraction,
@@ -236,42 +237,61 @@ fun HeatmapScreen(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                 )
 
+                val selectedChipTextColor = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     item(key = "folder_all") {
                         val selected = effectiveFolderFilter == "ALL"
+                        val allInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .widthIn(min = 92.dp)
                                 .height(36.dp)
-                                .clip(CircleShape)
-                                .background(if (selected) colors.text else colors.elevated)
-                                .border(1.dp, if (selected) colors.text else colors.border, CircleShape)
-                                .clickable(role = Role.Tab) { selectedFolderFilter = "ALL" }
+                                .liquidGlass(
+                                    shape = CircleShape,
+                                    tone = if (selected) GlassTone.Selected else GlassTone.Neutral,
+                                    interactionSource = allInteraction,
+                                    pressedScale = 0.95f,
+                                    useBackdrop = false
+                                )
+                                .clickable(
+                                    interactionSource = allInteraction,
+                                    indication = null,
+                                    role = Role.Tab
+                                ) { selectedFolderFilter = "ALL" }
                                 .padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "Tất cả",
-                                color = if (selected) colors.bg else colors.text,
+                                color = if (selected) selectedChipTextColor else colors.text,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold
                             )
                         }
                     }
 
                     items(folders, key = { it.id }) { folder ->
                         val selected = effectiveFolderFilter.equals(folder.name, ignoreCase = true)
+                        val folderInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .widthIn(min = 98.dp)
                                 .height(36.dp)
-                                .clip(CircleShape)
-                                .background(if (selected) colors.text else colors.elevated)
-                                .border(1.dp, if (selected) colors.text else colors.border, CircleShape)
-                                .clickable(role = Role.Tab) { selectedFolderFilter = folder.name }
+                                .liquidGlass(
+                                    shape = CircleShape,
+                                    tone = if (selected) GlassTone.Selected else GlassTone.Neutral,
+                                    interactionSource = folderInteraction,
+                                    pressedScale = 0.95f,
+                                    useBackdrop = false
+                                )
+                                .clickable(
+                                    interactionSource = folderInteraction,
+                                    indication = null,
+                                    role = Role.Tab
+                                ) { selectedFolderFilter = folder.name }
                                 .padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -287,9 +307,9 @@ fun HeatmapScreen(
                                 )
                                 Text(
                                     text = folder.name,
-                                    color = if (selected) colors.bg else colors.text,
+                                    color = if (selected) selectedChipTextColor else colors.text,
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
                                     maxLines = 1
                                 )
                             }

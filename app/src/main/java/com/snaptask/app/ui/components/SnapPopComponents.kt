@@ -160,7 +160,7 @@ fun FloatingBottomDock(
             }
 
             // Persistent gliding water-droplet selection lens: stretches gently with horizontal glide
-            // velocity and settles smoothly (dampingRatio = 0.62) purely in graphicsLayer.
+            // velocity, flashes spreading liquid light on tab switch, and settles smoothly purely in graphicsLayer.
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
@@ -174,7 +174,9 @@ fun FloatingBottomDock(
                     .liquidGlass(
                         shape = RoundedCornerShape(26.dp),
                         tone = GlassTone.Selected,
-                        useBackdrop = false
+                        useBackdrop = false,
+                        rippleTrigger = dockRippleTrigger,
+                        rippleOriginX = 0.5f
                     )
             )
 
@@ -200,7 +202,7 @@ fun FloatingBottomDock(
                     modifier = Modifier.weight(1f)
                 )
 
-                // Symmetrical centered Vermilion Liquid Glass Shutter (zero nested backdrop pass)
+                // Symmetrical centered Vermilion Liquid Glass Shutter (live AGSL rim refraction + light bloom!)
                 Box(
                     modifier = Modifier
                         .width(shutterSlotWidth)
@@ -213,8 +215,8 @@ fun FloatingBottomDock(
                             .shadow(
                                 elevation = 8.dp,
                                 shape = CircleShape,
-                                ambientColor = colors.flash.copy(alpha = 0.42f),
-                                spotColor = colors.flash.copy(alpha = 0.45f)
+                                ambientColor = colors.flash.copy(alpha = 0.45f),
+                                spotColor = colors.flash.copy(alpha = 0.48f)
                             )
                             .liquidGlass(
                                 shape = CircleShape,
@@ -222,14 +224,18 @@ fun FloatingBottomDock(
                                 interactionSource = shutterInteraction,
                                 pressedScale = 0.91f,
                                 borderWidth = 0.85.dp,
-                                useBackdrop = false
+                                useBackdrop = true
                             )
                             .clickable(
                                 interactionSource = shutterInteraction,
                                 indication = null,
                                 role = Role.Button,
                                 onClickLabel = "Chụp việc mới",
-                                onClick = onShutterClick
+                                onClick = {
+                                    dockRippleOriginX = 0.5f
+                                    dockRippleTrigger++
+                                    onShutterClick()
+                                }
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -291,7 +297,7 @@ private fun DockRailTab(
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .pressScale(interaction, pressedScale = 0.94f)
+            .pressScale(interaction, pressedScale = 0.93f)
             .clip(RoundedCornerShape(24.dp))
             .clickable(
                 interactionSource = interaction,
