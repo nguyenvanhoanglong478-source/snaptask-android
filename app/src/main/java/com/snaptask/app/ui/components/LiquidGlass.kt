@@ -874,31 +874,27 @@ fun Modifier.liquidGlass(
                 val bufW = w + pad * 2
                 val bufH = h + pad * 2
 
-                val canSampleLiveBackdrop = localSampleLayer != null &&
-                    effectHolder != null &&
+                var drewLiveGlass = false
+                if (
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     candidateBackdrop != null &&
+                    localSampleLayer != null &&
+                    effectHolder != null &&
                     candidateBackdrop.isReady &&
                     !localSampleLayer.isReleased &&
                     LiquidGlassSafety.isSafeLayerDimensions(w, h) &&
-                    LiquidGlassSafety.isSafeLayerDimensions(bufW, bufH) &&
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-                var drewLiveGlass = false
-                if (canSampleLiveBackdrop && candidateBackdrop != null && localSampleLayer != null && effectHolder != null) {
+                    LiquidGlassSafety.isSafeLayerDimensions(bufW, bufH)
+                ) {
                     val relX = ownRootOffset.x - candidateBackdrop.rootOffset.x
                     val relY = ownRootOffset.y - candidateBackdrop.rootOffset.y
 
                     if (relX.isFinite() && relY.isFinite()) {
                         val liveBmp = candidateBackdrop.liveBitmap
                         val hostSize = candidateBackdrop.recordedSize
-                        val hasBmpSource = liveBmp != null &&
-                            liveBmp.width > 0 &&
-                            liveBmp.height > 0 &&
-                            hostSize.width > 0 &&
-                            hostSize.height > 0
+                        val hasValidHost = hostSize.width > 0 && hostSize.height > 0
 
                         try {
-                            if (hasBmpSource && liveBmp != null) {
+                            if (liveBmp != null && liveBmp.width > 0 && liveBmp.height > 0 && hasValidHost) {
                                 localSampleLayer.record(size = IntSize(bufW, bufH)) {
                                     drawImage(
                                         image = liveBmp,

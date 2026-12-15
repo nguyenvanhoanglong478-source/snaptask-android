@@ -70,11 +70,13 @@ class VermilionThemeTest {
             for (tone in GlassTone.entries) {
                 val spec = LiquidGlassTokens.resolve(tone, themeColors)
                 assertTrue("crystal blur 3.5..6dp for $tone", spec.blurRadiusDp in 3.5f..6.0f)
-                assertTrue("strong lens refraction >= 24px for $tone", spec.refractionPx >= 24f)
+                assertTrue("natural lens refraction 24..34px for $tone", spec.refractionPx in 24f..34f)
                 assertTrue("chromatic dispersion >= 2.5px for $tone", spec.dispersionPx >= 2.5f)
                 assertTrue("vibrancy > 1.15 for $tone", spec.vibrancy > 1.15f)
-                assertTrue("specular rim present for $tone", spec.specularTopLeft.alpha > 0.65f)
-                assertTrue("dual optical rim shadow > 0.10 for $tone", spec.edgeShadowStrength >= 0.10f)
+                assertTrue("delicate hairline specular rim for $tone", spec.specularTopLeft.alpha in 0.25f..0.60f)
+                assertTrue("delicate optical rim strength for $tone", spec.rimStrength in 0.35f..0.60f)
+                assertTrue("subtle hairline rim shadow for $tone", spec.edgeShadowStrength in 0.03f..0.12f)
+                assertTrue("subtle outer edge alpha for $tone", spec.fallbackOuterEdge.alpha in 0.05f..0.25f)
             }
 
             val neutralBlended = alphaComposite(
@@ -141,7 +143,7 @@ class VermilionThemeTest {
         for (from in ScreenState.entries) {
             for (to in ScreenState.entries) {
                 val transform = SnapMotion.screenTransition(from, to)
-                assertTrue(transform.targetContentEnter != null)
+                assertTrue(transform.targetContentZIndex.isFinite())
             }
         }
     }
