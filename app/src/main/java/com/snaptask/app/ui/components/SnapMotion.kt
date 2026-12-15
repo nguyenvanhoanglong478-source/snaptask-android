@@ -8,8 +8,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -104,36 +102,15 @@ object SnapMotion {
                     ))
         }
 
-        // Detail / Share / Recap overlays: subtle scale-in + lift, scale-out on back.
+        // Detail / Share / Recap overlays: pure lightweight GPU fade to avoid nested RenderNode
+        // scale/transform layers conflicting with scroll & Liquid Glass shaders on HyperOS/MIUI.
         if (to in OVERLAY_SCREENS && from !in OVERLAY_SCREENS) {
-            return (fadeIn(tween(OVERLAY_ENTER_MS, easing = EmphasizedDecelerate)) +
-                scaleIn(
-                    initialScale = 0.96f,
-                    animationSpec = tween(OVERLAY_ENTER_MS, easing = EmphasizedDecelerate)
-                ) +
-                slideInVertically(
-                    animationSpec = tween(OVERLAY_ENTER_MS, easing = EmphasizedDecelerate),
-                    initialOffsetY = { (it * 0.035f).toInt() }
-                )) togetherWith (fadeOut(tween(OVERLAY_EXIT_MS, easing = StandardEasing)) +
-                scaleOut(
-                    targetScale = 0.985f,
-                    animationSpec = tween(OVERLAY_EXIT_MS, easing = StandardEasing)
-                ))
+            return fadeIn(tween(180, easing = EmphasizedDecelerate)) togetherWith
+                fadeOut(tween(130, easing = StandardEasing))
         }
         if (from in OVERLAY_SCREENS && to !in OVERLAY_SCREENS) {
-            return (fadeIn(tween(OVERLAY_ENTER_MS, easing = EmphasizedDecelerate)) +
-                scaleIn(
-                    initialScale = 0.985f,
-                    animationSpec = tween(OVERLAY_ENTER_MS, easing = EmphasizedDecelerate)
-                )) togetherWith (fadeOut(tween(OVERLAY_EXIT_MS, easing = StandardEasing)) +
-                scaleOut(
-                    targetScale = 0.96f,
-                    animationSpec = tween(OVERLAY_EXIT_MS, easing = StandardEasing)
-                ) +
-                slideOutVertically(
-                    animationSpec = tween(OVERLAY_EXIT_MS, easing = StandardEasing),
-                    targetOffsetY = { (it * 0.03f).toInt() }
-                ))
+            return fadeIn(tween(170, easing = EmphasizedDecelerate)) togetherWith
+                fadeOut(tween(130, easing = StandardEasing))
         }
 
         // Zero-jitter pure GPU alpha crossfade between main bottom-dock tabs.

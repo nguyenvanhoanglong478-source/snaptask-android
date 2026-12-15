@@ -2,6 +2,12 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.2.7] - 2026-12-15
+### Sửa triệt để lỗi văng ứng dụng khi mở chi tiết công việc từ màn Hôm nay
+- **Cố định vòng đời `GraphicsLayer` trong `LiquidGlass.kt`:** Giữ cố định chuỗi modifier của `liquidGlassBackdropSource` khi `enabled` đổi trạng thái, không giải phóng sớm `localSampleLayer` khi thanh Dock đang chạy hoạt ảnh ẩn (`AnimatedVisibility`), luôn đọc `currentBackdrop`/`currentSpec` qua `rememberUpdatedState` trong `onDrawBehind`, chuẩn hóa toàn bộ hàm `smoothstep(edge0, edge1, x)` đơn điệu đúng chuẩn SkSL/Vulkan và chặn tràn alpha/NaN trong hiệu ứng gợn sóng giọt nước.
+- **Cô lập `dockBackdropState` trong `SnapTaskNavHost.kt`:** Tách nguồn nền thanh Dock vào riêng nhánh 5 tab chính để màn chi tiết (`TaskDetailScreen`), màn chụp và thẻ chia sẻ không bao giờ bị xung đột `RenderNode` khi chuyển cảnh; bọc các màn theo `key(selectedTask.id)`.
+- **Gỡ lồng `GraphicsLayer` trong vùng cuộn của `TaskDetailScreen.kt`:** Loại bỏ ghi `GraphicsLayer.record()` chồng bên trong `verticalScroll` (trên thẻ ảnh Trước/Sau) và chuyển hiệu ứng mở màn chi tiết ở `SnapMotion.kt` sang GPU alpha fade thuần nhẹ, tránh lỗi HWUI `RenderThread` trên Android 13-15 / Xiaomi HyperOS.
+
 ## [3.2.6] - 2026-12-15
 ### Liquid Glass viền cong kiểu iPhone, Camera sắc nét & chuyển động giọt nước
 - **Chống vỡ nhòe riêng cho Camera HUD:** Nâng bộ đệm lấy mẫu live `TextureView` từ `220px` lên `440px` (gấp 4 lần mật độ điểm ảnh, vẫn dùng 2 buffer tái sử dụng nhẹ RAM) kèm `FilterQuality.High`, hạ độ mờ `CameraOverlay` xuống `2.0dp` và tự kẹp biên khúc xạ theo kích thước nút (`minDim * 0.28`) để các nút nhỏ `1×`, `EV`, `FLASH` đọc cực nét.

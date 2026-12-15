@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -67,6 +68,7 @@ import com.snaptask.app.ui.theme.snapColors
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -315,7 +317,10 @@ fun Modifier.liquidGlassBackdropSource(
 ): Modifier = composed {
     val context = LocalContext.current
     val isLowRam = remember(context) { isLowRamHardware(context) }
-    val active = enabled && !isLowRam && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val supportsBackdrop = !isLowRam && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val active = enabled && supportsBackdrop
+    val currentActive by rememberUpdatedState(active)
+    val currentState by rememberUpdatedState(state)
 
     DisposableEffect(state, active) {
         state.isSourceAttached = active
@@ -330,47 +335,54 @@ fun Modifier.liquidGlassBackdropSource(
         }
     }
 
-    if (!active) {
+    if (!supportsBackdrop) {
         this
     } else {
+        // Keep the modifier chain structurally stable when `enabled` toggles so AnimatedContent
+        // never detaches/rebuilds draw nodes mid-transition.
         this
             .onGloballyPositioned { coords ->
-                if (coords.isAttached) {
-                    state.rootOffset = coords.positionInRoot()
+                if (currentActive && coords.isAttached) {
+                    currentState.rootOffset = coords.positionInRoot()
                 }
             }
             .drawWithContent {
+                val st = currentState
+                if (!currentActive) {
+                    drawContent()
+                    return@drawWithContent
+                }
                 @Suppress("UNUSED_VARIABLE")
-                val tick = state.sourceTick
+                val tick = st.sourceTick
                 val w = size.width.roundToInt()
                 val h = size.height.roundToInt()
-                val canRecord = state.isSourceAttached &&
-                    !state.isRecording &&
-                    !state.graphicsLayer.isReleased &&
+                val canRecord = st.isSourceAttached &&
+                    !st.isRecording &&
+                    !st.graphicsLayer.isReleased &&
                     LiquidGlassSafety.isSafeLayerDimensions(w, h)
 
                 if (canRecord) {
                     val targetSize = IntSize(w, h)
                     var recordedOk = false
-                    state.isRecording = true
+                    st.isRecording = true
                     try {
-                        state.graphicsLayer.record(size = targetSize) {
+                        st.graphicsLayer.record(size = targetSize) {
                             this@drawWithContent.drawContent()
                         }
                         recordedOk = true
                     } catch (_: Throwable) {
-                        state.recordedSize = IntSize.Zero
+                        st.recordedSize = IntSize.Zero
                     } finally {
-                        state.isRecording = false
+                        st.isRecording = false
                     }
 
-                    if (recordedOk && !state.graphicsLayer.isReleased) {
-                        if (state.recordedSize != targetSize) {
-                            state.recordedSize = targetSize
+                    if (recordedOk && !st.graphicsLayer.isReleased) {
+                        if (st.recordedSize != targetSize) {
+                            st.recordedSize = targetSize
                         }
-                        val drawn = runCatching { drawLayer(state.graphicsLayer) }.isSuccess
+                        val drawn = runCatching { drawLayer(st.graphicsLayer) }.isSuccess
                         if (!drawn) {
-                            state.recordedSize = IntSize.Zero
+                            st.recordedSize = IntSize.Zero
                             drawContent()
                         }
                     } else {
@@ -729,16 +741,18 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
 
         float3 glassBody = mix(refracted, tintColor.rgb, tintColor.a);
 
-        // Whisper-thin outer optical depth contour
-        float outerContour = smoothstep(1.6, 0.0, max(-d, 0.0));
+        // Whisper-thin outer optical depth contour (strictly monotonic smoothstep edge0 < edge1)
+        float innerDist = max(-d, 0.0);
+        float outerContour = 1.0 - smoothstep(0.0, 1.6, innerDist);
         float contourFactor = isDark > 0.5 ? 0.78 : 0.88;
         glassBody = mix(glassBody, glassBody * contourFactor, outerContour * edgeShadowStrength);
 
         // iPhone curved-edge Fresnel catchlight + soft inner caustic bounce + finger-side gleam
         float topLeftLight = pow(max(dot(normal, normalize(float2(-0.56, -0.83))), 0.0), 1.9);
         float botRightLight = pow(max(dot(normal, normalize(float2(0.52, 0.85))), 0.0), 2.2);
-        float edgeBand = smoothstep(1.85, 0.30, max(-d, 0.0)) * smoothstep(0.0, 0.45, max(-d, 0.0));
-        float innerCaustic = smoothstep(rimBand * 0.85, 1.6, max(-d, 0.0)) * smoothstep(0.4, 2.4, max(-d, 0.0));
+        float edgeBand = (1.0 - smoothstep(0.30, 1.85, innerDist)) * smoothstep(0.0, 0.45, innerDist);
+        float causticOuter = max(rimBand * 0.85, 2.5);
+        float innerCaustic = (1.0 - smoothstep(1.6, causticOuter, innerDist)) * smoothstep(0.4, 2.4, innerDist);
 
         float2 touchDir = normalize((touchLocal - float2(0.5)) * 2.0 + float2(1e-4, 0.0));
         float touchRim = pow(max(dot(normal, touchDir), 0.0), 2.0) * pressGlow;
@@ -859,17 +873,21 @@ private fun DrawScope.drawDropletTouchOverlay(
     ripplePhase: Float,
     rippleAmp: Float
 ) {
+    if (size.width < 1f || size.height < 1f) return
     val maxSpan = max(size.width, size.height).coerceAtLeast(1f)
-    val center = Offset(
-        x = (touchLocalX.coerceIn(0f, 1f) * size.width),
-        y = (touchLocalY.coerceIn(0f, 1f) * size.height)
-    )
-    if (pressGlow > 0.01f) {
+    val safeTx = if (touchLocalX.isFinite()) touchLocalX.coerceIn(0f, 1f) else 0.5f
+    val safeTy = if (touchLocalY.isFinite()) touchLocalY.coerceIn(0f, 1f) else 0.5f
+    val safeGlow = if (pressGlow.isFinite()) pressGlow.coerceIn(0f, 1f) else 0f
+    val safePhase = if (ripplePhase.isFinite()) ripplePhase.coerceIn(0f, 1.5f) else 1f
+    val safeAmp = if (rippleAmp.isFinite()) rippleAmp.coerceIn(0f, 1f) else 0f
+    val center = Offset(x = safeTx * size.width, y = safeTy * size.height)
+
+    if (safeGlow > 0.01f) {
         val bloomRadius = (maxSpan * 0.65f).coerceAtLeast(24f)
         drawCircle(
             brush = Brush.radialGradient(
-                0.0f to Color.White.copy(alpha = 0.24f * pressGlow),
-                0.55f to Color.White.copy(alpha = 0.08f * pressGlow),
+                0.0f to Color.White.copy(alpha = (0.24f * safeGlow).coerceIn(0f, 1f)),
+                0.55f to Color.White.copy(alpha = (0.08f * safeGlow).coerceIn(0f, 1f)),
                 1.0f to Color.Transparent,
                 center = center,
                 radius = bloomRadius
@@ -878,13 +896,13 @@ private fun DrawScope.drawDropletTouchOverlay(
             center = center
         )
     }
-    if (rippleAmp > 0.01f) {
-        val waveRadius = (ripplePhase * maxSpan * 0.78f).coerceAtLeast(4f)
+    if (safeAmp > 0.01f) {
+        val waveRadius = (safePhase * maxSpan * 0.78f).coerceAtLeast(4f)
         drawCircle(
-            color = Color.White.copy(alpha = 0.26f * rippleAmp),
+            color = Color.White.copy(alpha = (0.26f * safeAmp).coerceIn(0f, 1f)),
             radius = waveRadius,
             center = center,
-            style = Stroke(width = (3.0f * (0.4f + rippleAmp)).coerceAtLeast(1.2f))
+            style = Stroke(width = (3.0f * (0.4f + safeAmp)).coerceAtLeast(1.2f))
         )
     }
 }
@@ -960,7 +978,22 @@ fun Modifier.liquidGlass(
     } else {
         null
     }
-    val needsSamplingLayer = candidateBackdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val currentBackdrop by rememberUpdatedState(candidateBackdrop)
+    val currentSpec by rememberUpdatedState(spec)
+    val currentIsDark by rememberUpdatedState(colors.isDark)
+
+    // Allocate sampling GraphicsLayer lazily on first non-null backdrop and keep it alive until
+    // the node leaves composition so exit animations (e.g. FloatingBottomDock hiding on navigation)
+    // never prematurely release the layer mid-draw, while non-backdrop buttons allocate zero layers.
+    var everHadBackdrop by remember { mutableStateOf(candidateBackdrop != null) }
+    if (candidateBackdrop != null && !everHadBackdrop) {
+        everHadBackdrop = true
+    }
+    val allowSamplingLayer = everHadBackdrop && useBackdrop && !isLowRam && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val localSampleLayer = if (allowSamplingLayer) rememberGraphicsLayer() else null
+    val effectHolder = remember(allowSamplingLayer) {
+        if (allowSamplingLayer) CachedRenderEffectHolder() else null
+    }
 
     val isPressed = if (interactionSource != null) {
         val pressedState by interactionSource.collectIsPressedAsState()
@@ -977,18 +1010,22 @@ fun Modifier.liquidGlass(
 
     if (interactionSource != null) {
         LaunchedEffect(interactionSource, enabled) {
+            var rippleJob: Job? = null
             interactionSource.interactions.collect { interaction ->
                 if (enabled && interaction is PressInteraction.Press) {
                     val w = ownSize.width
                     val h = ownSize.height
                     if (w > 0 && h > 0) {
-                        touchLocalX = (interaction.pressPosition.x / w.toFloat()).coerceIn(0f, 1f)
-                        touchLocalY = (interaction.pressPosition.y / h.toFloat()).coerceIn(0f, 1f)
+                        val px = interaction.pressPosition.x
+                        val py = interaction.pressPosition.y
+                        touchLocalX = if (px.isFinite()) (px / w.toFloat()).coerceIn(0f, 1f) else 0.5f
+                        touchLocalY = if (py.isFinite()) (py / h.toFloat()).coerceIn(0f, 1f) else 0.5f
                     } else {
                         touchLocalX = 0.5f
                         touchLocalY = 0.5f
                     }
-                    launch {
+                    rippleJob?.cancel()
+                    rippleJob = launch {
                         rippleProgress.snapTo(0f)
                         rippleProgress.animateTo(
                             targetValue = 1f,
@@ -1023,16 +1060,11 @@ fun Modifier.liquidGlass(
         label = "LiquidGlassDropletGlow"
     )
 
-    val localSampleLayer = if (needsSamplingLayer) rememberGraphicsLayer() else null
-    val effectHolder = remember(needsSamplingLayer) {
-        if (needsSamplingLayer) CachedRenderEffectHolder() else null
-    }
-
-    val needsGeometry = needsSamplingLayer || interactionSource != null
+    val needsGeometry = allowSamplingLayer || interactionSource != null
     val posModifier = if (needsGeometry) {
         Modifier.onGloballyPositioned { coords ->
             if (coords.isAttached) {
-                if (needsSamplingLayer) {
+                if (currentBackdrop != null) {
                     ownRootOffset = coords.positionInRoot()
                 }
                 if (coords.size != ownSize) {
@@ -1089,8 +1121,11 @@ fun Modifier.liquidGlass(
             val overscanPx = (blurPx * 0.9f + safeRefractEst * 0.9f).roundToInt().coerceIn(14, 52)
 
             onDrawBehind {
+                val activeBackdrop = currentBackdrop
+                val activeSpec = currentSpec
+                val activeIsDark = currentIsDark
                 @Suppress("UNUSED_VARIABLE")
-                val liveTick = candidateBackdrop?.consumerTick ?: 0L
+                val liveTick = activeBackdrop?.consumerTick ?: 0L
                 val w = size.width.roundToInt()
                 val h = size.height.roundToInt()
                 val pad = overscanPx
@@ -1103,20 +1138,20 @@ fun Modifier.liquidGlass(
                 var drewLiveGlass = false
                 if (
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                    candidateBackdrop != null &&
+                    activeBackdrop != null &&
                     localSampleLayer != null &&
                     effectHolder != null &&
-                    candidateBackdrop.isReady &&
+                    activeBackdrop.isReady &&
                     !localSampleLayer.isReleased &&
                     LiquidGlassSafety.isSafeLayerDimensions(w, h) &&
                     LiquidGlassSafety.isSafeLayerDimensions(bufW, bufH)
                 ) {
-                    val relX = ownRootOffset.x - candidateBackdrop.rootOffset.x
-                    val relY = ownRootOffset.y - candidateBackdrop.rootOffset.y
+                    val relX = ownRootOffset.x - activeBackdrop.rootOffset.x
+                    val relY = ownRootOffset.y - activeBackdrop.rootOffset.y
 
                     if (relX.isFinite() && relY.isFinite()) {
-                        val liveBmp = candidateBackdrop.liveBitmap
-                        val hostSize = candidateBackdrop.recordedSize
+                        val liveBmp = activeBackdrop.liveBitmap
+                        val hostSize = activeBackdrop.recordedSize
                         val hasValidHost = hostSize.width > 0 && hostSize.height > 0
 
                         try {
@@ -1132,10 +1167,10 @@ fun Modifier.liquidGlass(
                                         filterQuality = FilterQuality.High
                                     )
                                 }
-                            } else if (candidateBackdrop.hasGraphicsLayerBackdrop) {
+                            } else if (activeBackdrop.hasGraphicsLayerBackdrop) {
                                 localSampleLayer.record(size = IntSize(bufW, bufH)) {
                                     translate(left = -relX + pad, top = -relY + pad) {
-                                        drawLayer(candidateBackdrop.graphicsLayer)
+                                        drawLayer(activeBackdrop.graphicsLayer)
                                     }
                                 }
                             } else {
@@ -1153,7 +1188,7 @@ fun Modifier.liquidGlass(
                                 val txBucket = if (isInteractiveAnim) LiquidGlassSafety.quantizeUnit(touchLocalX, steps = 5) else 2
                                 val tyBucket = if (isInteractiveAnim) LiquidGlassSafety.quantizeUnit(touchLocalY, steps = 5) else 2
                                 val key = AgslEffectKey(
-                                    spec = spec,
+                                    spec = activeSpec,
                                     blurBucket = (blurPx * 2f).roundToInt(),
                                     originPx = pad,
                                     widthPx = w,
@@ -1162,7 +1197,7 @@ fun Modifier.liquidGlass(
                                     bufferH = bufH,
                                     cornerRadiusBucket = cornerRadiusPx.roundToInt(),
                                     densityBucket = (density * 10f).roundToInt(),
-                                    isDark = colors.isDark,
+                                    isDark = activeIsDark,
                                     pressBucket = pressBucket,
                                     touchXBucket = txBucket,
                                     touchYBucket = tyBucket,
@@ -1174,10 +1209,10 @@ fun Modifier.liquidGlass(
                                     val qRipplePhase = if (rippleBucket > 0) (rippleBucket - 1) / 11f else 1f
                                     val qRippleAmp = if (rippleBucket > 0) (1f - qRipplePhase).coerceIn(0f, 1f) else 0f
                                     createImmutableAgslLiquidGlassEffect(
-                                        spec = spec,
+                                        spec = activeSpec,
                                         blurPx = blurPx,
                                         density = density,
-                                        isDark = colors.isDark,
+                                        isDark = activeIsDark,
                                         originPx = pad.toFloat(),
                                         widthPx = size.width,
                                         heightPx = size.height,
@@ -1226,7 +1261,7 @@ fun Modifier.liquidGlass(
                                         translate(left = -pad.toFloat(), top = -pad.toFloat()) {
                                             drawLayer(localSampleLayer)
                                         }
-                                        drawOutline(outline = outline, color = spec.tintColor)
+                                        drawOutline(outline = outline, color = activeSpec.tintColor)
                                         drawDropletTouchOverlay(
                                             touchLocalX = touchLocalX,
                                             touchLocalY = touchLocalY,
@@ -1256,7 +1291,7 @@ fun Modifier.liquidGlass(
                         fallbackBodyBrush = fallbackBodyBrush,
                         topArcBrush = topArcBrush,
                         topArcHeight = topArcHeight,
-                        spec = spec,
+                        spec = activeSpec,
                         rimBrush = rimBrush,
                         strokePx = strokePx,
                         pressGlow = pressGlow,
