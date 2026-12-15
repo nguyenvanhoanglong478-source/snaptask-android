@@ -86,7 +86,7 @@ object CrashLogStore {
             if (depth > 0) sb.append("Caused by: ")
             val safeMsg = current.message
                 ?.replace(Regex("[\r\n]+"), " ")
-                ?.take(200)
+                ?.take(1200)
                 .orEmpty()
             sb.append(current::class.java.name)
             if (safeMsg.isNotBlank()) {

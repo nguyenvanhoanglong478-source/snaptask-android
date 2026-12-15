@@ -2,6 +2,14 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.3.3] - 2026-12-15
+### Sửa dứt điểm lỗi `java.lang.VerifyError` trên ART Android 17 / API 37 (HyperOS 4) khi mở chi tiết công việc
+- **Khắc phục nguyên nhân gốc `Verifier rejected class TaskDetailScreen` (`TaskDetailScreen.kt`, `TaskDetailSections.kt`):**
+  - Xác định trực tiếp qua `CrashLogStore` trên máy Xiaomi HyperOS 4 (`API 37`): `TaskDetailScreen` nguyên khối dài hơn 1.290 dòng chứa hàm cục bộ `buildSnapshot(...)` với 10 tham số mặc định bắt giữ 11 biến `MutableState`, khiến tổ hợp Kotlin 2.0.21 + R8 tạo bytecode gộp thanh ghi bị bộ xác thực ART API 37 từ chối bằng `java.lang.VerifyError`.
+  - Gỡ bỏ hoàn toàn các hàm cục bộ (`buildSnapshot`, `handleBackPress`, `openDueDatePicker`, `addSubtask`) khỏi hàm `@Composable`, chuyển sang hàm top-level thuần không bắt giữ trạng thái.
+  - Tách `TaskDetailScreen` thành 7 phân khu `@Composable` nhỏ gọn trong `TaskDetailSections.kt` (`TaskDetailTopBar`, `TaskDetailMediaSection`, `TaskDetailMetaChipsRow`, `TaskDetailScheduleRow`, `TaskDetailSubtasksCard`, `TaskDetailBottomBar`, `TaskDetailTitleAndNote`) giúp giảm hơn 7 lần kích thước bytecode của phương thức `TaskDetailScreen`.
+- **Nâng cấp bộ chẩn đoán cục bộ (`CrashLogStore.kt`):** Mở rộng độ dài thông điệp lỗi lưu trữ lên `1200` ký tự để không bị cắt ngắn các thông điệp ART chi tiết.
+
 ## [3.3.2] - 2026-12-15
 ### Sửa triệt để lỗi văng ứng dụng khi bấm mở công việc từ màn "Việc hôm nay"
 - **Gỡ bỏ lớp `GraphicsLayer` / AGSL lồng nhau trên thanh Dock (`SnapPopComponents.kt`, `LiquidGlass.kt`):**
