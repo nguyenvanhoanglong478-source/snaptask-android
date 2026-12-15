@@ -88,8 +88,9 @@ class SnapTaskApplication : Application() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        // Aggressively free image cache when OS signals low memory
-        if (level >= TRIM_MEMORY_RUNNING_LOW) {
+        // Aggressively free image cache when OS signals low memory or app moves to background
+        @Suppress("DEPRECATION")
+        if (level >= TRIM_MEMORY_RUNNING_LOW || level >= TRIM_MEMORY_UI_HIDDEN) {
             runCatching { Coil.imageLoader(this).memoryCache?.clear() }
         }
     }

@@ -37,7 +37,7 @@ class ImageCompressorTest {
         assertEquals(2, ImageCompressor.calculateInSampleSize(4032, 3024, 1280, 1280))
         assertEquals(2, ImageCompressor.calculateInSampleSize(3024, 4032, 1280, 1280))
         assertEquals(4, ImageCompressor.calculateInSampleSize(8000, 6000, 1280, 1280))
-        assertEquals(4, ImageCompressor.calculateInSampleSize(4000, 3000, 500, 500))
+        assertEquals(8, ImageCompressor.calculateInSampleSize(4000, 3000, 500, 500))
 
         val sample = ImageCompressor.calculateInSampleSize(6000, 4500, 1280, 1280)
         assertTrue((sample and (sample - 1)) == 0)

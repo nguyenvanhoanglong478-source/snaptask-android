@@ -131,14 +131,13 @@ class TaskRepositoryImpl internal constructor(
         var oldAfterToDelete: String? = null
         writeMutex.withLock {
             val existing = taskDao.getTaskById(taskId)
-            val wasPending = existing != null && !existing.isCompleted
             taskDao.completeTask(taskId, true, afterImageUri, completionCaption, completedAt)
             val oldAfter = existing?.afterImageUri
             if (!oldAfter.isNullOrBlank() && oldAfter != afterImageUri && oldAfter != existing.beforeImageUri) {
                 oldAfterToDelete = oldAfter
             }
             cancelReminder(taskId)
-            if (wasPending && existing != null) {
+            if (existing != null && !existing.isCompleted) {
                 spawnNextRepeatIfNeeded(existing, completedAt)
             }
         }
