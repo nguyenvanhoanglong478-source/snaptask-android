@@ -45,7 +45,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -128,12 +127,9 @@ fun FolderManagerScreen(
     val imageFootprintKey = remember(tasks) {
         Triple(tasks.size, tasks.count { it.hasImage }, tasks.count { it.hasProof })
     }
-    val storageStats by produceState(
-        initialValue = "0 KB" to "0 KB",
-        key1 = imageFootprintKey,
-        key2 = cacheRefreshKey
-    ) {
-        value = withContext(Dispatchers.IO) {
+    var storageStats by remember { mutableStateOf("0 KB" to "0 KB") }
+    LaunchedEffect(imageFootprintKey, cacheRefreshKey) {
+        storageStats = withContext(Dispatchers.IO) {
             val photos = runCatching { FileUtils.getStorageUsedFormatted(context) }.getOrDefault("0 KB")
             val cache = runCatching { FileUtils.getCacheUsedFormatted(context) }.getOrDefault("0 KB")
             photos to cache

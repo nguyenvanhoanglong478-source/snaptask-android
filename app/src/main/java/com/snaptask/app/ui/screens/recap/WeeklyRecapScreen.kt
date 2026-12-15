@@ -26,9 +26,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -116,8 +118,9 @@ fun WeeklyRecapScreen(
         }
     }
 
-    val bestProofTask by produceState<Task?>(initialValue = null, key1 = weekDoneTasks, key2 = tasks) {
-        value = withContext(Dispatchers.IO) {
+    var bestProofTask by remember(weekDoneTasks, tasks) { mutableStateOf<Task?>(null) }
+    LaunchedEffect(weekDoneTasks, tasks) {
+        bestProofTask = withContext(Dispatchers.IO) {
             fun hasBothFiles(t: Task): Boolean {
                 if (!t.hasProof || t.beforeImageUri.isBlank() || t.afterImageUri.isNullOrBlank()) return false
                 return runCatching {
@@ -129,11 +132,11 @@ fun WeeklyRecapScreen(
         }
     }
 
-    val weekPhotoItems by produceState<List<Triple<Task, File, String>>>(
-        initialValue = emptyList(),
-        key1 = weekDoneTasks
-    ) {
-        value = withContext(Dispatchers.IO) {
+    var weekPhotoItems by remember(weekDoneTasks) {
+        mutableStateOf<List<Triple<Task, File, String>>>(emptyList())
+    }
+    LaunchedEffect(weekDoneTasks) {
+        weekPhotoItems = withContext(Dispatchers.IO) {
             val cal = Calendar.getInstance()
             weekDoneTasks.mapNotNull { t ->
                 val path = if (!t.afterImageUri.isNullOrBlank()) t.afterImageUri else t.beforeImageUri

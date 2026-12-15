@@ -1,8 +1,11 @@
 package com.snaptask.app.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -14,8 +17,9 @@ import java.io.File
 @Composable
 fun rememberFileExists(path: String?): Boolean {
     val cleanPath = path?.trim().orEmpty()
-    val exists by produceState(initialValue = false, key1 = cleanPath) {
-        value = if (cleanPath.isEmpty()) {
+    var exists by remember(cleanPath) { mutableStateOf(false) }
+    LaunchedEffect(cleanPath) {
+        exists = if (cleanPath.isEmpty()) {
             false
         } else {
             withContext(Dispatchers.IO) {
@@ -34,8 +38,9 @@ fun rememberFileExists(path: String?): Boolean {
  */
 @Composable
 fun rememberExistingFiles(paths: List<String>, maxCount: Int = 4): List<File> {
-    val files by produceState(initialValue = emptyList<File>(), key1 = paths, key2 = maxCount) {
-        value = if (paths.isEmpty()) {
+    var files by remember(paths, maxCount) { mutableStateOf<List<File>>(emptyList()) }
+    LaunchedEffect(paths, maxCount) {
+        files = if (paths.isEmpty()) {
             emptyList()
         } else {
             withContext(Dispatchers.IO) {
