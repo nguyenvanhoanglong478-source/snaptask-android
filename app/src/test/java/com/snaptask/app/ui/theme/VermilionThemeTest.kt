@@ -69,15 +69,19 @@ class VermilionThemeTest {
         for (themeColors in listOf(LightSnapTaskColors, DarkSnapTaskColors)) {
             for (tone in GlassTone.entries) {
                 val spec = LiquidGlassTokens.resolve(tone, themeColors)
-                assertTrue("crystal blur 3.5..6dp for $tone", spec.blurRadiusDp in 3.5f..6.0f)
-                assertTrue("natural lens refraction 24..34px for $tone", spec.refractionPx in 24f..34f)
-                assertTrue("chromatic dispersion >= 2.5px for $tone", spec.dispersionPx >= 2.5f)
-                assertTrue("vibrancy > 1.15 for $tone", spec.vibrancy > 1.15f)
+                assertTrue("crisp optical blur 1.8..4.0dp for $tone", spec.blurRadiusDp in 1.8f..4.0f)
+                assertTrue("rim-focused refraction 20..36px for $tone", spec.refractionPx in 20f..36f)
+                assertTrue("subtle edge dispersion 1.5..3.5px for $tone", spec.dispersionPx in 1.5f..3.5f)
+                assertEquals(0.28f, spec.rimRatio, 0.001f)
+                assertTrue("vibrancy >= 1.20 for $tone", spec.vibrancy >= 1.20f)
                 assertTrue("delicate hairline specular rim for $tone", spec.specularTopLeft.alpha in 0.25f..0.60f)
-                assertTrue("delicate optical rim strength for $tone", spec.rimStrength in 0.35f..0.60f)
-                assertTrue("subtle hairline rim shadow for $tone", spec.edgeShadowStrength in 0.03f..0.12f)
+                assertTrue("balanced iPhone rim highlight for $tone", spec.rimStrength in 0.60f..0.88f)
+                assertTrue("subtle hairline rim shadow for $tone", spec.edgeShadowStrength in 0.06f..0.15f)
                 assertTrue("subtle outer edge alpha for $tone", spec.fallbackOuterEdge.alpha in 0.05f..0.25f)
             }
+
+            val camSpec = LiquidGlassTokens.resolve(GlassTone.CameraOverlay, themeColors)
+            assertTrue("camera HUD keeps minimal blur <= 2.2dp for sharp small pills", camSpec.blurRadiusDp <= 2.2f)
 
             val neutralBlended = alphaComposite(
                 LiquidGlassTokens.resolve(GlassTone.Neutral, themeColors).tintColor,

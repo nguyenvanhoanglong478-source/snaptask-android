@@ -2,6 +2,12 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.2.6] - 2026-12-15
+### Liquid Glass viền cong kiểu iPhone, Camera sắc nét & chuyển động giọt nước
+- **Chống vỡ nhòe riêng cho Camera HUD:** Nâng bộ đệm lấy mẫu live `TextureView` từ `220px` lên `440px` (gấp 4 lần mật độ điểm ảnh, vẫn dùng 2 buffer tái sử dụng nhẹ RAM) kèm `FilterQuality.High`, hạ độ mờ `CameraOverlay` xuống `2.0dp` và tự kẹp biên khúc xạ theo kích thước nút (`minDim * 0.28`) để các nút nhỏ `1×`, `EV`, `FLASH` đọc cực nét.
+- **Shader AGSL bẻ cong ánh sáng sát viền (`30px` / `28%`):** Tập trung đường cong thấu kính Snell vào dải mép cong `28%` (`rimRatio = 0.28f`) theo mật độ màn hình, giữ phần tâm kính phẳng trong, thêm phản xạ sáng mép trong (inner caustic) và giữ viền Fresnel siêu mảnh.
+- **Chuyển động giọt nước mượt mà (`dampingRatio = 0.62`):** Bổ sung biến dạng đàn hồi `scaleX/scaleY` theo kích thước nút, gợn sóng khúc xạ + vầng sáng hội tụ từ đúng vị trí ngón tay chạm (`PressInteraction.Press`) trên cả shader AGSL và fallback, đồng thời nâng cấp viên chọn thanh Dock giãn mềm theo vận tốc trượt (`SnapMotion.DropletDockSpring`).
+
 ## [3.2.5] - 2026-12-15
 ### Cải tiến giao diện & Liquid Glass
 - Đưa độ mạnh khúc xạ quang học AGSL về mức tự nhiên (`24px - 34px`), giảm mạnh độ đậm viền kính xuống đường hairline mảnh tinh tế (`0.75dp`), bỏ lớp vẽ viền chồng dày ở bản 3.2.4.

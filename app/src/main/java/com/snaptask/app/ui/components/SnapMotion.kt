@@ -41,6 +41,18 @@ object SnapMotion {
         stiffness = Spring.StiffnessMedium
     )
 
+    /** Smooth water-droplet press deformation spring (damping 0.62, stiffness 320). */
+    val DropletPressSpring = spring<Float>(
+        dampingRatio = 0.62f,
+        stiffness = 320f
+    )
+
+    /** Smooth elastic liquid-droplet glide spring for the stationary bottom dock pill. */
+    val DropletDockSpring = spring<Float>(
+        dampingRatio = 0.62f,
+        stiffness = 285f
+    )
+
     val ToggleSpring = spring<Float>(
         dampingRatio = 0.68f,
         stiffness = Spring.StiffnessMediumLow

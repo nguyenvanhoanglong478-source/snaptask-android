@@ -1,10 +1,9 @@
 package com.snaptask.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,6 +58,7 @@ import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import java.util.Calendar
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 
 enum class DockTab(val label: String, val shortLabel: String) {
@@ -119,22 +120,33 @@ fun FloatingBottomDock(
                 DockTab.BOARD -> tabWidth * 2 + shutterSlotWidth
                 DockTab.FOLDERS -> tabWidth * 3 + shutterSlotWidth
             }
-            val indicatorOffsetPx by animateFloatAsState(
-                targetValue = with(density) { targetOffsetDp.toPx() },
-                animationSpec = spring(
-                    dampingRatio = 0.80f,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                label = "DockGlidingLensX"
-            )
+            val targetOffsetPx = with(density) { targetOffsetDp.toPx() }
+            val indicatorAnim = remember { Animatable(targetOffsetPx) }
+            val isFirstDockLayout = remember { mutableStateOf(true) }
 
-            // Persistent gliding crystal selection droplet (pure translationX, zero shader recompile)
+            LaunchedEffect(targetOffsetPx) {
+                if (isFirstDockLayout.value) {
+                    indicatorAnim.snapTo(targetOffsetPx)
+                    isFirstDockLayout.value = false
+                } else {
+                    indicatorAnim.animateTo(
+                        targetValue = targetOffsetPx,
+                        animationSpec = SnapMotion.DropletDockSpring
+                    )
+                }
+            }
+
+            // Persistent gliding water-droplet selection lens: stretches gently with horizontal glide
+            // velocity and settles smoothly (dampingRatio = 0.62) purely in graphicsLayer.
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .width(tabWidth)
                     .graphicsLayer {
-                        translationX = indicatorOffsetPx
+                        val speedNorm = (abs(indicatorAnim.velocity) / 2800f).coerceIn(0f, 0.28f)
+                        translationX = indicatorAnim.value
+                        scaleX = 1f + speedNorm * 0.62f
+                        scaleY = 1f - speedNorm * 0.26f
                     }
                     .liquidGlass(
                         shape = RoundedCornerShape(26.dp),
@@ -247,7 +259,7 @@ private fun DockRailTab(
     )
     val iconScale by animateFloatAsState(
         targetValue = if (selected) 1.07f else 1f,
-        animationSpec = SnapMotion.ToggleSpring,
+        animationSpec = SnapMotion.DropletPressSpring,
         label = "DockRailScale"
     )
 

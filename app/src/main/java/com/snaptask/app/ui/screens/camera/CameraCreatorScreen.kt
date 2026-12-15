@@ -194,7 +194,7 @@ fun CameraCreatorScreen(
                 if (frame != null) {
                     viewfinderBackdrop.updateLiveBitmap(frame.first, frame.second)
                 }
-                delay(55L)
+                delay(48L)
             }
         } else {
             viewfinderBackdrop.clearLiveBitmap()

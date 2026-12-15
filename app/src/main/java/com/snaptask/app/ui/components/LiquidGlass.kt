@@ -7,8 +7,12 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
@@ -16,9 +20,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -57,14 +64,17 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.snaptask.app.ui.theme.SnapTaskColors
 import com.snaptask.app.ui.theme.snapColors
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
- * Optical surface presets for SnapTask's crystal-clear Liquid Glass controls.
+ * Optical surface presets for SnapTask's iPhone-style Liquid Glass controls.
  *
- * Uses natural curved-bezel refraction (24-34px), subtle chromatic dispersion, and ultra-delicate
- * hairline glass rims so controls blend cleanly over paper surfaces, photos, and live camera video.
+ * Uses rim-focused Snell light bending (28% curved perimeter lip, 30px base optical bend),
+ * calm crystal-clear interior, sharp 440px live camera sampling, and smooth water-droplet
+ * touch deformation (dampingRatio = 0.62).
  */
 enum class GlassTone {
     /** Crystal translucent glass for everyday buttons, chips, and icon controls. */
@@ -79,7 +89,7 @@ enum class GlassTone {
     /** Translucent ruby-vermilion optical crystal for primary CTAs and camera shutters. */
     Accent,
 
-    /** Crystal-clear optical glass floating directly over live camera viewfinder / photos. */
+    /** High-clarity optical water-glass floating directly over live camera viewfinder / photos. */
     CameraOverlay,
 
     /** Forest-moss tinted crystal glass for completed / proof states. */
@@ -103,26 +113,35 @@ data class LiquidGlassSpec(
     val dispersionPx: Float,
     val vibrancy: Float,
     val rimStrength: Float,
-    val edgeShadowStrength: Float
+    val edgeShadowStrength: Float,
+    val rimRatio: Float = 0.28f
 )
 
 /**
  * Pure JVM-testable guard thresholds preventing GPU texture OOM, zero-size RenderEffect crashes,
- * and oversized live TextureView snapshot allocations across Android 12-15 OEM HWUI drivers.
+ * oversized live TextureView snapshot allocations, and computing smooth water-droplet scales.
  */
 object LiquidGlassSafety {
     const val MAX_BACKDROP_EDGE_PX = 4096
     const val MIN_BACKDROP_EDGE_PX = 4
-    const val LIVE_CAMERA_BACKDROP_MAX_EDGE = 220
+
+    /**
+     * High-clarity live camera backdrop buffer max edge (440px -> ~330x440 on 4:3 portrait =
+     * 4x sharper pixel density behind small 32dp camera pills vs 220px, while keeping total
+     * ping-pong RAM allocation around ~1.1MB with zero per-frame GC churn).
+     */
+    const val LIVE_CAMERA_BACKDROP_MAX_EDGE = 440
 
     fun isSafeLayerDimensions(widthPx: Int, heightPx: Int): Boolean {
         return widthPx in MIN_BACKDROP_EDGE_PX..MAX_BACKDROP_EDGE_PX &&
             heightPx in MIN_BACKDROP_EDGE_PX..MAX_BACKDROP_EDGE_PX
     }
 
-    fun quantizePressGlow(pressGlow: Float): Int {
-        if (!pressGlow.isFinite()) return 0
-        return (pressGlow.coerceIn(0f, 1f) * 10f).roundToInt()
+    fun quantizePressGlow(pressGlow: Float): Int = quantizeUnit(pressGlow, steps = 10)
+
+    fun quantizeUnit(value: Float, steps: Int): Int {
+        if (!value.isFinite() || steps <= 0) return 0
+        return (value.coerceIn(0f, 1f) * steps).roundToInt()
     }
 
     fun computeLiveBackdropSize(
@@ -136,6 +155,31 @@ object LiquidGlassSafety {
         val outW = (viewWidth * scale).roundToInt().coerceIn(32, maxEdge)
         val outH = (viewHeight * scale).roundToInt().coerceIn(32, maxEdge)
         return Pair(outW, outH)
+    }
+
+    /**
+     * Computes smooth anisotropic water-droplet squash-and-stretch target scales on press:
+     * - Wide pills/chips expand gently horizontally (1.036x) and compress softly vertically (0.958x).
+     * - Compact circles/squares puff subtly like a droplet under fingertip pressure (1.052x / 1.032x),
+     *   except deliberate tactile shutter presses (pressedScale <= 0.92f) which depress smoothly.
+     */
+    fun computeDropletScale(
+        widthPx: Int,
+        heightPx: Int,
+        isPressed: Boolean,
+        pressedScale: Float
+    ): Pair<Float, Float> {
+        if (!isPressed) return Pair(1f, 1f)
+        val safePressed = if (pressedScale.isFinite()) pressedScale.coerceIn(0.85f, 1.08f) else 0.95f
+        if (safePressed <= 0.92f) {
+            return Pair((safePressed + 0.03f).coerceAtMost(0.98f), safePressed)
+        }
+        val isWidePill = widthPx > 0 && heightPx > 0 && widthPx > heightPx * 1.35f
+        return if (isWidePill) {
+            Pair(1.036f, 0.958f)
+        } else {
+            Pair(1.052f, 1.032f)
+        }
     }
 }
 
@@ -163,8 +207,8 @@ class LiquidGlassBackdropState internal constructor(
         internal set
 
     /**
-     * Optional crash-proof live camera frame snapshot sampled via TextureView.getBitmap(),
-     * allowing real-time AGSL refraction over live camera video without recording AndroidView
+     * Crash-proof high-clarity live camera frame snapshot sampled via TextureView.getBitmap(),
+     * allowing real-time AGSL rim refraction over live camera video without recording AndroidView
      * into a Compose GraphicsLayer.
      */
     var liveBitmap by mutableStateOf<ImageBitmap?>(null)
@@ -346,6 +390,9 @@ private fun isLowRamHardware(context: Context): Boolean {
 }
 
 object LiquidGlassTokens {
+    /** Approved perimeter meniscus band ratio (28% of control's smallest dimension). */
+    const val APPROVED_RIM_RATIO = 0.28f
+
     fun resolve(tone: GlassTone, colors: SnapTaskColors): LiquidGlassSpec {
         val isDark = colors.isDark
         return when (tone) {
@@ -355,15 +402,16 @@ object LiquidGlassTokens {
                     fallbackFillTop = Color(0x26FFFFFF),
                     fallbackFillBottom = Color(0x10FFFFFF),
                     fallbackOuterEdge = Color(0x1AFFFFFF),
-                    specularTopLeft = Color(0x4DFFFFFF),
+                    specularTopLeft = Color(0x52FFFFFF),
                     specularMid = Color(0x0DFFFFFF),
-                    specularBottomRight = Color(0x29FFFFFF),
-                    blurRadiusDp = 4.0f,
+                    specularBottomRight = Color(0x2EFFFFFF),
+                    blurRadiusDp = 2.8f,
                     refractionPx = 28f,
-                    dispersionPx = 4.2f,
-                    vibrancy = 1.32f,
-                    rimStrength = 0.46f,
-                    edgeShadowStrength = 0.06f
+                    dispersionPx = 2.4f,
+                    vibrancy = 1.28f,
+                    rimStrength = 0.68f,
+                    edgeShadowStrength = 0.08f,
+                    rimRatio = APPROVED_RIM_RATIO
                 )
             } else {
                 LiquidGlassSpec(
@@ -374,12 +422,13 @@ object LiquidGlassTokens {
                     specularTopLeft = Color(0x80FFFFFF),
                     specularMid = Color(0x14181614),
                     specularBottomRight = Color(0x5CFFFFFF),
-                    blurRadiusDp = 4.0f,
+                    blurRadiusDp = 2.8f,
                     refractionPx = 28f,
-                    dispersionPx = 3.6f,
+                    dispersionPx = 2.2f,
                     vibrancy = 1.24f,
-                    rimStrength = 0.48f,
-                    edgeShadowStrength = 0.05f
+                    rimStrength = 0.68f,
+                    edgeShadowStrength = 0.08f,
+                    rimRatio = APPROVED_RIM_RATIO
                 )
             }
 
@@ -389,15 +438,16 @@ object LiquidGlassTokens {
                     fallbackFillTop = Color(0xCC24201C),
                     fallbackFillBottom = Color(0xB8181513),
                     fallbackOuterEdge = Color(0x1EFFFFFF),
-                    specularTopLeft = Color(0x57FFFFFF),
+                    specularTopLeft = Color(0x5CFFFFFF),
                     specularMid = Color(0x10FFFFFF),
-                    specularBottomRight = Color(0x2EFFFFFF),
-                    blurRadiusDp = 5.0f,
+                    specularBottomRight = Color(0x33FFFFFF),
+                    blurRadiusDp = 3.2f,
                     refractionPx = 34f,
-                    dispersionPx = 4.8f,
-                    vibrancy = 1.36f,
-                    rimStrength = 0.50f,
-                    edgeShadowStrength = 0.08f
+                    dispersionPx = 2.8f,
+                    vibrancy = 1.34f,
+                    rimStrength = 0.78f,
+                    edgeShadowStrength = 0.11f,
+                    rimRatio = APPROVED_RIM_RATIO
                 )
             } else {
                 LiquidGlassSpec(
@@ -408,12 +458,13 @@ object LiquidGlassTokens {
                     specularTopLeft = Color(0x8AFFFFFF),
                     specularMid = Color(0x14181614),
                     specularBottomRight = Color(0x66FFFFFF),
-                    blurRadiusDp = 5.0f,
+                    blurRadiusDp = 3.2f,
                     refractionPx = 34f,
-                    dispersionPx = 4.2f,
-                    vibrancy = 1.26f,
-                    rimStrength = 0.50f,
-                    edgeShadowStrength = 0.06f
+                    dispersionPx = 2.6f,
+                    vibrancy = 1.28f,
+                    rimStrength = 0.78f,
+                    edgeShadowStrength = 0.10f,
+                    rimRatio = APPROVED_RIM_RATIO
                 )
             }
 
@@ -423,15 +474,16 @@ object LiquidGlassTokens {
                     fallbackFillTop = Color(0x4AF05238),
                     fallbackFillBottom = Color(0x24F05238),
                     fallbackOuterEdge = Color(0x2EFF8E78),
-                    specularTopLeft = Color(0x5EFFB1A1),
+                    specularTopLeft = Color(0x61FFB1A1),
                     specularMid = Color(0x14F05238),
-                    specularBottomRight = Color(0x38FF826B),
-                    blurRadiusDp = 4.0f,
-                    refractionPx = 24f,
-                    dispersionPx = 3.4f,
+                    specularBottomRight = Color(0x3BFF826B),
+                    blurRadiusDp = 2.4f,
+                    refractionPx = 22f,
+                    dispersionPx = 2.0f,
                     vibrancy = 1.28f,
-                    rimStrength = 0.44f,
-                    edgeShadowStrength = 0.05f
+                    rimStrength = 0.74f,
+                    edgeShadowStrength = 0.08f,
+                    rimRatio = APPROVED_RIM_RATIO
                 )
             } else {
                 LiquidGlassSpec(
@@ -439,15 +491,16 @@ object LiquidGlassTokens {
                     fallbackFillTop = Color(0x36EE5E45),
                     fallbackFillBottom = Color(0x1ACC321B),
                     fallbackOuterEdge = Color(0x1FCC321B),
-                    specularTopLeft = Color(0x75FFFFFF),
+                    specularTopLeft = Color(0x78FFFFFF),
                     specularMid = Color(0x1ACC321B),
                     specularBottomRight = Color(0x4DF7A899),
-                    blurRadiusDp = 4.0f,
-                    refractionPx = 24f,
-                    dispersionPx = 3.0f,
-                    vibrancy = 1.20f,
-                    rimStrength = 0.44f,
-                    edgeShadowStrength = 0.04f
+                    blurRadiusDp = 2.4f,
+                    refractionPx = 22f,
+                    dispersionPx = 1.9f,
+                    vibrancy = 1.22f,
+                    rimStrength = 0.74f,
+                    edgeShadowStrength = 0.07f,
+                    rimRatio = APPROVED_RIM_RATIO
                 )
             }
 
@@ -457,15 +510,16 @@ object LiquidGlassTokens {
                     fallbackFillTop = Color(0xF2FF7058),
                     fallbackFillBottom = Color(0xE6D83B22),
                     fallbackOuterEdge = Color(0x33FFB5A6),
-                    specularTopLeft = Color(0x6BFFFFFF),
+                    specularTopLeft = Color(0x6EFFFFFF),
                     specularMid = Color(0x1AFFD4C9),
-                    specularBottomRight = Color(0x3DFFA491),
-                    blurRadiusDp = 4.5f,
-                    refractionPx = 26f,
-                    dispersionPx = 3.5f,
-                    vibrancy = 1.24f,
-                    rimStrength = 0.48f,
-                    edgeShadowStrength = 0.06f
+                    specularBottomRight = Color(0x40FFA491),
+                    blurRadiusDp = 2.4f,
+                    refractionPx = 24f,
+                    dispersionPx = 2.1f,
+                    vibrancy = 1.26f,
+                    rimStrength = 0.76f,
+                    edgeShadowStrength = 0.09f,
+                    rimRatio = APPROVED_RIM_RATIO
                 )
             } else {
                 LiquidGlassSpec(
@@ -473,33 +527,35 @@ object LiquidGlassTokens {
                     fallbackFillTop = Color(0xF2DD3B22),
                     fallbackFillBottom = Color(0xEBB02410),
                     fallbackOuterEdge = Color(0x247A1508),
-                    specularTopLeft = Color(0x70FFFFFF),
+                    specularTopLeft = Color(0x73FFFFFF),
                     specularMid = Color(0x1AFFCABD),
-                    specularBottomRight = Color(0x3DFF9C87),
-                    blurRadiusDp = 4.5f,
-                    refractionPx = 26f,
-                    dispersionPx = 3.2f,
-                    vibrancy = 1.22f,
-                    rimStrength = 0.48f,
-                    edgeShadowStrength = 0.06f
+                    specularBottomRight = Color(0x40FF9C87),
+                    blurRadiusDp = 2.4f,
+                    refractionPx = 24f,
+                    dispersionPx = 2.0f,
+                    vibrancy = 1.24f,
+                    rimStrength = 0.76f,
+                    edgeShadowStrength = 0.09f,
+                    rimRatio = APPROVED_RIM_RATIO
                 )
             }
 
-            // Ultra-clear optical water-glass floating directly over live camera viewfinder & photos
+            // Ultra-sharp crystal water-glass tuned specifically for compact camera viewfinder HUD pills
             GlassTone.CameraOverlay -> LiquidGlassSpec(
                 tintColor = Color(0x3412100E),
                 fallbackFillTop = Color(0x4F181513),
                 fallbackFillBottom = Color(0x38100E0C),
                 fallbackOuterEdge = Color(0x29FFFFFF),
-                specularTopLeft = Color(0x66FFFFFF),
+                specularTopLeft = Color(0x6BFFFFFF),
                 specularMid = Color(0x14FFFFFF),
-                specularBottomRight = Color(0x3DFFFFFF),
-                blurRadiusDp = 4.0f,
-                refractionPx = 34f,
-                dispersionPx = 5.0f,
-                vibrancy = 1.38f,
-                rimStrength = 0.54f,
-                edgeShadowStrength = 0.09f
+                specularBottomRight = Color(0x40FFFFFF),
+                blurRadiusDp = 2.0f,
+                refractionPx = 22f,
+                dispersionPx = 1.8f,
+                vibrancy = 1.32f,
+                rimStrength = 0.78f,
+                edgeShadowStrength = 0.12f,
+                rimRatio = APPROVED_RIM_RATIO
             )
 
             GlassTone.Success -> if (isDark) {
@@ -508,15 +564,16 @@ object LiquidGlassTokens {
                     fallbackFillTop = Color(0x522E7D52),
                     fallbackFillBottom = Color(0x381D5235),
                     fallbackOuterEdge = Color(0x297AE3A8),
-                    specularTopLeft = Color(0x578CF0B6),
+                    specularTopLeft = Color(0x598CF0B6),
                     specularMid = Color(0x144DC491),
-                    specularBottomRight = Color(0x337AE3A8),
-                    blurRadiusDp = 4.0f,
+                    specularBottomRight = Color(0x367AE3A8),
+                    blurRadiusDp = 2.6f,
                     refractionPx = 24f,
-                    dispersionPx = 3.2f,
+                    dispersionPx = 2.0f,
                     vibrancy = 1.26f,
-                    rimStrength = 0.44f,
-                    edgeShadowStrength = 0.05f
+                    rimStrength = 0.68f,
+                    edgeShadowStrength = 0.08f,
+                    rimRatio = APPROVED_RIM_RATIO
                 )
             } else {
                 LiquidGlassSpec(
@@ -527,12 +584,13 @@ object LiquidGlassTokens {
                     specularTopLeft = Color(0x70FFFFFF),
                     specularMid = Color(0x1A2F8558),
                     specularBottomRight = Color(0x426EC496),
-                    blurRadiusDp = 4.0f,
+                    blurRadiusDp = 2.6f,
                     refractionPx = 24f,
-                    dispersionPx = 2.8f,
-                    vibrancy = 1.18f,
-                    rimStrength = 0.44f,
-                    edgeShadowStrength = 0.05f
+                    dispersionPx = 1.9f,
+                    vibrancy = 1.20f,
+                    rimStrength = 0.68f,
+                    edgeShadowStrength = 0.08f,
+                    rimRatio = APPROVED_RIM_RATIO
                 )
             }
 
@@ -542,15 +600,16 @@ object LiquidGlassTokens {
                     fallbackFillTop = Color(0x59B0312A),
                     fallbackFillBottom = Color(0x407A1E19),
                     fallbackOuterEdge = Color(0x2BFF958E),
-                    specularTopLeft = Color(0x57FFA6A0),
+                    specularTopLeft = Color(0x59FFA6A0),
                     specularMid = Color(0x14FF6B54),
-                    specularBottomRight = Color(0x33FF8A80),
-                    blurRadiusDp = 4.0f,
+                    specularBottomRight = Color(0x36FF8A80),
+                    blurRadiusDp = 2.6f,
                     refractionPx = 24f,
-                    dispersionPx = 3.2f,
+                    dispersionPx = 2.0f,
                     vibrancy = 1.26f,
-                    rimStrength = 0.44f,
-                    edgeShadowStrength = 0.05f
+                    rimStrength = 0.68f,
+                    edgeShadowStrength = 0.08f,
+                    rimRatio = APPROVED_RIM_RATIO
                 )
             } else {
                 LiquidGlassSpec(
@@ -561,12 +620,13 @@ object LiquidGlassTokens {
                     specularTopLeft = Color(0x70FFFFFF),
                     specularMid = Color(0x1ACF4B3B),
                     specularBottomRight = Color(0x42EE9085),
-                    blurRadiusDp = 4.0f,
+                    blurRadiusDp = 2.6f,
                     refractionPx = 24f,
-                    dispersionPx = 2.8f,
-                    vibrancy = 1.18f,
-                    rimStrength = 0.44f,
-                    edgeShadowStrength = 0.05f
+                    dispersionPx = 1.9f,
+                    vibrancy = 1.20f,
+                    rimStrength = 0.68f,
+                    edgeShadowStrength = 0.08f,
+                    rimRatio = APPROVED_RIM_RATIO
                 )
             }
         }
@@ -574,9 +634,15 @@ object LiquidGlassTokens {
 }
 
 /**
- * Crystal-clear AGSL Liquid Glass optical shader (Android 13+ / API 33+).
- * Restores natural Snell-style bezel refraction (24-34px) paired with an ultra-subtle hairline
- * Fresnel rim so glass controls never look heavy or over-bordered.
+ * iPhone-style AGSL Liquid Glass optical shader (Android 13+ / API 33+).
+ *
+ * Key optical behaviors matching the approved interactive prototype (30px bend / 28% rim band):
+ * 1. Calm, crystal-clear glass center (~1.6% subtle convex magnification) so labels stay crisp.
+ * 2. Snell-style light bending concentrated tightly along the curved outer meniscus lip,
+ *    automatically size-clamped (`min(refractionPx, minDim * 0.28)`) so tiny camera pills never tear.
+ * 3. Subtle chromatic RGB dispersion strictly on the curved perimeter + inner caustic gleam +
+ *    whisper-thin Fresnel rim catchlight.
+ * 4. Fingertip-centered radial liquid ripple & luminous bloom during water-droplet presses.
  */
 private const val LIQUID_GLASS_AGSL_SHADER = """
     uniform shader backdrop;
@@ -586,11 +652,18 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
     uniform float cornerRadius;
     uniform float refractionPx;
     uniform float dispersionPx;
+    uniform float rimRatio;
+    uniform float minRimPx;
+    uniform float maxRimPx;
     uniform float4 tintColor;
     uniform float vibrancy;
     uniform float rimStrength;
     uniform float edgeShadowStrength;
     uniform float pressGlow;
+    uniform float2 touchLocal;
+    uniform float ripplePhase;
+    uniform float rippleAmp;
+    uniform float isDark;
 
     float sdRoundedBox(float2 p, float2 halfBox, float r) {
         float2 q = abs(p) - halfBox + float2(r);
@@ -608,21 +681,44 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
             return backdrop.eval(clamp(fragCoord, float2(0.5), bufferSize - float2(0.5)));
         }
 
-        float eps = 1.35;
+        float eps = 1.25;
         float gx = sdRoundedBox(p + float2(eps, 0.0), halfBox, r) - sdRoundedBox(p - float2(eps, 0.0), halfBox, r);
         float gy = sdRoundedBox(p + float2(0.0, eps), halfBox, r) - sdRoundedBox(p - float2(0.0, eps), halfBox, r);
         float2 normal = normalize(float2(gx, gy) + float2(1e-5, 0.0));
 
-        float bezelWidth = min(min(glassSize.x, glassSize.y) * 0.48, max(r * 1.1, 24.0));
-        float edgeDepth = clamp(-d / max(bezelWidth, 1.0), 0.0, 1.0);
-        float domeAngle = 1.0 - edgeDepth;
-        float lensSlope = pow(domeAngle, 1.85) * sin(domeAngle * 1.52);
+        // Rim-focused curved glass meniscus (28% band clamped cleanly by display density)
+        float minDim = min(glassSize.x, glassSize.y);
+        float rimBand = clamp(minDim * rimRatio, minRimPx, maxRimPx);
+        float t = clamp(-d / max(rimBand, 1.0), 0.0, 1.0);
+        float domeAngle = 1.0 - t;
+        float rimCurve = pow(domeAngle, 2.25);
+        float meniscusBend = rimCurve * (0.65 + 0.55 * sin(domeAngle * 1.5707));
 
-        float2 refractShift = -normal * (refractionPx * lensSlope);
-        float2 centerMag = -p * (0.045 * (1.0 - domeAngle));
+        // Size-adaptive displacement clamp prevents tearing on small 32dp camera pills
+        float safeRefract = min(refractionPx, minDim * 0.28);
+
+        // Radial water-droplet ripple & touch bloom centered on exact finger press coordinate
+        float2 touchPx = touchLocal * glassSize;
+        float2 fromTouch = localPos - touchPx;
+        float touchDist = length(fromTouch);
+        float2 rippleDir = fromTouch / max(touchDist, 1.0);
+
+        float waveRadius = ripplePhase * max(glassSize.x, glassSize.y) * 0.72;
+        float ringDist = abs(touchDist - waveRadius);
+        float ringEnv = exp(-(ringDist * ringDist) / max(minDim * 12.0, 220.0));
+        float rippleWave = sin((touchDist - waveRadius) * 0.18) * ringEnv * rippleAmp;
+
+        float localBloom = exp(-touchDist / max(minDim * 0.72, 24.0)) * pressGlow;
+        float touchHighlight = localBloom * 0.28 + ringEnv * rippleAmp * 0.20;
+
+        float2 refractShift = -normal * (safeRefract * meniscusBend * (1.0 + pressGlow * 0.22))
+            + rippleDir * (rippleWave * 7.0 + localBloom * 3.2);
+        float2 centerMag = -p * (0.016 * (1.0 - rimCurve));
         float2 samplePos = clamp(fragCoord + refractShift + centerMag, float2(0.5), bufferSize - float2(0.5));
 
-        float2 dispVec = normal * (dispersionPx * lensSlope);
+        // Edge-only prismatic RGB chromatic dispersion along curved rim lip
+        float safeDisp = min(dispersionPx, safeRefract * 0.16);
+        float2 dispVec = normal * (safeDisp * pow(domeAngle, 2.75) + rippleWave * 1.2);
         half rCh = backdrop.eval(clamp(samplePos + dispVec, float2(0.5), bufferSize - float2(0.5))).r;
         half gCh = backdrop.eval(samplePos).g;
         half bCh = backdrop.eval(clamp(samplePos - dispVec, float2(0.5), bufferSize - float2(0.5))).b;
@@ -633,21 +729,33 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
 
         float3 glassBody = mix(refracted, tintColor.rgb, tintColor.a);
 
-        // Whisper-thin contour depth
-        float outerContour = smoothstep(1.8, 0.0, max(-d, 0.0));
-        glassBody = mix(glassBody, glassBody * 0.86, outerContour * edgeShadowStrength);
+        // Whisper-thin outer optical depth contour
+        float outerContour = smoothstep(1.6, 0.0, max(-d, 0.0));
+        float contourFactor = isDark > 0.5 ? 0.78 : 0.88;
+        glassBody = mix(glassBody, glassBody * contourFactor, outerContour * edgeShadowStrength);
 
-        // Delicate hairline Fresnel highlight
-        float topLeftLight = pow(max(dot(normal, normalize(float2(-0.58, -0.81))), 0.0), 2.2);
-        float botRightLight = pow(max(dot(normal, normalize(float2(0.55, 0.83))), 0.0), 2.5);
-        float razorRim = smoothstep(1.5, 0.25, max(-d, 0.0)) * smoothstep(0.0, 0.45, max(-d, 0.0));
-        float topArcGlow = pow(domeAngle, 4.4) * topLeftLight;
+        // iPhone curved-edge Fresnel catchlight + soft inner caustic bounce + finger-side gleam
+        float topLeftLight = pow(max(dot(normal, normalize(float2(-0.56, -0.83))), 0.0), 1.9);
+        float botRightLight = pow(max(dot(normal, normalize(float2(0.52, 0.85))), 0.0), 2.2);
+        float edgeBand = smoothstep(1.85, 0.30, max(-d, 0.0)) * smoothstep(0.0, 0.45, max(-d, 0.0));
+        float innerCaustic = smoothstep(rimBand * 0.85, 1.6, max(-d, 0.0)) * smoothstep(0.4, 2.4, max(-d, 0.0));
 
-        float specular = razorRim * (0.14 + 0.50 * topLeftLight + 0.30 * botRightLight)
-            + topArcGlow * 0.16
-            + pressGlow * (0.12 + 0.16 * pow(domeAngle, 2.5));
+        float2 touchDir = normalize((touchLocal - float2(0.5)) * 2.0 + float2(1e-4, 0.0));
+        float touchRim = pow(max(dot(normal, touchDir), 0.0), 2.0) * pressGlow;
 
-        float3 finalRgb = clamp(glassBody + float3(specular * rimStrength), 0.0, 1.0);
+        float rimGlow = edgeBand * (0.14 + 0.62 * topLeftLight + 0.40 * botRightLight + 0.42 * touchRim)
+            + innerCaustic * (0.05 + 0.16 * topLeftLight + 0.12 * botRightLight);
+
+        float topMeniscus = pow(max(0.0, 1.0 - (localPos.y / max(glassSize.y * 0.45, 1.0))), 2.8) * 0.065;
+
+        float3 finalRgb = clamp(
+            glassBody
+                + float3(rimGlow * rimStrength)
+                + float3(topMeniscus)
+                + float3(touchHighlight * (isDark > 0.5 ? 0.82 : 0.62)),
+            0.0,
+            1.0
+        );
         return half4(finalRgb, 1.0);
     }
 """
@@ -661,7 +769,12 @@ private data class AgslEffectKey(
     val bufferW: Int,
     val bufferH: Int,
     val cornerRadiusBucket: Int,
-    val pressBucket: Int
+    val densityBucket: Int,
+    val isDark: Boolean,
+    val pressBucket: Int,
+    val touchXBucket: Int,
+    val touchYBucket: Int,
+    val rippleBucket: Int
 )
 
 private class CachedRenderEffectHolder {
@@ -675,21 +788,31 @@ private class CachedRenderEffectHolder {
 private fun createImmutableAgslLiquidGlassEffect(
     spec: LiquidGlassSpec,
     blurPx: Float,
+    density: Float,
+    isDark: Boolean,
     originPx: Float,
     widthPx: Float,
     heightPx: Float,
     bufferW: Float,
     bufferH: Float,
     cornerRadiusPx: Float,
-    pressGlow: Float
+    pressGlow: Float,
+    touchLocalX: Float,
+    touchLocalY: Float,
+    ripplePhase: Float,
+    rippleAmp: Float
 ): ComposeRenderEffect? = runCatching {
     val shader = RuntimeShader(LIQUID_GLASS_AGSL_SHADER)
+    val densityScale = (density / 2.0f).coerceIn(0.85f, 1.85f)
     shader.setFloatUniform("glassOrigin", originPx, originPx)
     shader.setFloatUniform("glassSize", widthPx, heightPx)
     shader.setFloatUniform("bufferSize", bufferW, bufferH)
     shader.setFloatUniform("cornerRadius", cornerRadiusPx)
-    shader.setFloatUniform("refractionPx", spec.refractionPx)
-    shader.setFloatUniform("dispersionPx", spec.dispersionPx)
+    shader.setFloatUniform("refractionPx", spec.refractionPx * densityScale)
+    shader.setFloatUniform("dispersionPx", spec.dispersionPx * densityScale)
+    shader.setFloatUniform("rimRatio", spec.rimRatio)
+    shader.setFloatUniform("minRimPx", 6.5f * density)
+    shader.setFloatUniform("maxRimPx", 15.0f * density)
     shader.setFloatUniform(
         "tintColor",
         spec.tintColor.red,
@@ -701,8 +824,12 @@ private fun createImmutableAgslLiquidGlassEffect(
     shader.setFloatUniform("rimStrength", spec.rimStrength)
     shader.setFloatUniform("edgeShadowStrength", spec.edgeShadowStrength)
     shader.setFloatUniform("pressGlow", pressGlow)
+    shader.setFloatUniform("touchLocal", touchLocalX.coerceIn(0f, 1f), touchLocalY.coerceIn(0f, 1f))
+    shader.setFloatUniform("ripplePhase", ripplePhase.coerceIn(0f, 1.5f))
+    shader.setFloatUniform("rippleAmp", rippleAmp.coerceIn(0f, 1f))
+    shader.setFloatUniform("isDark", if (isDark) 1f else 0f)
 
-    val safeBlur = blurPx.coerceIn(1.0f, 24.0f)
+    val safeBlur = blurPx.coerceIn(1.0f, 22.0f)
     val blurEffect = AndroidRenderEffect.createBlurEffect(
         safeBlur,
         safeBlur,
@@ -725,6 +852,43 @@ private fun resolveCornerRadiusPx(
     return maxR
 }
 
+private fun DrawScope.drawDropletTouchOverlay(
+    touchLocalX: Float,
+    touchLocalY: Float,
+    pressGlow: Float,
+    ripplePhase: Float,
+    rippleAmp: Float
+) {
+    val maxSpan = max(size.width, size.height).coerceAtLeast(1f)
+    val center = Offset(
+        x = (touchLocalX.coerceIn(0f, 1f) * size.width),
+        y = (touchLocalY.coerceIn(0f, 1f) * size.height)
+    )
+    if (pressGlow > 0.01f) {
+        val bloomRadius = (maxSpan * 0.65f).coerceAtLeast(24f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                0.0f to Color.White.copy(alpha = 0.24f * pressGlow),
+                0.55f to Color.White.copy(alpha = 0.08f * pressGlow),
+                1.0f to Color.Transparent,
+                center = center,
+                radius = bloomRadius
+            ),
+            radius = bloomRadius,
+            center = center
+        )
+    }
+    if (rippleAmp > 0.01f) {
+        val waveRadius = (ripplePhase * maxSpan * 0.78f).coerceAtLeast(4f)
+        drawCircle(
+            color = Color.White.copy(alpha = 0.26f * rippleAmp),
+            radius = waveRadius,
+            center = center,
+            style = Stroke(width = (3.0f * (0.4f + rippleAmp)).coerceAtLeast(1.2f))
+        )
+    }
+}
+
 private fun DrawScope.drawFallbackCrystalGlass(
     outline: Outline,
     clipOutlinePath: Path,
@@ -734,7 +898,11 @@ private fun DrawScope.drawFallbackCrystalGlass(
     spec: LiquidGlassSpec,
     rimBrush: Brush,
     strokePx: Float,
-    pressGlow: Float
+    pressGlow: Float,
+    touchLocalX: Float,
+    touchLocalY: Float,
+    ripplePhase: Float,
+    rippleAmp: Float
 ) {
     drawOutline(outline = outline, brush = fallbackBodyBrush)
     clipPath(clipOutlinePath) {
@@ -743,9 +911,13 @@ private fun DrawScope.drawFallbackCrystalGlass(
             topLeft = Offset.Zero,
             size = Size(size.width, topArcHeight)
         )
-        if (pressGlow > 0.01f) {
-            drawRect(color = Color.White.copy(alpha = 0.14f * pressGlow))
-        }
+        drawDropletTouchOverlay(
+            touchLocalX = touchLocalX,
+            touchLocalY = touchLocalY,
+            pressGlow = pressGlow,
+            ripplePhase = ripplePhase,
+            rippleAmp = rippleAmp
+        )
     }
     // Ultra-delicate hairline rim
     drawOutline(
@@ -761,11 +933,12 @@ private fun DrawScope.drawFallbackCrystalGlass(
 }
 
 /**
- * Renders a crystal-clear optical Liquid Glass surface with subtle hairline glass rims.
+ * Renders an iPhone-style optical Liquid Glass surface with rim-focused light bending,
+ * razor-delicate Fresnel highlights, and smooth water-droplet touch physics (`dampingRatio = 0.62`).
  *
  * Supports both pure-Compose [GraphicsLayer] backdrops (dock, static photos, Before/After cards)
- * and safe downsampled `TextureView` live bitmap backdrops (live camera viewfinder) without ever
- * recording an `AndroidView` inside a Compose `GraphicsLayer`.
+ * and crisp 440px downsampled `TextureView` live bitmap backdrops (live camera viewfinder) without
+ * ever recording an `AndroidView` inside a Compose `GraphicsLayer`.
  */
 fun Modifier.liquidGlass(
     shape: Shape,
@@ -796,27 +969,75 @@ fun Modifier.liquidGlass(
         false
     }
 
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) pressedScale else 1f,
-        animationSpec = SnapMotion.PressSpring,
-        label = "LiquidGlassScale"
+    var ownRootOffset by remember { mutableStateOf(Offset.Zero) }
+    var ownSize by remember { mutableStateOf(IntSize.Zero) }
+    var touchLocalX by remember { mutableFloatStateOf(0.5f) }
+    var touchLocalY by remember { mutableFloatStateOf(0.5f) }
+    val rippleProgress = remember { Animatable(1f) }
+
+    if (interactionSource != null) {
+        LaunchedEffect(interactionSource, enabled) {
+            interactionSource.interactions.collect { interaction ->
+                if (enabled && interaction is PressInteraction.Press) {
+                    val w = ownSize.width
+                    val h = ownSize.height
+                    if (w > 0 && h > 0) {
+                        touchLocalX = (interaction.pressPosition.x / w.toFloat()).coerceIn(0f, 1f)
+                        touchLocalY = (interaction.pressPosition.y / h.toFloat()).coerceIn(0f, 1f)
+                    } else {
+                        touchLocalX = 0.5f
+                        touchLocalY = 0.5f
+                    }
+                    launch {
+                        rippleProgress.snapTo(0f)
+                        rippleProgress.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val (targetScaleX, targetScaleY) = LiquidGlassSafety.computeDropletScale(
+        widthPx = ownSize.width,
+        heightPx = ownSize.height,
+        isPressed = isPressed,
+        pressedScale = pressedScale
+    )
+
+    val scaleX by animateFloatAsState(
+        targetValue = targetScaleX,
+        animationSpec = SnapMotion.DropletPressSpring,
+        label = "LiquidGlassDropletScaleX"
+    )
+    val scaleY by animateFloatAsState(
+        targetValue = targetScaleY,
+        animationSpec = SnapMotion.DropletPressSpring,
+        label = "LiquidGlassDropletScaleY"
     )
     val pressGlow by animateFloatAsState(
         targetValue = if (isPressed) 1f else 0f,
-        animationSpec = SnapMotion.PressSpring,
-        label = "LiquidGlassGlow"
+        animationSpec = SnapMotion.DropletPressSpring,
+        label = "LiquidGlassDropletGlow"
     )
 
     val localSampleLayer = if (needsSamplingLayer) rememberGraphicsLayer() else null
     val effectHolder = remember(needsSamplingLayer) {
         if (needsSamplingLayer) CachedRenderEffectHolder() else null
     }
-    var ownRootOffset by remember { mutableStateOf(Offset.Zero) }
 
-    val posModifier = if (needsSamplingLayer) {
+    val needsGeometry = needsSamplingLayer || interactionSource != null
+    val posModifier = if (needsGeometry) {
         Modifier.onGloballyPositioned { coords ->
             if (coords.isAttached) {
-                ownRootOffset = coords.positionInRoot()
+                if (needsSamplingLayer) {
+                    ownRootOffset = coords.positionInRoot()
+                }
+                if (coords.size != ownSize) {
+                    ownSize = coords.size
+                }
             }
         }
     } else {
@@ -826,8 +1047,8 @@ fun Modifier.liquidGlass(
     this
         .then(posModifier)
         .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
+            this.scaleX = scaleX
+            this.scaleY = scaleY
             alpha = if (enabled) 1f else 0.42f
         }
         .clip(shape)
@@ -861,9 +1082,11 @@ fun Modifier.liquidGlass(
             )
 
             val strokePx = borderWidth.toPx().coerceAtLeast(0.75f)
-            val blurPx = (spec.blurRadiusDp * density).coerceIn(2f, 22f)
+            val blurPx = (spec.blurRadiusDp * density).coerceIn(1.5f, 20f)
             val cornerRadiusPx = resolveCornerRadiusPx(shape, size, this)
-            val overscanPx = (blurPx * 0.9f + spec.refractionPx * 0.85f).roundToInt().coerceIn(14, 44)
+            val densityScale = (density / 2.0f).coerceIn(0.85f, 1.85f)
+            val safeRefractEst = min(spec.refractionPx * densityScale, min(size.width, size.height) * 0.28f)
+            val overscanPx = (blurPx * 0.9f + safeRefractEst * 0.9f).roundToInt().coerceIn(14, 52)
 
             onDrawBehind {
                 @Suppress("UNUSED_VARIABLE")
@@ -873,6 +1096,9 @@ fun Modifier.liquidGlass(
                 val pad = overscanPx
                 val bufW = w + pad * 2
                 val bufH = h + pad * 2
+
+                val rPhase = rippleProgress.value
+                val rAmp = if (rPhase < 0.99f) (1f - rPhase).coerceIn(0f, 1f) else 0f
 
                 var drewLiveGlass = false
                 if (
@@ -902,7 +1128,8 @@ fun Modifier.liquidGlass(
                                             (-relX + pad).roundToInt(),
                                             (-relY + pad).roundToInt()
                                         ),
-                                        dstSize = hostSize
+                                        dstSize = hostSize,
+                                        filterQuality = FilterQuality.High
                                     )
                                 }
                             } else if (candidateBackdrop.hasGraphicsLayerBackdrop) {
@@ -917,6 +1144,14 @@ fun Modifier.liquidGlass(
 
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 val pressBucket = LiquidGlassSafety.quantizePressGlow(pressGlow)
+                                val rippleBucket = if (rAmp > 0.01f) {
+                                    1 + LiquidGlassSafety.quantizeUnit(rPhase, steps = 11)
+                                } else {
+                                    0
+                                }
+                                val isInteractiveAnim = pressBucket > 0 || rippleBucket > 0
+                                val txBucket = if (isInteractiveAnim) LiquidGlassSafety.quantizeUnit(touchLocalX, steps = 5) else 2
+                                val tyBucket = if (isInteractiveAnim) LiquidGlassSafety.quantizeUnit(touchLocalY, steps = 5) else 2
                                 val key = AgslEffectKey(
                                     spec = spec,
                                     blurBucket = (blurPx * 2f).roundToInt(),
@@ -926,21 +1161,34 @@ fun Modifier.liquidGlass(
                                     bufferW = bufW,
                                     bufferH = bufH,
                                     cornerRadiusBucket = cornerRadiusPx.roundToInt(),
-                                    pressBucket = pressBucket
+                                    densityBucket = (density * 10f).roundToInt(),
+                                    isDark = colors.isDark,
+                                    pressBucket = pressBucket,
+                                    touchXBucket = txBucket,
+                                    touchYBucket = tyBucket,
+                                    rippleBucket = rippleBucket
                                 )
                                 val cachedEffect = if (effectHolder.agslKey == key && effectHolder.agslEffect != null) {
                                     effectHolder.agslEffect
                                 } else {
+                                    val qRipplePhase = if (rippleBucket > 0) (rippleBucket - 1) / 11f else 1f
+                                    val qRippleAmp = if (rippleBucket > 0) (1f - qRipplePhase).coerceIn(0f, 1f) else 0f
                                     createImmutableAgslLiquidGlassEffect(
                                         spec = spec,
                                         blurPx = blurPx,
+                                        density = density,
+                                        isDark = colors.isDark,
                                         originPx = pad.toFloat(),
                                         widthPx = size.width,
                                         heightPx = size.height,
                                         bufferW = bufW.toFloat(),
                                         bufferH = bufH.toFloat(),
                                         cornerRadiusPx = cornerRadiusPx,
-                                        pressGlow = pressBucket / 10f
+                                        pressGlow = pressBucket / 10f,
+                                        touchLocalX = if (isInteractiveAnim) txBucket / 5f else 0.5f,
+                                        touchLocalY = if (isInteractiveAnim) tyBucket / 5f else 0.5f,
+                                        ripplePhase = qRipplePhase,
+                                        rippleAmp = qRippleAmp
                                     )?.also { built ->
                                         effectHolder.agslKey = key
                                         effectHolder.agslEffect = built
@@ -979,9 +1227,13 @@ fun Modifier.liquidGlass(
                                             drawLayer(localSampleLayer)
                                         }
                                         drawOutline(outline = outline, color = spec.tintColor)
-                                        if (pressGlow > 0.01f) {
-                                            drawRect(color = Color.White.copy(alpha = 0.14f * pressGlow))
-                                        }
+                                        drawDropletTouchOverlay(
+                                            touchLocalX = touchLocalX,
+                                            touchLocalY = touchLocalY,
+                                            pressGlow = pressGlow,
+                                            ripplePhase = rPhase,
+                                            rippleAmp = rAmp
+                                        )
                                     }
                                     drawOutline(
                                         outline = outline,
@@ -1007,7 +1259,11 @@ fun Modifier.liquidGlass(
                         spec = spec,
                         rimBrush = rimBrush,
                         strokePx = strokePx,
-                        pressGlow = pressGlow
+                        pressGlow = pressGlow,
+                        touchLocalX = touchLocalX,
+                        touchLocalY = touchLocalY,
+                        ripplePhase = rPhase,
+                        rippleAmp = rAmp
                     )
                 }
             }

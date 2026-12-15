@@ -24,28 +24,53 @@ class LiquidGlassSafetyTest {
     }
 
     @Test
-    fun quantizePressGlow_clampsAndHandlesNonFiniteValues() {
+    fun quantizePressGlowAndUnit_clampAndHandleNonFiniteValues() {
         assertEquals(0, LiquidGlassSafety.quantizePressGlow(0f))
         assertEquals(5, LiquidGlassSafety.quantizePressGlow(0.52f))
         assertEquals(10, LiquidGlassSafety.quantizePressGlow(1.5f))
         assertEquals(0, LiquidGlassSafety.quantizePressGlow(-0.4f))
         assertEquals(0, LiquidGlassSafety.quantizePressGlow(Float.NaN))
         assertEquals(0, LiquidGlassSafety.quantizePressGlow(Float.POSITIVE_INFINITY))
+
+        assertEquals(0, LiquidGlassSafety.quantizeUnit(0.5f, steps = 0))
+        assertEquals(6, LiquidGlassSafety.quantizeUnit(0.5f, steps = 12))
+        assertEquals(5, LiquidGlassSafety.quantizeUnit(2.0f, steps = 5))
     }
 
     @Test
-    fun computeLiveBackdropSize_downsamplesPortraitAndLandscapeWithinSafeBounds() {
+    fun computeLiveBackdropSize_usesCrisp440DefaultAndRespectsBounds() {
+        assertEquals(440, LiquidGlassSafety.LIVE_CAMERA_BACKDROP_MAX_EDGE)
         assertNull(LiquidGlassSafety.computeLiveBackdropSize(0, 1000))
         assertNull(LiquidGlassSafety.computeLiveBackdropSize(1000, -10))
         assertNull(LiquidGlassSafety.computeLiveBackdropSize(1000, 1000, maxEdge = 16))
 
-        val portrait = LiquidGlassSafety.computeLiveBackdropSize(1080, 1440, maxEdge = 220)
-        assertEquals(Pair(165, 220), portrait)
+        val portraitDefault = LiquidGlassSafety.computeLiveBackdropSize(1080, 1440)
+        assertEquals(Pair(330, 440), portraitDefault)
 
-        val landscape = LiquidGlassSafety.computeLiveBackdropSize(1600, 800, maxEdge = 220)
-        assertEquals(Pair(220, 110), landscape)
+        val landscape = LiquidGlassSafety.computeLiveBackdropSize(1600, 800, maxEdge = 440)
+        assertEquals(Pair(440, 220), landscape)
 
-        val smallView = LiquidGlassSafety.computeLiveBackdropSize(120, 160, maxEdge = 220)
+        val smallView = LiquidGlassSafety.computeLiveBackdropSize(120, 160, maxEdge = 440)
         assertEquals(Pair(120, 160), smallView)
+    }
+
+    @Test
+    fun computeDropletScale_appliesAnisotropicWaterDeformationOnPress() {
+        assertEquals(Pair(1f, 1f), LiquidGlassSafety.computeDropletScale(200, 60, isPressed = false, pressedScale = 0.95f))
+
+        // Wide pill stretches softly horizontally and compresses vertically
+        val (wideX, wideY) = LiquidGlassSafety.computeDropletScale(220, 60, isPressed = true, pressedScale = 0.95f)
+        assertTrue("wide pill expands horizontally", wideX > 1.02f)
+        assertTrue("wide pill squashes vertically", wideY < 0.98f)
+
+        // Compact circle swells softly like a droplet under fingertip pressure
+        val (circleX, circleY) = LiquidGlassSafety.computeDropletScale(88, 88, isPressed = true, pressedScale = 0.94f)
+        assertTrue("circle swells horizontally", circleX > 1.03f)
+        assertTrue("circle swells vertically", circleY > 1.01f)
+
+        // Deliberate deep tactile shutter press depresses smoothly
+        val (shutterX, shutterY) = LiquidGlassSafety.computeDropletScale(180, 180, isPressed = true, pressedScale = 0.91f)
+        assertTrue("shutter depresses vertically", shutterY <= 0.92f)
+        assertTrue("shutter stays anisotropic", shutterX > shutterY)
     }
 }
