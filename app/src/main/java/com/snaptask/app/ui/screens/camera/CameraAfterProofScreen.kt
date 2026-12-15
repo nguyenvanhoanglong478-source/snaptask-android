@@ -48,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -75,6 +76,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.LiquidGlassSafety
 import com.snaptask.app.ui.components.LocalLiquidGlassBackdrop
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.liquidGlassBackdropSource
@@ -143,19 +145,25 @@ fun CameraAfterProofScreen(
         onError = ::showCameraError
     )
 
-    // Feed crash-proof downsampled TextureView frames (~18fps) into the AGSL Liquid Glass HUD.
+    // VSync-paced 30fps TextureView sampling eliminates beat-frequency stutter on live camera glass.
     LaunchedEffect(cameraState, hasCameraPermission) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             cameraState == CameraState.PREVIEWING &&
             hasCameraPermission
         ) {
-            delay(140L)
+            delay(120L)
+            var lastSampleNanos = 0L
             while (isActive) {
-                val frame = cameraController.captureLiveBackdropFrame()
-                if (frame != null) {
-                    viewfinderBackdrop.updateLiveBitmap(frame.first, frame.second)
+                val frameNanos = withFrameNanos { it }
+                if (lastSampleNanos == 0L ||
+                    frameNanos - lastSampleNanos >= LiquidGlassSafety.LIVE_CAMERA_FRAME_INTERVAL_NANOS
+                ) {
+                    val frame = cameraController.captureLiveBackdropFrame()
+                    if (frame != null) {
+                        viewfinderBackdrop.updateLiveBitmap(frame.first, frame.second)
+                        lastSampleNanos = frameNanos
+                    }
                 }
-                delay(90L)
             }
         } else {
             viewfinderBackdrop.clearLiveBitmap()

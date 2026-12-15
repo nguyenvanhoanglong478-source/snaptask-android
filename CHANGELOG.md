@@ -2,6 +2,13 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.3.1] - 2026-12-15
+### Bỏ hiệu ứng lóe sáng khi bấm nút & làm mượt Liquid Glass màn chụp ảnh
+- **Loại bỏ hiệu ứng lóe sáng / chớp trắng khi nhấn (`LiquidGlass.kt`):** Gỡ bỏ vòng lóe `drawDropletTouchOverlay`, xung `glowAnim` và `touchHighlight` trong shader AGSL; giữ lại độ nảy giọt nước đàn hồi (`DropletPressSpring`), đường bẻ cong ánh sáng mép kính (`30px` / `28%`) và không còn biên dịch lại `RuntimeShader` khi bấm nút.
+- **Tối ưu độ mượt Liquid Glass phần chụp ảnh (`CameraXEngine.kt`, `CameraCreatorScreen.kt`, `CameraAfterProofScreen.kt`, `LiquidGlass.kt`):**
+  - Chuyển vòng lấy mẫu khung hình nền sang đồng bộ nhịp VSync (`withFrameNanos`, ~30fps ổn định) thay cho `delay(90L)` (~11fps gây khựng).
+  - Tối ưu kích thước bộ đệm đọc `TextureView` xuống `300px` (giảm hơn 2 lần băng thông `glReadPixels`), cache sẵn tham chiếu `TextureView` + `ImageBitmap` (0 cấp phát rác mỗi khung hình) và dùng `FilterQuality.Low` (bilinear phần cứng) thay cho bicubic nặng trên GPU.
+
 ## [3.3.0] - 2026-12-15
 ### Hoàn thiện toàn diện 10 hạng mục ưu tiên phát hành, an toàn dữ liệu, UX & hiệu năng
 - **Sẵn sàng Google Play & Bảo mật (`app/build.gradle.kts`, `AndroidManifest.xml`, `file_paths.xml`, `PRIVACY_POLICY.md`, `build_apk.yml`):**

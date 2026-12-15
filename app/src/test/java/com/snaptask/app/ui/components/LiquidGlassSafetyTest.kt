@@ -38,19 +38,19 @@ class LiquidGlassSafetyTest {
     }
 
     @Test
-    fun computeLiveBackdropSize_usesCrisp440DefaultAndRespectsBounds() {
-        assertEquals(440, LiquidGlassSafety.LIVE_CAMERA_BACKDROP_MAX_EDGE)
+    fun computeLiveBackdropSize_usesBalanced300DefaultAndRespectsBounds() {
+        assertEquals(300, LiquidGlassSafety.LIVE_CAMERA_BACKDROP_MAX_EDGE)
         assertNull(LiquidGlassSafety.computeLiveBackdropSize(0, 1000))
         assertNull(LiquidGlassSafety.computeLiveBackdropSize(1000, -10))
         assertNull(LiquidGlassSafety.computeLiveBackdropSize(1000, 1000, maxEdge = 16))
 
         val portraitDefault = LiquidGlassSafety.computeLiveBackdropSize(1080, 1440)
-        assertEquals(Pair(330, 440), portraitDefault)
+        assertEquals(Pair(225, 300), portraitDefault)
 
-        val landscape = LiquidGlassSafety.computeLiveBackdropSize(1600, 800, maxEdge = 440)
-        assertEquals(Pair(440, 220), landscape)
+        val landscape = LiquidGlassSafety.computeLiveBackdropSize(1600, 800, maxEdge = 300)
+        assertEquals(Pair(300, 150), landscape)
 
-        val smallView = LiquidGlassSafety.computeLiveBackdropSize(120, 160, maxEdge = 440)
+        val smallView = LiquidGlassSafety.computeLiveBackdropSize(120, 160, maxEdge = 300)
         assertEquals(Pair(120, 160), smallView)
     }
 

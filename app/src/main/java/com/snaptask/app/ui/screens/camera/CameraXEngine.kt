@@ -271,17 +271,21 @@ class CameraXSessionController internal constructor(
     @Volatile
     internal var isDisposed: Boolean = false
 
+    private var cachedPreviewViewRef: PreviewView? = null
+    private var cachedTextureView: TextureView? = null
     private var liveBackdropBufferA: Bitmap? = null
     private var liveBackdropBufferB: Bitmap? = null
+    private var liveImageBitmapA: ImageBitmap? = null
+    private var liveImageBitmapB: ImageBitmap? = null
     private var liveBackdropUseA: Boolean = true
 
     val isFrontCamera: Boolean
         get() = cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA
 
     /**
-     * Captures a small downsampled frame directly from PreviewView's TextureView child using two
-     * reusable ping-pong bitmaps (zero per-frame heap churn and zero GraphicsLayer.record over
-     * AndroidView), enabling crash-free real-time AGSL Liquid Glass refraction on the viewfinder.
+     * Captures a compact downsampled frame directly from PreviewView's cached TextureView using
+     * two reusable ping-pong Bitmaps & ImageBitmap wrappers (zero per-frame allocations and zero
+     * view-tree traversal) for smooth 30fps VSync-paced AGSL Liquid Glass refraction.
      */
     fun captureLiveBackdropFrame(): Pair<ImageBitmap, IntSize>? {
         if (isDisposed || isCapturing) return null
@@ -293,26 +297,39 @@ class CameraXSessionController internal constructor(
         val (outW, outH) = targetDims
 
         return runCatching {
-            val texView = findTextureView(pv)
-            val captured: Bitmap? = if (texView != null && texView.isAvailable && texView.width > 0 && texView.height > 0) {
+            if (cachedPreviewViewRef !== pv || cachedTextureView?.isAttachedToWindow != true) {
+                cachedPreviewViewRef = pv
+                cachedTextureView = findTextureView(pv)
+            }
+            val texView = cachedTextureView
+            if (texView != null && texView.isAvailable && texView.width > 0 && texView.height > 0) {
                 val useA = liveBackdropUseA
                 liveBackdropUseA = !useA
                 var reuse = if (useA) liveBackdropBufferA else liveBackdropBufferB
-                if (reuse == null || reuse.isRecycled || reuse.width != outW || reuse.height != outH) {
+                var imageWrapper = if (useA) liveImageBitmapA else liveImageBitmapB
+                if (reuse == null || reuse.isRecycled || reuse.width != outW || reuse.height != outH || imageWrapper == null) {
                     reuse = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
-                    if (useA) liveBackdropBufferA = reuse else liveBackdropBufferB = reuse
+                    imageWrapper = reuse.asImageBitmap()
+                    if (useA) {
+                        liveBackdropBufferA = reuse
+                        liveImageBitmapA = imageWrapper
+                    } else {
+                        liveBackdropBufferB = reuse
+                        liveImageBitmapB = imageWrapper
+                    }
                 }
-                texView.getBitmap(reuse)
+                val grabbed = texView.getBitmap(reuse) ?: return@runCatching null
+                val outImg = if (grabbed === reuse) imageWrapper else grabbed.asImageBitmap()
+                Pair(outImg, IntSize(vw, vh))
             } else {
                 val full = pv.bitmap ?: return@runCatching null
-                try {
+                val scaled = try {
                     Bitmap.createScaledBitmap(full, outW, outH, true)
                 } finally {
                     if (!full.isRecycled) full.recycle()
                 }
+                Pair(scaled.asImageBitmap(), IntSize(vw, vh))
             }
-            val bmp = captured ?: return@runCatching null
-            Pair(bmp.asImageBitmap(), IntSize(vw, vh))
         }.getOrNull()
     }
 
@@ -735,8 +752,12 @@ class CameraXSessionController internal constructor(
         boundCamera = null
         imageCapture = null
         focusIndicator = null
+        cachedPreviewViewRef = null
+        cachedTextureView = null
         liveBackdropBufferA = null
         liveBackdropBufferB = null
+        liveImageBitmapA = null
+        liveImageBitmapB = null
     }
 }
 
