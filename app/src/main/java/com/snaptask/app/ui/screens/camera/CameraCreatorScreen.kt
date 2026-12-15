@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.camera
 
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -81,6 +83,7 @@ import com.snaptask.app.ui.components.LocalLiquidGlassBackdrop
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.liquidGlassBackdropSource
+import com.snaptask.app.ui.components.liquidGlassLiveBitmapHost
 import com.snaptask.app.ui.components.rememberLiquidGlassBackdropState
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
 import com.snaptask.app.ui.screens.home.components.QuickNoteBottomSheet
@@ -95,6 +98,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 enum class CameraFlashMode {
@@ -174,6 +179,29 @@ fun CameraCreatorScreen(
         isPreviewing = cameraState == CameraState.PREVIEWING,
         onError = ::showCameraError
     )
+
+    // Feed crash-proof downsampled TextureView frames (~18fps) into the AGSL Liquid Glass HUD
+    // without ever wrapping AndroidView/PreviewView inside Compose GraphicsLayer.record().
+    LaunchedEffect(cameraState, hasCameraPermission) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            cameraState == CameraState.PREVIEWING &&
+            hasCameraPermission
+        ) {
+            delay(140L)
+            while (isActive) {
+                val frame = cameraController.captureLiveBackdropFrame()
+                if (frame != null) {
+                    viewfinderBackdrop.updateLiveBitmap(frame.first, frame.second)
+                }
+                delay(55L)
+            }
+        } else {
+            viewfinderBackdrop.clearLiveBitmap()
+            if (cameraState == CameraState.CAPTURED) {
+                viewfinderBackdrop.invalidateFrame()
+            }
+        }
+    }
 
     val isBusy = cameraController.isCapturing || isCompressingGallery
 
@@ -479,11 +507,16 @@ fun CameraCreatorScreen(
                     .background(colors.surface)
                     .border(1.dp, colors.border, viewfinderShape)
             ) {
-                // Record static captured photo ONLY (never record live TextureView into GraphicsLayer).
+                // Live preview uses safe TextureView bitmap sampling; captured photo uses GraphicsLayer.
+                val enableLiveCameraGlass = cameraState == CameraState.PREVIEWING && hasCameraPermission
                 val enablePhotoBackdrop = cameraState == CameraState.CAPTURED
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .liquidGlassLiveBitmapHost(
+                            state = viewfinderBackdrop,
+                            enabled = enableLiveCameraGlass
+                        )
                         .liquidGlassBackdropSource(
                             state = viewfinderBackdrop,
                             enabled = enablePhotoBackdrop
@@ -521,6 +554,7 @@ fun CameraCreatorScreen(
                                     .build(),
                                 contentDescription = "Ảnh nhiệm vụ vừa chụp",
                                 contentScale = ContentScale.Crop,
+                                onSuccess = { viewfinderBackdrop.invalidateFrame() },
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -548,10 +582,10 @@ fun CameraCreatorScreen(
                     )
                 }
 
-                // Crystal-clear Liquid Glass HUD overlays (live AGSL over static captured photo;
-                // zero-overhead crystal glass over live TextureView viewfinder).
+                // Real-time sculpted AGSL Liquid Glass HUD over BOTH live viewfinder & captured photo.
+                val provideBackdrop = enableLiveCameraGlass || enablePhotoBackdrop
                 CompositionLocalProvider(
-                    LocalLiquidGlassBackdrop provides if (enablePhotoBackdrop) viewfinderBackdrop else null
+                    LocalLiquidGlassBackdrop provides if (provideBackdrop) viewfinderBackdrop else null
                 ) {
                     if (cameraState == CameraState.PREVIEWING) {
                         if (hasCameraPermission) {

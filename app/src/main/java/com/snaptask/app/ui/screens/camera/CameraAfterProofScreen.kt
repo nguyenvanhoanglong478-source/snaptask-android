@@ -2,6 +2,7 @@ package com.snaptask.app.ui.screens.camera
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,6 +76,7 @@ import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.LocalLiquidGlassBackdrop
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.liquidGlassBackdropSource
+import com.snaptask.app.ui.components.liquidGlassLiveBitmapHost
 import com.snaptask.app.ui.components.rememberLiquidGlassBackdropState
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.SnapTaskTheme
@@ -82,6 +85,8 @@ import com.snaptask.app.util.FileUtils
 import com.snaptask.app.util.ImageCompressor
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @Composable
@@ -134,6 +139,28 @@ fun CameraAfterProofScreen(
         isPreviewing = cameraState == CameraState.PREVIEWING,
         onError = ::showCameraError
     )
+
+    // Feed crash-proof downsampled TextureView frames (~18fps) into the AGSL Liquid Glass HUD.
+    LaunchedEffect(cameraState, hasCameraPermission) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            cameraState == CameraState.PREVIEWING &&
+            hasCameraPermission
+        ) {
+            delay(140L)
+            while (isActive) {
+                val frame = cameraController.captureLiveBackdropFrame()
+                if (frame != null) {
+                    viewfinderBackdrop.updateLiveBitmap(frame.first, frame.second)
+                }
+                delay(55L)
+            }
+        } else {
+            viewfinderBackdrop.clearLiveBitmap()
+            if (cameraState == CameraState.CAPTURED) {
+                viewfinderBackdrop.invalidateFrame()
+            }
+        }
+    }
 
     val isBusy = cameraController.isCapturing || isCompressingGallery
 
@@ -326,10 +353,15 @@ fun CameraAfterProofScreen(
                     .background(colors.surface)
                     .border(1.dp, colors.border, viewfinderShape)
             ) {
+                val enableLiveCameraGlass = cameraState == CameraState.PREVIEWING && hasCameraPermission
                 val enablePhotoBackdrop = cameraState == CameraState.CAPTURED
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .liquidGlassLiveBitmapHost(
+                            state = viewfinderBackdrop,
+                            enabled = enableLiveCameraGlass
+                        )
                         .liquidGlassBackdropSource(
                             state = viewfinderBackdrop,
                             enabled = enablePhotoBackdrop
@@ -382,6 +414,7 @@ fun CameraAfterProofScreen(
                                     .build(),
                                 contentDescription = "Ảnh kết quả Sau",
                                 contentScale = ContentScale.Crop,
+                                onSuccess = { viewfinderBackdrop.invalidateFrame() },
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -407,8 +440,9 @@ fun CameraAfterProofScreen(
                     )
                 }
 
+                val provideBackdrop = enableLiveCameraGlass || enablePhotoBackdrop
                 CompositionLocalProvider(
-                    LocalLiquidGlassBackdrop provides if (enablePhotoBackdrop) viewfinderBackdrop else null
+                    LocalLiquidGlassBackdrop provides if (provideBackdrop) viewfinderBackdrop else null
                 ) {
                     if (cameraState == CameraState.PREVIEWING &&
                         hasCameraPermission &&
@@ -428,8 +462,7 @@ fun CameraAfterProofScreen(
                                 .height(28.dp)
                                 .liquidGlass(
                                     shape = CircleShape,
-                                    tone = GlassTone.CameraOverlay,
-                                    useBackdrop = false
+                                    tone = GlassTone.CameraOverlay
                                 )
                                 .padding(horizontal = 12.dp),
                             contentAlignment = Alignment.Center

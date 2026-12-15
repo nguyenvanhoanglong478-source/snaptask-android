@@ -1,9 +1,12 @@
 package com.snaptask.app.ui.screens.camera
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.util.Size as AndroidSize
 import android.view.Surface
+import android.view.TextureView
 import android.view.View
+import android.view.ViewGroup
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraControl
 import androidx.camera.core.CameraSelector
@@ -54,7 +57,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -66,12 +71,14 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.google.common.util.concurrent.ListenableFuture
 import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.LiquidGlassSafety
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -264,8 +271,61 @@ class CameraXSessionController internal constructor(
     @Volatile
     internal var isDisposed: Boolean = false
 
+    private var liveBackdropBufferA: Bitmap? = null
+    private var liveBackdropBufferB: Bitmap? = null
+    private var liveBackdropUseA: Boolean = true
+
     val isFrontCamera: Boolean
         get() = cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA
+
+    /**
+     * Captures a small downsampled frame directly from PreviewView's TextureView child using two
+     * reusable ping-pong bitmaps (zero per-frame heap churn and zero GraphicsLayer.record over
+     * AndroidView), enabling crash-free real-time AGSL Liquid Glass refraction on the viewfinder.
+     */
+    fun captureLiveBackdropFrame(): Pair<ImageBitmap, IntSize>? {
+        if (isDisposed || isCapturing) return null
+        val pv = previewView ?: return null
+        if (!pv.isAttachedToWindow || !pv.isShown) return null
+        val vw = pv.width
+        val vh = pv.height
+        val targetDims = LiquidGlassSafety.computeLiveBackdropSize(vw, vh) ?: return null
+        val (outW, outH) = targetDims
+
+        return runCatching {
+            val texView = findTextureView(pv)
+            val captured: Bitmap? = if (texView != null && texView.isAvailable && texView.width > 0 && texView.height > 0) {
+                val useA = liveBackdropUseA
+                liveBackdropUseA = !useA
+                var reuse = if (useA) liveBackdropBufferA else liveBackdropBufferB
+                if (reuse == null || reuse.isRecycled || reuse.width != outW || reuse.height != outH) {
+                    reuse = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+                    if (useA) liveBackdropBufferA = reuse else liveBackdropBufferB = reuse
+                }
+                texView.getBitmap(reuse)
+            } else {
+                val full = pv.bitmap ?: return@runCatching null
+                try {
+                    Bitmap.createScaledBitmap(full, outW, outH, true)
+                } finally {
+                    if (!full.isRecycled) full.recycle()
+                }
+            }
+            val bmp = captured ?: return@runCatching null
+            Pair(bmp.asImageBitmap(), IntSize(vw, vh))
+        }.getOrNull()
+    }
+
+    private fun findTextureView(view: View): TextureView? {
+        if (view is TextureView) return view
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                val found = findTextureView(view.getChildAt(i))
+                if (found != null) return found
+            }
+        }
+        return null
+    }
 
     fun cycleFlashMode() {
         if (!hasFlashUnit) {
@@ -674,6 +734,8 @@ class CameraXSessionController internal constructor(
         boundCamera = null
         imageCapture = null
         focusIndicator = null
+        liveBackdropBufferA = null
+        liveBackdropBufferB = null
     }
 }
 

@@ -45,6 +45,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -678,6 +679,7 @@ fun TaskDetailScreen(
                                     .crossfade(true)
                                     .build(),
                                 contentDescription = "Ảnh trước",
+                                onSuccess = { singleBeforeBackdrop.invalidateFrame() },
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
@@ -767,6 +769,7 @@ fun TaskDetailScreen(
                                     .crossfade(true)
                                     .build(),
                                 contentDescription = "Ảnh sau",
+                                onSuccess = { singleAfterBackdrop.invalidateFrame() },
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
@@ -1380,6 +1383,10 @@ private fun BeforeAfterComparisonBox(
     val latestOnSplitChange by rememberUpdatedState(onSplitChange)
     val compareBackdrop = rememberLiquidGlassBackdropState()
 
+    LaunchedEffect(compareMode, splitFraction) {
+        compareBackdrop.invalidateFrame()
+    }
+
     when (compareMode) {
         0 -> {
             BoxWithConstraints(
@@ -1422,6 +1429,7 @@ private fun BeforeAfterComparisonBox(
                                 .crossfade(false)
                                 .build(),
                             contentDescription = "Ảnh trước",
+                            onSuccess = { compareBackdrop.invalidateFrame() },
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
@@ -1439,6 +1447,7 @@ private fun BeforeAfterComparisonBox(
                                 .crossfade(false)
                                 .build(),
                             contentDescription = "Ảnh sau",
+                            onSuccess = { compareBackdrop.invalidateFrame() },
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
@@ -1530,6 +1539,7 @@ private fun BeforeAfterComparisonBox(
                             .crossfade(false)
                             .build(),
                         contentDescription = "Ảnh trước",
+                        onSuccess = { compareBackdrop.invalidateFrame() },
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -1549,6 +1559,7 @@ private fun BeforeAfterComparisonBox(
                             .crossfade(false)
                             .build(),
                         contentDescription = "Ảnh sau",
+                        onSuccess = { compareBackdrop.invalidateFrame() },
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()

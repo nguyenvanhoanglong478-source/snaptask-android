@@ -2,6 +2,7 @@ package com.snaptask.app.ui.components
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,5 +31,21 @@ class LiquidGlassSafetyTest {
         assertEquals(0, LiquidGlassSafety.quantizePressGlow(-0.4f))
         assertEquals(0, LiquidGlassSafety.quantizePressGlow(Float.NaN))
         assertEquals(0, LiquidGlassSafety.quantizePressGlow(Float.POSITIVE_INFINITY))
+    }
+
+    @Test
+    fun computeLiveBackdropSize_downsamplesPortraitAndLandscapeWithinSafeBounds() {
+        assertNull(LiquidGlassSafety.computeLiveBackdropSize(0, 1000))
+        assertNull(LiquidGlassSafety.computeLiveBackdropSize(1000, -10))
+        assertNull(LiquidGlassSafety.computeLiveBackdropSize(1000, 1000, maxEdge = 16))
+
+        val portrait = LiquidGlassSafety.computeLiveBackdropSize(1080, 1440, maxEdge = 220)
+        assertEquals(Pair(165, 220), portrait)
+
+        val landscape = LiquidGlassSafety.computeLiveBackdropSize(1600, 800, maxEdge = 220)
+        assertEquals(Pair(220, 110), landscape)
+
+        val smallView = LiquidGlassSafety.computeLiveBackdropSize(120, 160, maxEdge = 220)
+        assertEquals(Pair(120, 160), smallView)
     }
 }

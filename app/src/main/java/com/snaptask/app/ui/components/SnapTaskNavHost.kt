@@ -35,6 +35,7 @@ import com.snaptask.app.ui.screens.home.HomeScreen
 import com.snaptask.app.ui.screens.recap.WeeklyRecapScreen
 import com.snaptask.app.ui.screens.share.ShareCardScreen
 import com.snaptask.app.ui.theme.snapColors
+import kotlinx.coroutines.delay
 
 @Composable
 fun SnapTaskNavHost(
@@ -102,12 +103,27 @@ fun SnapTaskNavHost(
     val animatedHostKey = if (activeDockTab != null) ScreenState.HOME else currentScreen
     val dockBackdropState = rememberLiquidGlassBackdropState()
 
+    LaunchedEffect(currentScreen, lastDockScreen, tasks.size, isDarkTheme) {
+        if (activeDockTab != null) {
+            dockBackdropState.invalidateFrame()
+            delay(45L)
+            dockBackdropState.invalidateFrame()
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.bg)
     ) {
-        AnimatedContent(
+        CompositionLocalProvider(
+            LocalBackdropInvalidator provides if (activeDockTab != null) {
+                { dockBackdropState.invalidateFrame() }
+            } else {
+                null
+            }
+        ) {
+            AnimatedContent(
             targetState = animatedHostKey,
             transitionSpec = {
                 SnapMotion.screenTransition(initialState, targetState)
@@ -279,6 +295,7 @@ fun SnapTaskNavHost(
                     }
                 }
             }
+        }
         }
 
         // Stationary single-pass Liquid Glass dock with smooth spring-gliding active lens.
