@@ -340,9 +340,10 @@ fun WeeklyRecapScreen(
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
                 )
 
-                if (bestProofTask != null) {
-                    val beforeFile = remember(bestProofTask.beforeImageUri) { File(bestProofTask.beforeImageUri) }
-                    val afterFile = remember(bestProofTask.afterImageUri) { File(bestProofTask.afterImageUri ?: "") }
+                val bestProof = bestProofTask
+                if (bestProof != null) {
+                    val beforeFile = remember(bestProof.beforeImageUri) { File(bestProof.beforeImageUri) }
+                    val afterFile = remember(bestProof.afterImageUri) { File(bestProof.afterImageUri ?: "") }
 
                     Box(
                         modifier = Modifier
@@ -351,7 +352,7 @@ fun WeeklyRecapScreen(
                             .clip(RoundedCornerShape(28.dp))
                             .background(colors.surface)
                             .border(1.dp, colors.border, RoundedCornerShape(28.dp))
-                            .clickable { onTaskClick(bestProofTask) }
+                            .clickable { onTaskClick(bestProof) }
                     ) {
                         Row(modifier = Modifier.fillMaxSize()) {
                             AsyncImage(
@@ -444,7 +445,7 @@ fun WeeklyRecapScreen(
                                 .padding(horizontal = 14.dp, vertical = 7.dp)
                         ) {
                             Text(
-                                text = "${bestProofTask.title} · ${SnapDateHelper.durationMinutes(bestProofTask)} phút",
+                                text = "${bestProof.title} · ${SnapDateHelper.durationMinutes(bestProof)} phút",
                                 color = Color(0xFFFAFAF6),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,

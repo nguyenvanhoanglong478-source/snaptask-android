@@ -618,14 +618,14 @@ class CameraXSessionController internal constructor(
                             )
                             if (antiGlareEv != savedUserEv) {
                                 runCatching {
-                                    cam.cameraControl.setExposureCompensationIndex(antiGlareEv).awaitSafely(200L)
+                                    torchCam.cameraControl.setExposureCompensationIndex(antiGlareEv).awaitSafely(200L)
                                     temporaryEvAdjusted = true
                                 }
                             }
                         }
                         // Allow LED brightness to ramp up, then meter AE/AWB/AF on the torch-lit scene.
                         delay(140L)
-                        convergeTorchExposure(cam)
+                        convergeTorchExposure(torchCam)
                     } else {
                         // Hardware rejected torch mode; fall back cleanly to CameraX native FLASH_MODE_ON.
                         effectiveCaptureFlashMode = ImageCapture.FLASH_MODE_ON
