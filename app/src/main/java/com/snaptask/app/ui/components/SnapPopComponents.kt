@@ -12,9 +12,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -40,6 +42,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -65,8 +68,10 @@ enum class DockTab(val label: String, val shortLabel: String) {
 
 /**
  * Stationary Floating Liquid Glass Dock Capsule.
- * Hosted once at the NavHost level so switching tabs never translates or remounts the dock.
- * Symmetrical 5-slot balance: [Hôm nay | Lịch | 50dp Shutter | Bảng | Thư mục].
+ *
+ * Single GPU backdrop pass on the outer capsule + one persistent spring-gliding selection droplet
+ * animated purely via `graphicsLayer { translationX }`. Never remounts or compiles a RuntimeShader
+ * on tab tap -> locked 60/120fps zero-jitter tab switching.
  */
 @Composable
 fun FloatingBottomDock(
@@ -76,8 +81,10 @@ fun FloatingBottomDock(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
+    val density = LocalDensity.current
     val shutterInteraction = remember { MutableInteractionSource() }
     val dockShape = RoundedCornerShape(34.dp)
+    val shutterSlotWidth = 60.dp
 
     Box(
         modifier = modifier
@@ -86,93 +93,136 @@ fun FloatingBottomDock(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(68.dp)
                 .shadow(
-                    elevation = 14.dp,
+                    elevation = 16.dp,
                     shape = dockShape,
-                    ambientColor = Color(0x28000000),
+                    ambientColor = Color(0x26000000),
                     spotColor = Color(0x36000000)
                 )
                 .liquidGlass(
                     shape = dockShape,
                     tone = GlassTone.Dock,
-                    borderWidth = 1.dp
+                    borderWidth = 1.dp,
+                    useBackdrop = true
                 )
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(horizontal = 6.dp, vertical = 6.dp)
         ) {
-            DockRailTab(
-                icon = SnapTaskIcons.Today,
-                label = DockTab.TODAY.shortLabel,
-                contentDesc = DockTab.TODAY.label,
-                selected = activeTab == DockTab.TODAY,
-                onClick = { onSelectTab(DockTab.TODAY) },
-                modifier = Modifier.weight(1f)
-            )
-            DockRailTab(
-                icon = SnapTaskIcons.Calendar,
-                label = DockTab.CALENDAR.shortLabel,
-                contentDesc = DockTab.CALENDAR.label,
-                selected = activeTab == DockTab.CALENDAR,
-                onClick = { onSelectTab(DockTab.CALENDAR) },
-                modifier = Modifier.weight(1f)
+            val tabWidth = ((maxWidth - shutterSlotWidth) / 4f).coerceAtLeast(48.dp)
+            val targetOffsetDp = when (activeTab) {
+                DockTab.TODAY -> 0.dp
+                DockTab.CALENDAR -> tabWidth
+                DockTab.BOARD -> tabWidth * 2 + shutterSlotWidth
+                DockTab.FOLDERS -> tabWidth * 3 + shutterSlotWidth
+            }
+            val indicatorOffsetPx by animateFloatAsState(
+                targetValue = with(density) { targetOffsetDp.toPx() },
+                animationSpec = spring(
+                    dampingRatio = 0.80f,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "DockGlidingLensX"
             )
 
-            // Symmetrical centered Liquid Glass Shutter inside the capsule (equal 8dp clearance).
+            // Persistent gliding crystal selection droplet (pure translationX, zero shader recompile)
             Box(
                 modifier = Modifier
-                    .padding(horizontal = 4.dp)
-                    .size(52.dp)
-                    .shadow(
-                        elevation = 8.dp,
-                        shape = CircleShape,
-                        ambientColor = colors.flash.copy(alpha = 0.42f),
-                        spotColor = colors.flash.copy(alpha = 0.45f)
-                    )
+                    .fillMaxHeight()
+                    .width(tabWidth)
+                    .graphicsLayer {
+                        translationX = indicatorOffsetPx
+                    }
                     .liquidGlass(
-                        shape = CircleShape,
-                        tone = GlassTone.Accent,
-                        interactionSource = shutterInteraction,
-                        pressedScale = 0.91f,
-                        borderWidth = 1.2.dp
+                        shape = RoundedCornerShape(26.dp),
+                        tone = GlassTone.Selected,
+                        useBackdrop = false
                     )
-                    .clickable(
-                        interactionSource = shutterInteraction,
-                        indication = null,
-                        role = Role.Button,
-                        onClickLabel = "Chụp việc mới",
-                        onClick = onShutterClick
-                    ),
-                contentAlignment = Alignment.Center
+            )
+
+            // Foreground tab items + centered Vermilion crystal shutter
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = SnapTaskIcons.Camera,
-                    contentDescription = "Chụp việc mới",
-                    tint = colors.onFlash,
-                    modifier = Modifier.size(23.dp)
+                DockRailTab(
+                    icon = SnapTaskIcons.Today,
+                    label = DockTab.TODAY.shortLabel,
+                    contentDesc = DockTab.TODAY.label,
+                    selected = activeTab == DockTab.TODAY,
+                    onClick = { onSelectTab(DockTab.TODAY) },
+                    modifier = Modifier.weight(1f)
+                )
+                DockRailTab(
+                    icon = SnapTaskIcons.Calendar,
+                    label = DockTab.CALENDAR.shortLabel,
+                    contentDesc = DockTab.CALENDAR.label,
+                    selected = activeTab == DockTab.CALENDAR,
+                    onClick = { onSelectTab(DockTab.CALENDAR) },
+                    modifier = Modifier.weight(1f)
+                )
+
+                // Symmetrical centered Vermilion Liquid Glass Shutter (zero nested backdrop pass)
+                Box(
+                    modifier = Modifier
+                        .width(shutterSlotWidth)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .shadow(
+                                elevation = 8.dp,
+                                shape = CircleShape,
+                                ambientColor = colors.flash.copy(alpha = 0.42f),
+                                spotColor = colors.flash.copy(alpha = 0.45f)
+                            )
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.Accent,
+                                interactionSource = shutterInteraction,
+                                pressedScale = 0.91f,
+                                borderWidth = 1.2.dp,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = shutterInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClickLabel = "Chụp việc mới",
+                                onClick = onShutterClick
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = SnapTaskIcons.Camera,
+                            contentDescription = "Chụp việc mới",
+                            tint = colors.onFlash,
+                            modifier = Modifier.size(23.dp)
+                        )
+                    }
+                }
+
+                DockRailTab(
+                    icon = SnapTaskIcons.Board,
+                    label = DockTab.BOARD.shortLabel,
+                    contentDesc = DockTab.BOARD.label,
+                    selected = activeTab == DockTab.BOARD,
+                    onClick = { onSelectTab(DockTab.BOARD) },
+                    modifier = Modifier.weight(1f)
+                )
+                DockRailTab(
+                    icon = SnapTaskIcons.Folder,
+                    label = DockTab.FOLDERS.shortLabel,
+                    contentDesc = DockTab.FOLDERS.label,
+                    selected = activeTab == DockTab.FOLDERS,
+                    onClick = { onSelectTab(DockTab.FOLDERS) },
+                    modifier = Modifier.weight(1f)
                 )
             }
-
-            DockRailTab(
-                icon = SnapTaskIcons.Board,
-                label = DockTab.BOARD.shortLabel,
-                contentDesc = DockTab.BOARD.label,
-                selected = activeTab == DockTab.BOARD,
-                onClick = { onSelectTab(DockTab.BOARD) },
-                modifier = Modifier.weight(1f)
-            )
-            DockRailTab(
-                icon = SnapTaskIcons.Folder,
-                label = DockTab.FOLDERS.shortLabel,
-                contentDesc = DockTab.FOLDERS.label,
-                selected = activeTab == DockTab.FOLDERS,
-                onClick = { onSelectTab(DockTab.FOLDERS) },
-                modifier = Modifier.weight(1f)
-            )
         }
     }
 }
@@ -188,36 +238,23 @@ private fun DockRailTab(
 ) {
     val colors = MaterialTheme.snapColors
     val interaction = remember { MutableInteractionSource() }
-    val tabShape = RoundedCornerShape(24.dp)
 
     val tintColor by animateColorAsState(
         targetValue = if (selected) colors.flash else colors.textSecondary,
-        animationSpec = tween(durationMillis = 160),
+        animationSpec = tween(durationMillis = 150),
         label = "DockRailTint"
     )
     val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.06f else 1f,
+        targetValue = if (selected) 1.07f else 1f,
         animationSpec = SnapMotion.ToggleSpring,
         label = "DockRailScale"
     )
 
-    val pillModifier = if (selected) {
-        Modifier.liquidGlass(
-            shape = tabShape,
-            tone = GlassTone.Selected,
-            interactionSource = interaction,
-            pressedScale = 0.94f
-        )
-    } else {
-        Modifier
-            .pressScale(interaction, pressedScale = 0.94f)
-            .clip(tabShape)
-    }
-
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .then(pillModifier)
+            .pressScale(interaction, pressedScale = 0.94f)
+            .clip(RoundedCornerShape(24.dp))
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -268,7 +305,7 @@ fun SnapSegmentedControl(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .liquidGlass(shape = outerShape, tone = GlassTone.Neutral)
+            .liquidGlass(shape = outerShape, tone = GlassTone.Neutral, useBackdrop = false)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -278,7 +315,7 @@ fun SnapSegmentedControl(
             val interaction = remember { MutableInteractionSource() }
             val txtColor by animateColorAsState(
                 targetValue = if (selected) colors.flash else colors.textSecondary,
-                animationSpec = tween(160),
+                animationSpec = tween(150),
                 label = "SegTxt"
             )
             val segmentModifier = if (selected) {
@@ -286,7 +323,8 @@ fun SnapSegmentedControl(
                     shape = innerShape,
                     tone = GlassTone.Selected,
                     interactionSource = interaction,
-                    pressedScale = 0.97f
+                    pressedScale = 0.97f,
+                    useBackdrop = false
                 )
             } else {
                 Modifier
@@ -453,7 +491,8 @@ fun SnapSwitch(
                 shape = CircleShape,
                 tone = if (checked) GlassTone.Accent else GlassTone.Neutral,
                 interactionSource = interaction,
-                pressedScale = 0.94f
+                pressedScale = 0.94f,
+                useBackdrop = false
             )
             .clickable(
                 interactionSource = interaction,
@@ -492,10 +531,10 @@ fun SnapCheckbox(
             .size(24.dp)
             .then(
                 if (checked) {
-                    Modifier.liquidGlass(shape = shape, tone = GlassTone.Accent)
+                    Modifier.liquidGlass(shape = shape, tone = GlassTone.Accent, useBackdrop = false)
                 } else {
                     Modifier
-                        .liquidGlass(shape = shape, tone = GlassTone.Neutral)
+                        .liquidGlass(shape = shape, tone = GlassTone.Neutral, useBackdrop = false)
                         .border(1.2.dp, colors.borderHighlight, shape)
                 }
             ),

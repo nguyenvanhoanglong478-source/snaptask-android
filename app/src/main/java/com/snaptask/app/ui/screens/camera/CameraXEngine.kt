@@ -983,7 +983,7 @@ fun CameraLensControlPills(
             ) {
                 Text(
                     text = CameraCaptureLogic.formatZoomLabel(controller.zoomRatio),
-                    color = colors.text,
+                    color = Color(0xFFFFFDF9),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -998,7 +998,7 @@ fun CameraLensControlPills(
                     .height(32.dp)
                     .liquidGlass(
                         shape = CircleShape,
-                        tone = if (evActive) GlassTone.Selected else GlassTone.CameraOverlay,
+                        tone = if (evActive) GlassTone.Accent else GlassTone.CameraOverlay,
                         interactionSource = evInteraction,
                         pressedScale = 0.92f
                     )
@@ -1018,7 +1018,7 @@ fun CameraLensControlPills(
                 Icon(
                     imageVector = SnapTaskIcons.Sun,
                     contentDescription = null,
-                    tint = if (evActive) colors.flash else colors.text,
+                    tint = if (evActive) colors.onFlash else Color(0xFFFFFDF9),
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
@@ -1026,7 +1026,7 @@ fun CameraLensControlPills(
                         controller.exposureIndex,
                         controller.exposureStep
                     ),
-                    color = if (evActive) colors.flash else colors.text,
+                    color = if (evActive) colors.onFlash else Color(0xFFFFFDF9),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold
                 )

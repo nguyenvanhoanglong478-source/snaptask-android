@@ -1681,7 +1681,7 @@ private fun BeforeAfterComparisonBox(
                         ) {
                             Text(
                                 text = if (showingAfter) "Chạm để xem ảnh TRƯỚC" else "Chạm để lật sang ảnh SAU",
-                                color = colors.text,
+                                color = Color(0xFFFFFDF9),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1723,12 +1723,12 @@ private fun RetakeAfterPillButton(
         Icon(
             imageVector = SnapTaskIcons.Retake,
             contentDescription = null,
-            tint = colors.text,
+            tint = Color(0xFFFFFDF9),
             modifier = Modifier.size(14.dp)
         )
         Text(
             text = "Chụp lại SAU",
-            color = colors.text,
+            color = Color(0xFFFFFDF9),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
         )
@@ -1762,7 +1762,7 @@ private fun ExpandPhotoButton(
         Icon(
             imageVector = ExpandPhotoIcon,
             contentDescription = "Xem ảnh toàn màn hình",
-            tint = colors.text,
+            tint = Color(0xFFFFFDF9),
             modifier = Modifier.size(18.dp)
         )
     }
@@ -2078,7 +2078,7 @@ private fun CompareBadgeTag(
     ) {
         Text(
             text = text,
-            color = if (isAfter) colors.onFlash else colors.text,
+            color = if (isAfter) colors.onFlash else Color(0xFFFFFDF9),
             fontSize = 12.sp,
             fontWeight = FontWeight.ExtraBold
         )

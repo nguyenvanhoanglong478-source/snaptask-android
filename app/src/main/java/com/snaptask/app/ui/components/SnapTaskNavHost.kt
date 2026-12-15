@@ -88,9 +88,18 @@ fun SnapTaskNavHost(
 
     val activeDockTab = SnapMotion.dockTabForScreen(currentScreen)
     var lastDockTab by remember { mutableStateOf(activeDockTab ?: DockTab.TODAY) }
+    var lastDockScreen by remember {
+        mutableStateOf(if (activeDockTab != null) currentScreen else ScreenState.HOME)
+    }
     if (activeDockTab != null) {
         lastDockTab = activeDockTab
+        lastDockScreen = currentScreen
     }
+
+    // Group all 5 dock-hosted tabs under a single AnimatedContent host state so switching
+    // between bottom-dock tabs swaps immediately without double-rendering two full screens into
+    // the GraphicsLayer simultaneously, keeping the gliding Liquid Glass dock 100% locked at 60/120fps.
+    val animatedHostKey = if (activeDockTab != null) ScreenState.HOME else currentScreen
     val dockBackdropState = rememberLiquidGlassBackdropState()
 
     Box(
@@ -99,7 +108,7 @@ fun SnapTaskNavHost(
             .background(colors.bg)
     ) {
         AnimatedContent(
-            targetState = currentScreen,
+            targetState = animatedHostKey,
             transitionSpec = {
                 SnapMotion.screenTransition(initialState, targetState)
             },
@@ -113,8 +122,9 @@ fun SnapTaskNavHost(
                         Modifier
                     }
                 )
-        ) { screen ->
-            when (screen) {
+        ) { hostScreen ->
+            val renderScreen = if (hostScreen == ScreenState.HOME) lastDockScreen else hostScreen
+            when (renderScreen) {
                 ScreenState.CAMERA_CREATOR -> {
                     CameraCreatorScreen(
                         tasks = tasks,
@@ -225,7 +235,7 @@ fun SnapTaskNavHost(
                                 onClose = onBackFromAfterProof
                             )
                         }
-                        screen == currentScreen -> {
+                        renderScreen == currentScreen -> {
                             LaunchedEffect(Unit) { onInvalidTaskFallback() }
                         }
                         else -> Box(modifier = Modifier.fillMaxSize())
@@ -249,7 +259,7 @@ fun SnapTaskNavHost(
                                 onOpenShareCard = onOpenShareCard
                             )
                         }
-                        screen == currentScreen -> {
+                        renderScreen == currentScreen -> {
                             LaunchedEffect(Unit) { onInvalidTaskFallback() }
                         }
                         else -> Box(modifier = Modifier.fillMaxSize())
@@ -265,7 +275,7 @@ fun SnapTaskNavHost(
                                 onClose = onCloseShareCard
                             )
                         }
-                        screen == currentScreen -> {
+                        renderScreen == currentScreen -> {
                             LaunchedEffect(Unit) { onInvalidTaskFallback() }
                         }
                         else -> Box(modifier = Modifier.fillMaxSize())
@@ -274,7 +284,7 @@ fun SnapTaskNavHost(
             }
         }
 
-        // Single stationary FloatingBottomDock across all main tabs — refracts live content scrolling behind it.
+        // Stationary single-pass Liquid Glass dock with smooth spring-gliding active lens.
         AnimatedVisibility(
             visible = activeDockTab != null,
             enter = fadeIn(tween(150, easing = SnapMotion.EmphasizedDecelerate)) +
