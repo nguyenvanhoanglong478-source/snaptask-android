@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -106,7 +107,7 @@ fun FloatingBottomDock(
                 .liquidGlass(
                     shape = dockShape,
                     tone = GlassTone.Dock,
-                    borderWidth = 1.dp,
+                    borderWidth = 0.75.dp,
                     useBackdrop = true
                 )
                 .padding(horizontal = 6.dp, vertical = 6.dp)
@@ -185,7 +186,7 @@ fun FloatingBottomDock(
                                 tone = GlassTone.Accent,
                                 interactionSource = shutterInteraction,
                                 pressedScale = 0.91f,
-                                borderWidth = 1.2.dp,
+                                borderWidth = 0.85.dp,
                                 useBackdrop = false
                             )
                             .clickable(
@@ -505,7 +506,7 @@ fun SnapSwitch(
     ) {
         Box(
             modifier = Modifier
-                .offset(x = thumbOffset)
+                .offset { IntOffset(thumbOffset.roundToPx(), 0) }
                 .size(20.dp)
                 .clip(CircleShape)
                 .background(thumbColor)

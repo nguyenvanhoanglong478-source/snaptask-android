@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,22 +21,24 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -59,8 +60,8 @@ import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import com.snaptask.app.ui.components.DockTab
 import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.LocalBackdropInvalidator
 import com.snaptask.app.ui.components.SnapCheckbox
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.SnapDateHelper
@@ -91,12 +92,21 @@ fun BoardScreen(
     onToggleTaskStatus: (Task) -> Unit,
     onOpenCamera: () -> Unit,
     onOpenFolders: () -> Unit,
-    onSelectDockTab: (DockTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
     val nowMillis = rememberLifecycleTickerMillis(intervalMs = 30_000L)
     var groupMode by rememberSaveable { mutableIntStateOf(0) }
+    val rowListState = rememberLazyListState()
+    val backdropInvalidator = LocalBackdropInvalidator.current
+    LaunchedEffect(rowListState, backdropInvalidator) {
+        val invalidate = backdropInvalidator ?: return@LaunchedEffect
+        snapshotFlow {
+            rowListState.firstVisibleItemIndex to rowListState.firstVisibleItemScrollOffset
+        }.collect {
+            invalidate()
+        }
+    }
 
     val columns = remember(groupMode, tasks, folders, nowMillis, colors.hm4, colors.urgent, colors.textMuted) {
         if (groupMode == 0) {
@@ -236,6 +246,7 @@ fun BoardScreen(
             )
 
             LazyRow(
+                state = rowListState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),

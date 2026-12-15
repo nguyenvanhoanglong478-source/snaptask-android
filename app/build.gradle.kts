@@ -13,8 +13,8 @@ android {
         applicationId = "com.snaptask.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 13
-        versionName = "3.2.4"
+        versionCode = 14
+        versionName = "3.2.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

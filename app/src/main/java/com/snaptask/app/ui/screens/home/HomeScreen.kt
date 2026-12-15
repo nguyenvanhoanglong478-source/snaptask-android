@@ -54,7 +54,6 @@ import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
-import com.snaptask.app.ui.components.DockTab
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.LocalBackdropInvalidator
 import com.snaptask.app.ui.components.SnapDateHelper
@@ -107,7 +106,6 @@ fun HomeScreen(
     onOpenCalendar: (Long) -> Unit,
     onOpenRecap: () -> Unit,
     onOpenFolders: () -> Unit,
-    onSelectDockTab: (DockTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors

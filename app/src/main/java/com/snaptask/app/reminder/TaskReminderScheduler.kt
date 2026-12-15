@@ -83,12 +83,8 @@ object TaskReminderScheduler {
                 true
             } catch (_: SecurityException) {
                 try {
-                    // Priority #2 Fallback: setExactAndAllowWhileIdle
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, receiverPendingIntent)
-                    } else {
-                        alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerTime, receiverPendingIntent)
-                    }
+                    // Priority #2 Fallback: setExactAndAllowWhileIdle (minSdk 24 >= API 23)
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, receiverPendingIntent)
                     true
                 } catch (_: SecurityException) {
                     false
@@ -99,11 +95,7 @@ object TaskReminderScheduler {
 
         // Priority #3 Fallback: Doze-compatible inexact alarm when exact alarm permission is denied/revoked
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, receiverPendingIntent)
-            } else {
-                alarmManager.set(AlarmManager.RTC_WAKEUP, triggerTime, receiverPendingIntent)
-            }
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, receiverPendingIntent)
         } catch (_: SecurityException) {
             try {
                 alarmManager.set(AlarmManager.RTC_WAKEUP, triggerTime, receiverPendingIntent)

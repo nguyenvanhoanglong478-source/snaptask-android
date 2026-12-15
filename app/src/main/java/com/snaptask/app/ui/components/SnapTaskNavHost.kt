@@ -169,8 +169,7 @@ fun SnapTaskNavHost(
                         onSaveQuickNote = onSaveQuickNote,
                         onOpenCalendar = onOpenCalendar,
                         onOpenRecap = onOpenRecap,
-                        onOpenFolders = onOpenFolders,
-                        onSelectDockTab = onSelectDockTab
+                        onOpenFolders = onOpenFolders
                     )
                 }
 
@@ -182,8 +181,7 @@ fun SnapTaskNavHost(
                         onOpenHeatmap = onOpenHeatmap,
                         onOpenCamera = onOpenCamera,
                         onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.CALENDAR) },
-                        onToggleTask = onToggleTaskStatus,
-                        onSelectDockTab = onSelectDockTab
+                        onToggleTask = onToggleTaskStatus
                     )
                 }
 
@@ -192,9 +190,7 @@ fun SnapTaskNavHost(
                         tasks = tasks,
                         isLoading = isLoadingTasks,
                         folders = folderConfig.folders,
-                        onOpenCalendar = onOpenCalendar,
-                        onOpenCamera = onOpenCamera,
-                        onSelectDockTab = onSelectDockTab
+                        onOpenCalendar = onOpenCalendar
                     )
                 }
 
@@ -208,9 +204,7 @@ fun SnapTaskNavHost(
                         onToggleSmartProof = onToggleSmartProof,
                         onMoveFolder = onMoveFolder,
                         onSaveFolder = onSaveFolder,
-                        onDeleteFolder = onDeleteFolder,
-                        onOpenCamera = onOpenCamera,
-                        onSelectDockTab = onSelectDockTab
+                        onDeleteFolder = onDeleteFolder
                     )
                 }
 
@@ -222,8 +216,7 @@ fun SnapTaskNavHost(
                         onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.BOARD) },
                         onToggleTaskStatus = onToggleTaskStatus,
                         onOpenCamera = onOpenCamera,
-                        onOpenFolders = onOpenFolders,
-                        onSelectDockTab = onSelectDockTab
+                        onOpenFolders = onOpenFolders
                     )
                 }
 

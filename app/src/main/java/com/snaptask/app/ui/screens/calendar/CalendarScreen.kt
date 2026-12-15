@@ -13,12 +13,12 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,8 +51,8 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.snaptask.app.domain.model.Task
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import com.snaptask.app.ui.components.DockTab
 import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.LocalBackdropInvalidator
 import com.snaptask.app.ui.components.SnapCheckbox
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.SnapDateHelper
@@ -76,7 +77,6 @@ fun CalendarScreen(
     onOpenCamera: () -> Unit,
     onTaskClick: (Task) -> Unit,
     onToggleTask: (Task) -> Unit,
-    onSelectDockTab: (DockTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
@@ -162,12 +162,24 @@ fun CalendarScreen(
         )
     }
 
+    val listState = rememberLazyListState()
+    val backdropInvalidator = LocalBackdropInvalidator.current
+    LaunchedEffect(listState, backdropInvalidator) {
+        val invalidate = backdropInvalidator ?: return@LaunchedEffect
+        snapshotFlow {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }.collect {
+            invalidate()
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(colors.bg)
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),

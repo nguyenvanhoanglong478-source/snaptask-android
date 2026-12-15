@@ -1,89 +1,97 @@
-# SnapTask (Locket × Notion) - Android Application
+# SnapTask Android (v3.2.5)
 
-> **Snap-to-Do & Visual Task Manager**  
-> Ứng dụng ghi chú việc cần làm bằng hình ảnh trực quan, lấy cảm hứng từ camera & widget tương tác tức thì của **Locket** kết hợp với cấu trúc phân loại khoa học của **Notion**. Tối ưu hóa đặc biệt cho các dòng máy Android phân khúc phổ thông / giá rẻ (Low-End Devices).
-
----
-
-## 📸 1. Triết lý Sản phẩm: Locket × Notion
-
-* **Từ Locket:**
-  * **Camera-First:** Mở app là có thể bấm chụp ngay lập tức (<0.5s).
-  * **Interactive Home Widget:** Đưa hình ảnh việc cần làm trực tiếp lên màn hình chính. Bấm "✓ Xong ngay" trực tiếp trên Widget mà không cần mở app.
-  * **Visual Feed:** Xem danh sách việc dưới dạng lưới ảnh trực quan, dễ liên tưởng hơn text thuần túy.
-* **Từ Notion:**
-  * **Cấu trúc dữ liệu Block:** Mỗi ảnh chụp là một Cover Image gắn liền với Tiêu đề, Danh mục (Tags), Mức độ ưu tiên (Priority), Hạn chót (Due Date) và Danh sách công việc con (Subtasks Checklist).
-  * **Đa góc nhìn (Multi-view):** Chuyển đổi linh hoạt giữa giao diện Lưới ảnh (Grid Feed) và Bảng Kanban (Board View: Cần làm - Đang làm - Đã xong).
+Ứng dụng quản lý công việc bằng hình ảnh kết hợp trải nghiệm chụp tức thì kiểu **Locket** với cấu trúc tổ chức theo thư mục, bảng Kanban, lịch tháng và bản đồ nhiệt kiểu **Notion**. Thiết kế theo ngôn ngữ **Vermilion Paper** (Sáng / Tối) kèm hiệu ứng quang học **Liquid Glass**, tối ưu cho cả máy Android RAM thấp (1GB đến 3GB).
 
 ---
 
-## ⚡ 2. Chiến lược Tối ưu hóa cho Máy Low-End (1GB - 3GB RAM)
+## 1. Tính năng nổi bật
 
-1. **Chống tràn RAM (OOM) khi chụp ảnh:**
-   * CameraX được cấu hình chế độ `CAPTURE_MODE_MINIMIZE_LATENCY`.
-   * Sử dụng thuật toán `inSampleSize` kết hợp scale chính xác cạnh dài về tối đa 1280px (giữ nguyên tỷ lệ) trước khi xoay EXIF để hạ thấp đỉnh tiêu thụ RAM.
-   * Định dạng màu `ARGB_8888` đảm bảo chất lượng hình ảnh sắc nét, trung thực sau khi đã giới hạn kích thước về 1280px.
-2. **Nén ảnh chuẩn WebP:**
-   * Tự động nén ảnh chụp sang WebP chất lượng 78%, giảm dung lượng tệp từ ~5MB xuống chỉ còn **120KB - 250KB** (tiết kiệm 90% bộ nhớ trong).
-   * Tự động sinh thêm ảnh Thumbnail (360px WebP, ~20KB) riêng cho Widget và Grid View.
-3. **Quản lý Cache & Thu dọn bộ nhớ:**
-   * Giới hạn RAM Cache của thư viện Coil tối đa 15% RAM khả dụng.
-   * Lắng nghe tín hiệu `onTrimMemory()` của hệ điều hành để dọn sạch bộ đệm Bitmap ngay khi máy có dấu hiệu thiếu RAM.
-4. **Tối ưu kích thước file APK (< 12MB):**
-   * Bật R8 Full Mode & ProGuard loại bỏ code thừa.
-   * Bật **ABI Splits** tạo riêng 2 gói APK tối ưu: `armeabi-v7a` (32-bit đời cũ) và `arm64-v8a` (64-bit).
+- **Camera-First & Ảnh Trước / Sau (Before / After Proof):**
+  - Mở app vào thẳng ống kính chụp (`CameraCreatorScreen`), hỗ trợ lấy nét chạm, thu phóng chụm hoặc nút nhanh `1× / 2×`, bù sáng `EV`, chọn ảnh thư viện và tạo ghi chú chữ nhanh.
+  - Chế độ **Flash Bật (Torch-Synced AE)** bật đèn liên tục rồi tự động đo sáng `AE/AWB/AF` ngay dưới ánh đèn trước khi bấm màn trập, giúp ảnh luôn sáng rõ ánh flash và không bị chói trắng trên các máy Xiaomi/HyperOS.
+  - Chụp ảnh kết quả (`CameraAfterProofScreen`) có lớp ảnh Trước mờ để gióng góc, so sánh trực quan 3 chế độ (**Tách đôi**, **Cạnh nhau**, **Lật 3D**) và xuất **Thẻ chia sẻ (Share Card)** 9:16 / 1:1.
+- **Tổ chức công việc đa góc nhìn (10 màn hình):**
+  - `HomeScreen`: Dòng việc ảnh Polaroid, bộ lọc thông minh (`Cần làm`, `Đã xong`, `Gấp & Trễ`, `Trước / Sau`) và lưới Bento 2 cột.
+  - `CalendarScreen` & `HeatmapScreen`: Lịch tháng (chế độ ảnh kỷ niệm / chấm tiến độ) và bản đồ nhiệt 12 tuần / cả năm cùng biểu đồ khung giờ hoàn thành.
+  - `BoardScreen`: Bảng tiến độ Kanban theo trạng thái hoặc theo thư mục.
+  - `FolderManagerScreen`: Tạo, đổi màu/biểu tượng, sắp xếp thư mục tùy chỉnh, bật/tắt thư mục thông minh và xem/dọn bộ nhớ đệm ảnh.
+  - `TaskDetailScreen`, `WeeklyRecapScreen`, `ShareCardScreen`: Chỉnh sửa chi tiết, bước nhỏ (subtasks), hạn chót, tổng kết tuần và chia sẻ.
+- **3 Tiện ích màn hình chính (Jetpack Glance 1.1.1):**
+  - **SnapTask Focus (2×2)**, **Locket Focus (2×2)** và **Notion Stack (4×2)** tự đồng bộ tức thì theo Room `Flow`, đánh dấu hoàn thành hoặc chuyển việc ngay ngoài màn hình chính, mở thẳng chi tiết công việc theo chuẩn Android 12+ và có giao diện dự phòng an toàn.
+- **Nhắc nhở & Chuông báo thức chính xác:**
+  - Lên lịch nhắc nhở và báo thức qua `AlarmManager`, khôi phục sau khi khởi động lại (`BootReceiver`), thao tác Hoàn thành / Báo lại 10 phút / Tắt chuông trực tiếp từ thanh thông báo.
 
 ---
 
-## 🛠️ 3. Cấu trúc Dự án (Architecture)
+## 2. Công nghệ & Tối ưu hiệu năng
 
-```
+| Thành phần | Phiên bản / Cấu hình |
+| :--- | :--- |
+| Ngôn ngữ & Build | Kotlin `2.0.21`, KSP `2.0.21-1.0.26`, AGP `8.3.1`, Gradle `8.5` |
+| Giao diện | Jetpack Compose (BOM `2024.10.01`), Material 3, AGSL `RuntimeShader` (API 33+) |
+| Máy ảnh | CameraX `1.4.1` (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-view`) |
+| Lưu trữ cục bộ | Room `2.6.1` (schema `version = 3` bảo toàn dữ liệu nâng cấp), `SharedPreferences` |
+| Widget | Jetpack Glance `1.1.1` (`glance-appwidget`, `glance-material3`) |
+| Ảnh & Bộ nhớ | Coil `2.6.0` (`RGB_565`, RAM cache tối đa 15%, disk cache 50MB), WebP 1280px (chất lượng 78%) |
+| Đóng gói | R8 Full Mode + Resource Shrinking + ABI Splits (`arm64-v8a` ~3.96 MB, `armeabi-v7a` ~3.96 MB) |
+| Hỗ trợ thiết bị | `minSdk = 24` (Android 7.0), `targetSdk = 34`, `compileSdk = 34`, `largeHeap = false` |
+
+---
+
+## 3. Cấu trúc mã nguồn
+
+```text
 snaptask-android/
 ├── .github/workflows/
-│   └── build_apk.yml           # CI/CD tự động build APK trên GitHub Actions
+│   └── build_apk.yml              # CI/CD: Unit Tests -> Lint (0 Fatal/Error) -> Build APK -> Kiểm tra < 12 MiB
 ├── app/
-│   ├── schemas/                # Room schema JSON (version 3) cho migration an toàn
-│   ├── src/main/
-│   │   ├── java/com/snaptask/app/
-│   │   │   ├── SnapTaskApplication.kt    # Khởi tạo DB, Coil cache, dọn cache ở nền
-│   │   │   ├── data/
-│   │   │   │   ├── local/               # Room Entity, DAO, AppDatabase, Converters
-│   │   │   │   └── repository/          # TaskRepository, TaskRepositoryImpl (Offline-first)
-│   │   │   ├── domain/model/            # Task, TaskPriority, TaskStatus, TaskTag, SubTask
-│   │   │   ├── reminder/                # AlarmSoundPlayer, BootReceiver, NotificationActionReceiver, TaskReminderReceiver, TaskReminderScheduler
-│   │   │   ├── ui/
-│   │   │   │   ├── MainActivity.kt      # Điều hướng Compose, BackHandler, Deep link
-│   │   │   │   ├── theme/               # Design System: Color, Type, Theme, SnapTaskIcons
-│   │   │   │   └── screens/
-│   │   │   │       ├── home/            # Grid & Bento Feed, Tag Filter, Floating Dock
-│   │   │   │       ├── camera/          # CameraCreatorScreen, CameraAfterProofScreen
-│   │   │   │       ├── detail/          # TaskDetailScreen
-│   │   │   │       └── board/           # Kanban Board View
-│   │   │   ├── widget/                  # Jetpack Glance Home Screen Widgets (SnapTask, Locket, Notion)
-│   │   │   └── util/                    # ImageCompressor, FileUtils, NotificationPermissionHelper
-│   │   └── res/                         # Strings, Colors, Themes, AppWidgetProvider XML, AVD Splash
-│   ├── build.gradle.kts                 # Cấu hình ABI splits, R8, Jetpack Compose, Kapt
-│   └── proguard-rules.pro               # Quy tắc tối ưu hóa ProGuard/R8
-├── build_apk.ps1                        # Script kiểm tra môi trường và build tự động
+│   ├── schemas/                   # Room schema JSON (v3) cho kiểm tra migration
+│   ├── proguard-rules.pro         # Luật R8 Full Mode (Room, Glance 1.1.1/Protobuf, CameraX, Reminder)
+│   ├── build.gradle.kts           # Cấu hình ABI splits, KSP, R8, phiên bản ứng dụng
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml
+│       │   ├── java/com/snaptask/app/
+│       │   │   ├── SnapTaskApplication.kt
+│       │   │   ├── data/          # local/ (Room DB, DAO, Entity, Converters), preferences/, repository/
+│       │   │   ├── domain/model/  # Task, SubTask, TaskPriority
+│       │   │   ├── reminder/      # TaskReminderScheduler, TaskReminderReceiver, NotificationActionReceiver, BootReceiver
+│       │   │   ├── ui/
+│       │   │   │   ├── MainActivity.kt
+│       │   │   │   ├── components/ # LiquidGlass, SnapMotion, SnapPopComponents, SnapTaskNavHost
+│       │   │   │   ├── screens/    # camera, home, board, calendar, heatmap, folders, detail, editor, recap, share
+│       │   │   │   └── theme/      # Color (Vermilion Paper), Theme, Type (Be Vietnam Pro), SnapTaskIcons
+│       │   │   ├── util/          # ImageCompressor, FileUtils, DateTimeUtils, NotificationPermissionHelper
+│       │   │   └── widget/        # BaseFocusGlanceWidget, SnapTaskWidget, LocketFocusWidget, NotionStackWidget, Updater, Helpers
+│       │   └── res/               # Drawables, fonts, layouts, raw/keep.xml, values, widget xml
+│       └── test/                  # 65 JVM Unit Tests (11 bộ kiểm thử độc lập)
+├── gradle/
+│   ├── libs.versions.toml         # Version catalog tập trung
+│   └── wrapper/
+├── build_apk.ps1                  # Script kiểm tra môi trường và build nhanh trên Windows
+├── CHANGELOG.md                   # Lịch sử phát hành chi tiết theo từng phiên bản
+├── PROGRESS.md                    # Bảng theo dõi tiến độ kỹ thuật & chất lượng dự án
 └── README.md
 ```
 
 ---
 
-## 🚀 4. Hướng dẫn Build APK Tự Động
+## 4. Hướng dẫn Build & Tải APK
 
-### Cách 1: Tự động hoàn toàn qua GitHub Actions (Khuyên dùng - Không cần cài gì trên máy)
-1. Đẩy mã nguồn dự án lên một kho lưu trữ GitHub bất kỳ (Private hoặc Public).
-2. GitHub Actions sẽ tự động kích hoạt workflow `.github/workflows/build_apk.yml`.
-3. Sau khoảng 2-3 phút, truy cập tab **Actions** $\rightarrow$ Click vào bản build mới nhất $\rightarrow$ Tải trực tiếp artifact `SnapTask-Debug-APK` về điện thoại để cài đặt.
+### Cách 1: Tải trực tiếp từ GitHub Actions (Khuyên dùng)
+1. Mỗi khi push lên nhánh `main` (hoặc chạy tay `workflow_dispatch`), workflow [`.github/workflows/build_apk.yml`](.github/workflows/build_apk.yml) tự động chạy:
+   - `./gradlew testDebugUnitTest`
+   - `./gradlew lintDebug` (chặn build nếu có bất kỳ lỗi `Fatal` hoặc `Error` nào)
+   - `./gradlew assembleDebug assembleRelease`
+   - Kiểm tra dung lượng từng gói Release per-ABI bắt buộc `< 12 MiB`.
+2. Mở tab **Actions** trên GitHub -> chọn lượt chạy xanh mới nhất -> tải **`SnapTask-Release-APK`** và giải nén cài file **`app-arm64-v8a-release.apk`** (điện thoại Android 64-bit phổ thông) hoặc `app-armeabi-v7a-release.apk` (máy 32-bit cũ).
 
-### Cách 2: Build bằng Android Studio trên máy
-1. Mở thư mục `snaptask-android` bằng **Android Studio**.
-2. Đợi Gradle đồng bộ các thư viện (Sync Project with Gradle Files).
-3. Chọn menu **Build** $\rightarrow$ **Build Bundle(s) / APK(s)** $\rightarrow$ **Build APK(s)**.
-
-### Cách 3: Chạy script PowerShell
-Mở PowerShell tại thư mục dự án và chạy:
+### Cách 2: Build cục bộ bằng Android Studio hoặc PowerShell
+Yêu cầu **JDK 17** và **Android SDK (API 34)**:
 ```powershell
 .\build_apk.ps1
+```
+Hoặc chạy trực tiếp Gradle:
+```bash
+./gradlew testDebugUnitTest lintDebug assembleRelease
 ```

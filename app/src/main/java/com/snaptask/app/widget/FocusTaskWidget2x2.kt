@@ -1,19 +1,27 @@
 package com.snaptask.app.widget
 
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -31,8 +39,105 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.snaptask.app.R
+import com.snaptask.app.data.local.AppDatabase
+import com.snaptask.app.data.local.TaskEntity
 import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.util.DateTimeUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+
+/**
+ * Shared reactive Glance base for 2x2 Focus widgets (SnapTaskWidget & LocketFocusWidget),
+ * eliminating duplicated DB/bitmap/error-fallback boilerplate.
+ */
+abstract class BaseFocusGlanceWidget : GlanceAppWidget(errorUiLayout = R.layout.widget_error_layout) {
+
+    override fun onCompositionError(
+        context: Context,
+        glanceId: GlanceId,
+        appWidgetId: Int,
+        throwable: Throwable
+    ) {
+        WidgetFallbackRenderer.renderFallback(context, appWidgetId)
+    }
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val appContext = context.applicationContext
+        val dao = AppDatabase.getInstance(appContext).taskDao()
+
+        val initialAllTasks: List<TaskEntity> = withContext(Dispatchers.IO) {
+            runCatching { dao.getAllTasksFlow().first() }.getOrDefault(emptyList())
+        }
+        val initialOffset = SnapTaskWidgetUpdater.readStoredOffset(appContext)
+        val initialPending = WidgetTaskSelector.sortPendingForWidget(initialAllTasks)
+        val (initialTask, _) = WidgetTaskSelector.selectFocusTask(initialPending, initialOffset)
+        val initialPhotoKey = initialTask?.let { "${it.id}|${it.beforeImageUri}|${it.afterImageUri}|${it.isCompleted}" }
+        val initialBitmap: Bitmap? = withContext(Dispatchers.IO) {
+            loadFocusBitmap(initialTask)
+        }
+
+        provideContent {
+            val allTasks by remember {
+                dao.getAllTasksFlow().catch { emit(emptyList()) }
+            }.collectAsState(initial = initialAllTasks)
+            val offset by SnapTaskWidgetUpdater.locketOffsetFlow(appContext).collectAsState()
+
+            val pendingTasks = remember(allTasks) {
+                WidgetTaskSelector.sortPendingForWidget(allTasks)
+            }
+            val (task, taskIndex) = remember(pendingTasks, offset) {
+                WidgetTaskSelector.selectFocusTask(pendingTasks, offset)
+            }
+            val photoKey = task?.let { "${it.id}|${it.beforeImageUri}|${it.afterImageUri}|${it.isCompleted}" }
+            val bitmap = remember(photoKey) {
+                if (photoKey == initialPhotoKey && initialBitmap != null && !initialBitmap.isRecycled) {
+                    initialBitmap
+                } else {
+                    loadFocusBitmap(task)
+                }
+            }
+
+            GlanceTheme {
+                if (task == null) {
+                    EmptyWidgetContent2x2()
+                } else {
+                    FocusContent2x2(
+                        taskId = task.id,
+                        title = task.title,
+                        reminderTime = task.reminderTime,
+                        dueDate = task.dueDate,
+                        priority = task.priority,
+                        bitmap = bitmap,
+                        taskIndex = taskIndex,
+                        totalTasks = pendingTasks.size
+                    )
+                }
+            }
+        }
+    }
+
+    private fun loadFocusBitmap(task: TaskEntity?): Bitmap? {
+        val target = task ?: return null
+        val mainUri = if (target.isCompleted && !target.afterImageUri.isNullOrBlank()) {
+            target.afterImageUri
+        } else {
+            target.beforeImageUri
+        }
+        val pipUri = if (target.isCompleted && !target.afterImageUri.isNullOrBlank()) {
+            target.beforeImageUri
+        } else {
+            null
+        }
+        return WidgetBitmapHelper.createWidgetCompositeBitmap(
+            mainImageUri = mainUri,
+            miniPipImageUri = pipUri,
+            isCompleted = target.isCompleted,
+            outputSize = WidgetBitmapHelper.DEFAULT_WIDGET_SIZE
+        )
+    }
+}
 
 @Composable
 fun EmptyWidgetContent2x2() {

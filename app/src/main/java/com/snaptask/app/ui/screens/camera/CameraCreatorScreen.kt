@@ -84,6 +84,7 @@ import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.liquidGlassBackdropSource
 import com.snaptask.app.ui.components.liquidGlassLiveBitmapHost
+import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.components.rememberLiquidGlassBackdropState
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
 import com.snaptask.app.ui.screens.home.components.QuickNoteBottomSheet
@@ -205,8 +206,8 @@ fun CameraCreatorScreen(
 
     val isBusy = cameraController.isCapturing || isCompressingGallery
 
-    val nowMillis = System.currentTimeMillis()
-    val doneToday = remember(tasks) {
+    val nowMillis = rememberLifecycleTickerMillis(intervalMs = 60_000L)
+    val doneToday = remember(tasks, nowMillis / 60_000L) {
         tasks.count {
             it.isCompleted && SnapDateHelper.isSameDay(it.completedAt ?: it.createdAt, nowMillis)
         }
@@ -999,7 +1000,7 @@ fun CameraCreatorScreen(
                                     interactionSource = shutterInteraction,
                                     pressedScale = 0.91f,
                                     enabled = canShoot,
-                                    borderWidth = 1.5.dp,
+                                    borderWidth = 0.9.dp,
                                     useBackdrop = false
                                 )
                                 .clickable(
@@ -1040,7 +1041,7 @@ fun CameraCreatorScreen(
                                     .liquidGlass(
                                         shape = CircleShape,
                                         tone = GlassTone.Accent,
-                                        borderWidth = 1.dp,
+                                        borderWidth = 0.75.dp,
                                         useBackdrop = false
                                     )
                             )

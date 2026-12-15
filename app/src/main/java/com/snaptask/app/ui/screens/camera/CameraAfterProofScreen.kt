@@ -730,7 +730,7 @@ fun CameraAfterProofScreen(
                                     interactionSource = shutterInteraction,
                                     pressedScale = 0.91f,
                                     enabled = canShoot,
-                                    borderWidth = 1.5.dp,
+                                    borderWidth = 0.9.dp,
                                     useBackdrop = false
                                 )
                                 .clickable(
@@ -770,7 +770,7 @@ fun CameraAfterProofScreen(
                                     .liquidGlass(
                                         shape = CircleShape,
                                         tone = GlassTone.Accent,
-                                        borderWidth = 1.dp,
+                                        borderWidth = 0.75.dp,
                                         useBackdrop = false
                                     )
                             )

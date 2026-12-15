@@ -1,0 +1,41 @@
+# Lịch sử phiên bản (Changelog)
+
+Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
+
+## [3.2.5] - 2026-12-15
+### Cải tiến giao diện & Liquid Glass
+- Đưa độ mạnh khúc xạ quang học AGSL về mức tự nhiên (`24px - 34px`), giảm mạnh độ đậm viền kính xuống đường hairline mảnh tinh tế (`0.75dp`), bỏ lớp vẽ viền chồng dày ở bản 3.2.4.
+- Giữ nguyên hiệu ứng Liquid Glass trực tiếp trên màn hình chụp qua bộ đệm `TextureView` an toàn và mở rộng đồng bộ nền kính khi cuộn trên cả 4 tab thanh dock (`Hôm nay`, `Lịch / Heat map`, `Bảng`, `Thư mục`).
+
+### Dọn code, sửa lỗi nhỏ & tối ưu kho lưu trữ
+- Tách lớp dùng chung `BaseFocusGlanceWidget` cho `SnapTaskWidget` và `LocketFocusWidget` (loại bỏ ~120 dòng trùng lặp).
+- Xóa nút debug `TEST THỬ (SAU 5 GIÂY)` khỏi hộp chọn giờ nhắc (`ReminderPickerDialog`), thay bằng nút `+5 phút` thực tế và bổ sung hướng dẫn cấp quyền Báo thức chính xác trên Android 12+.
+- Sửa toàn bộ cảnh báo Lint ứng dụng có thể khắc phục: lambda `Modifier.offset` ở `SnapSwitch`, bỏ nhánh `SDK_INT >= M` thừa ở `TaskReminderScheduler`, chuẩn hóa tài nguyên chuỗi `@string` ở `widget_error_layout.xml` và khai báo `tools:targetApi="s"` cho 3 file cấu hình widget.
+- Gỡ bỏ các tham số truyền thừa (`onSelectDockTab`, `onOpenCamera`) và import không dùng trên các màn hình chính; tối ưu `FolderManagerScreen` chỉ đo dung lượng đĩa khi số ảnh hoặc cache thay đổi.
+- Dọn sạch các tệp di sản v1/v2 khỏi Git (`open_apk_folder.bat`, `start_preview.bat`, `preview/index.html`), chuẩn hóa `.gitignore`, cập nhật `README.md`, `CHANGELOG.md` và `PROGRESS.md`.
+
+## [3.2.4] - 2026-12-15
+- Khôi phục hiệu ứng Liquid Glass trực tiếp trên `CameraCreatorScreen` và `CameraAfterProofScreen` bằng cơ chế chụp khung hình thu nhỏ (`<= 220px`) 2 bộ đệm luân phiên trực tiếp từ `TextureView`, tránh hoàn toàn việc ghi `AndroidView` vào `GraphicsLayer`.
+- Bổ sung đồng bộ `invalidateFrame()` khi `AsyncImage` tải xong ảnh, khi kéo thanh tách đôi Trước/Sau và khi cuộn `HomeScreen`.
+
+## [3.2.3] - 2026-12-15
+- Sửa triệt để các nguyên nhân gây sập ứng dụng: loại bỏ ghi lồng `GraphicsLayer.record()` ở `TaskDetailScreen`, chặn cấp phát `GraphicsLayer`/`RuntimeShader` thừa khi không có nền, cache `RenderEffect` bất biến theo khóa, bọc an toàn `SplashScreen.iconView` trên HyperOS và đặt `withTimeoutOrNull(8s)` cho 3 `BroadcastReceiver`.
+- Sửa triệt để cả 3 widget: nâng Jetpack Glance lên `1.1.1`, bổ sung đầy đủ luật R8 cho Glance/Protobuf/WorkManager/DataStore + `res/raw/keep.xml`, thay `OpenTaskActionCallback` bằng `actionStartActivity` tuân thủ BAL Android 12+, chuyển dữ liệu widget sang thu `Flow` trực tiếp trong `provideContent`, gom nhóm cập nhật bằng `Mutex` và thêm `widget_error_layout.xml`.
+- Sửa lỗi chụp Flash không có ánh sáng trên Xiaomi/HyperOS bằng cơ chế **Torch-Synced AE-Converged Capture** và đặt thứ tự bấm Flash sang `Tắt -> Bật -> Tự động -> Đèn pin`.
+
+## [3.2.2] - 2026-12-15
+- Sửa thanh đen trên đỉnh tai thỏ/đục lỗ bằng `notch.config` và `LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS`.
+- Gom nhóm các tab dưới thanh dock vào chung một host trạng thái kèm viên kính chọn trượt lò xo, loại bỏ hiện tượng giật thanh dock khi chuyển tab.
+- Khôi phục khung ngắm camera bo góc Locket gọn gàng.
+
+## [3.2.1] - 2026-12-14
+- Nâng CameraX lên `1.4.1`, giới thiệu shader AGSL Liquid Glass (`RuntimeShader` trên API 33+), sửa lỗi thanh trượt Trước/Sau, lật thẻ 3D và lớp gióng góc ảnh Trước khi chụp ảnh Sau.
+
+## [3.2.0] - 2026-12-14
+- Chuyển thanh dock cố định sang Liquid Glass, đồng bộ giao diện màn chụp theo chế độ Sáng/Tối, vẽ lại biểu tượng Bảng 2 cột và xây dựng `CameraXEngine` lấy nét/zoom/EV.
+
+## [3.1.0] - 2026-12-14
+- Tái thiết kế giao diện **Vermilion Paper** kèm logo **Shutter Seal**, nâng cấp **Kotlin 2.0.21 + KSP**, Compose BOM `2024.10.01`, SplashScreen AVD và bộ chuyển cảnh GPU nhẹ.
+
+## [3.0.0] - 2026-10-30
+- Kiến trúc hoàn chỉnh 10 màn hình, Room `version = 3`, 3 widget Glance, hệ thống nhắc giờ / báo thức và bộ kiểm thử tự động trên GitHub Actions.

@@ -105,6 +105,7 @@ import com.snaptask.app.ui.components.RoundIconButton
 import com.snaptask.app.ui.components.SnapCheckbox
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.SnapSegmentedControl
+import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -990,7 +991,7 @@ fun TaskDetailScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                val nowMillis = System.currentTimeMillis()
+                val nowMillis = rememberLifecycleTickerMillis(intervalMs = 30_000L)
                 val isTaskOverdue = DateTimeUtils.isOverdue(currentDueDate, isCompleted, nowMillis)
                 val dueLabel = currentDueDate?.let { DateTimeUtils.formatDueLabel(it, nowMillis) }
 
@@ -1473,7 +1474,7 @@ private fun BeforeAfterComparisonBox(
                             .liquidGlass(
                                 shape = CircleShape,
                                 tone = GlassTone.Accent,
-                                borderWidth = 1.5.dp
+                                borderWidth = 0.85.dp
                             ),
                         contentAlignment = Alignment.Center
                     ) {

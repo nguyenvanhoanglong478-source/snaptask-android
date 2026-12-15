@@ -15,13 +15,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +36,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -44,12 +45,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -66,8 +66,8 @@ import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import com.snaptask.app.ui.components.DockTab
 import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.LocalBackdropInvalidator
 import com.snaptask.app.ui.components.RoundIconButton
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.SnapSwitch
@@ -93,8 +93,6 @@ fun FolderManagerScreen(
     onMoveFolder: (index: Int, delta: Int) -> Unit,
     onSaveFolder: (editingId: String?, name: String, iconKey: String, colorHex: Long, makeDefault: Boolean) -> Unit,
     onDeleteFolder: (id: String) -> Unit,
-    onOpenCamera: () -> Unit,
-    onSelectDockTab: (DockTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
@@ -104,9 +102,12 @@ fun FolderManagerScreen(
     var cacheRefreshKey by remember { mutableIntStateOf(0) }
     var isClearingCache by remember { mutableStateOf(false) }
 
+    val imageFootprintKey = remember(tasks) {
+        Triple(tasks.size, tasks.count { it.hasImage }, tasks.count { it.hasProof })
+    }
     val storageStats by produceState(
         initialValue = "0 KB" to "0 KB",
-        key1 = tasks,
+        key1 = imageFootprintKey,
         key2 = cacheRefreshKey
     ) {
         value = withContext(Dispatchers.IO) {
@@ -157,12 +158,24 @@ fun FolderManagerScreen(
         showEditorSheet = true
     }
 
+    val listState = rememberLazyListState()
+    val backdropInvalidator = LocalBackdropInvalidator.current
+    LaunchedEffect(listState, backdropInvalidator) {
+        val invalidate = backdropInvalidator ?: return@LaunchedEffect
+        snapshotFlow {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }.collect {
+            invalidate()
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(colors.bg)
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),

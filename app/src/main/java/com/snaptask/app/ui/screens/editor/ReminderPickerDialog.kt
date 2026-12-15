@@ -60,10 +60,7 @@ fun ReminderPickerDialog(
     var selectedTime by remember { mutableStateOf(initialReminderTime) }
     var selectedType by remember { mutableStateOf(if (initialReminderType == "NONE") "NOTIFICATION" else initialReminderType) }
     val notificationsEnabled = remember { NotificationPermissionHelper.areNotificationsEnabled(context) }
-
-    fun setQuickSeconds(offsetSeconds: Int) {
-        selectedTime = System.currentTimeMillis() + offsetSeconds * 1000L
-    }
+    val exactAlarmsEnabled = remember { NotificationPermissionHelper.canScheduleExactAlarms(context) }
 
     fun setQuickTime(offsetMinutes: Int) {
         selectedTime = System.currentTimeMillis() + offsetMinutes * 60 * 1000L
@@ -165,6 +162,27 @@ fun ReminderPickerDialog(
                 }
             }
 
+            // Exact alarm permission guidance on Android 12+ when Alarm mode is selected
+            if (selectedType == "ALARM" && !exactAlarmsEnabled) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.urgent.copy(alpha = 0.12f))
+                        .border(1.dp, colors.urgent, RoundedCornerShape(12.dp))
+                        .clickable { NotificationPermissionHelper.openExactAlarmSettings(context) }
+                        .padding(10.dp)
+                ) {
+                    Text(
+                        text = "Chưa bật quyền Báo thức chính xác. Chạm để cấp quyền giúp chuông reo đúng giây.",
+                        color = colors.urgent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
@@ -249,36 +267,23 @@ fun ReminderPickerDialog(
             Spacer(modifier = Modifier.height(8.dp))
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Highlighted 5s Quick Test Button
-                val is5sSelected = selectedTime != null && (selectedTime!! - System.currentTimeMillis()) in 1..8000
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (is5sSelected) colors.flash else colors.elevated)
-                        .border(1.5.dp, if (is5sSelected) colors.flash else colors.borderHighlight, RoundedCornerShape(12.dp))
-                        .clickable { setQuickSeconds(5) }
-                        .padding(vertical = 11.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "TEST THỬ (SAU 5 GIÂY)",
-                            color = if (is5sSelected) colors.onFlash else colors.text,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        if (is5sSelected) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = "Đã chọn", color = colors.onFlash, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.elevated)
+                            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
+                            .clickable { setQuickTime(5) }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("+5 phút", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+
                     Box(
                         modifier = Modifier
                             .weight(1f)

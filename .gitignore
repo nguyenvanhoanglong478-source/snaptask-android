@@ -1,6 +1,25 @@
-# Build outputs and temporary files
-dist/
-build/
+# Gradle & Android build outputs
 .gradle/
+build/
+app/build/
+.kotlin/
+.cxx/
+captures/
+dist/
 *.apk
+*.aab
+*.ap_
 *.zip
+
+# Local SDK, IDE & signing secrets
+local.properties
+*.iml
+.idea/
+*.jks
+*.keystore
+*.hprof
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini

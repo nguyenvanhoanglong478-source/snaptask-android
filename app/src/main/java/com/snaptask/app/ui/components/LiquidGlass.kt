@@ -63,9 +63,8 @@ import kotlin.math.roundToInt
 /**
  * Optical surface presets for SnapTask's crystal-clear Liquid Glass controls.
  *
- * Uses low-blur optical softening (3.5-5.0dp) + high-curvature Snell bezel refraction (34-52px)
- * + prismatic chromatic RGB dispersion + bold dual dark/bright Fresnel rims so underlying photos,
- * cards, and live camera video visibly bend through sculpted crystal glass.
+ * Uses natural curved-bezel refraction (24-34px), subtle chromatic dispersion, and ultra-delicate
+ * hairline glass rims so controls blend cleanly over paper surfaces, photos, and live camera video.
  */
 enum class GlassTone {
     /** Crystal translucent glass for everyday buttons, chips, and icon controls. */
@@ -352,222 +351,222 @@ object LiquidGlassTokens {
         return when (tone) {
             GlassTone.Neutral -> if (isDark) {
                 LiquidGlassSpec(
-                    tintColor = Color(0x261B1917),
-                    fallbackFillTop = Color(0x38FFFFFF),
-                    fallbackFillBottom = Color(0x18FFFFFF),
-                    fallbackOuterEdge = Color(0x5CFFFFFF),
-                    specularTopLeft = Color(0xDEFFFFFF),
-                    specularMid = Color(0x38FFFFFF),
-                    specularBottomRight = Color(0x8FFFFFFF),
-                    blurRadiusDp = 3.8f,
-                    refractionPx = 42f,
-                    dispersionPx = 5.8f,
-                    vibrancy = 1.36f,
-                    rimStrength = 1.12f,
-                    edgeShadowStrength = 0.24f
+                    tintColor = Color(0x241B1917),
+                    fallbackFillTop = Color(0x26FFFFFF),
+                    fallbackFillBottom = Color(0x10FFFFFF),
+                    fallbackOuterEdge = Color(0x1AFFFFFF),
+                    specularTopLeft = Color(0x4DFFFFFF),
+                    specularMid = Color(0x0DFFFFFF),
+                    specularBottomRight = Color(0x29FFFFFF),
+                    blurRadiusDp = 4.0f,
+                    refractionPx = 28f,
+                    dispersionPx = 4.2f,
+                    vibrancy = 1.32f,
+                    rimStrength = 0.46f,
+                    edgeShadowStrength = 0.06f
                 )
             } else {
                 LiquidGlassSpec(
-                    tintColor = Color(0x2BFFFFFF),
-                    fallbackFillTop = Color(0xE0FFFFFF),
-                    fallbackFillBottom = Color(0xBFF1EBE0),
-                    fallbackOuterEdge = Color(0x4A181614),
-                    specularTopLeft = Color(0xFFFFFFFF),
-                    specularMid = Color(0x52181614),
-                    specularBottomRight = Color(0xF5FFFFFF),
-                    blurRadiusDp = 3.8f,
-                    refractionPx = 42f,
-                    dispersionPx = 5.0f,
-                    vibrancy = 1.28f,
-                    rimStrength = 1.15f,
-                    edgeShadowStrength = 0.22f
+                    tintColor = Color(0x29FFFFFF),
+                    fallbackFillTop = Color(0xD4FFFFFF),
+                    fallbackFillBottom = Color(0xB3F1EBE0),
+                    fallbackOuterEdge = Color(0x14181614),
+                    specularTopLeft = Color(0x80FFFFFF),
+                    specularMid = Color(0x14181614),
+                    specularBottomRight = Color(0x5CFFFFFF),
+                    blurRadiusDp = 4.0f,
+                    refractionPx = 28f,
+                    dispersionPx = 3.6f,
+                    vibrancy = 1.24f,
+                    rimStrength = 0.48f,
+                    edgeShadowStrength = 0.05f
                 )
             }
 
             GlassTone.Dock -> if (isDark) {
                 LiquidGlassSpec(
                     tintColor = Color(0x30161412),
-                    fallbackFillTop = Color(0xD626221E),
-                    fallbackFillBottom = Color(0xBF181513),
-                    fallbackOuterEdge = Color(0x61FFFFFF),
-                    specularTopLeft = Color(0xEBFFFFFF),
-                    specularMid = Color(0x3DFFFFFF),
-                    specularBottomRight = Color(0x9CFFFFFF),
-                    blurRadiusDp = 4.6f,
-                    refractionPx = 48f,
-                    dispersionPx = 6.5f,
-                    vibrancy = 1.40f,
-                    rimStrength = 1.15f,
-                    edgeShadowStrength = 0.30f
+                    fallbackFillTop = Color(0xCC24201C),
+                    fallbackFillBottom = Color(0xB8181513),
+                    fallbackOuterEdge = Color(0x1EFFFFFF),
+                    specularTopLeft = Color(0x57FFFFFF),
+                    specularMid = Color(0x10FFFFFF),
+                    specularBottomRight = Color(0x2EFFFFFF),
+                    blurRadiusDp = 5.0f,
+                    refractionPx = 34f,
+                    dispersionPx = 4.8f,
+                    vibrancy = 1.36f,
+                    rimStrength = 0.50f,
+                    edgeShadowStrength = 0.08f
                 )
             } else {
                 LiquidGlassSpec(
                     tintColor = Color(0x36FFFFFF),
-                    fallbackFillTop = Color(0xE8FFFFFF),
-                    fallbackFillBottom = Color(0xD4F3EDE3),
-                    fallbackOuterEdge = Color(0x4D181614),
-                    specularTopLeft = Color(0xFFFFFFFF),
-                    specularMid = Color(0x52181614),
-                    specularBottomRight = Color(0xFAFFFFFF),
-                    blurRadiusDp = 4.6f,
-                    refractionPx = 48f,
-                    dispersionPx = 5.8f,
-                    vibrancy = 1.30f,
-                    rimStrength = 1.16f,
-                    edgeShadowStrength = 0.24f
+                    fallbackFillTop = Color(0xDEFFFFFF),
+                    fallbackFillBottom = Color(0xC9F3EDE3),
+                    fallbackOuterEdge = Color(0x16181614),
+                    specularTopLeft = Color(0x8AFFFFFF),
+                    specularMid = Color(0x14181614),
+                    specularBottomRight = Color(0x66FFFFFF),
+                    blurRadiusDp = 5.0f,
+                    refractionPx = 34f,
+                    dispersionPx = 4.2f,
+                    vibrancy = 1.26f,
+                    rimStrength = 0.50f,
+                    edgeShadowStrength = 0.06f
                 )
             }
 
             GlassTone.Selected -> if (isDark) {
                 LiquidGlassSpec(
-                    tintColor = Color(0x42F05238),
-                    fallbackFillTop = Color(0x5CF05238),
-                    fallbackFillBottom = Color(0x33F05238),
-                    fallbackOuterEdge = Color(0x8CFF8E78),
-                    specularTopLeft = Color(0xF0FFB9AA),
-                    specularMid = Color(0x4DF05238),
-                    specularBottomRight = Color(0xB3FF8A73),
-                    blurRadiusDp = 3.8f,
-                    refractionPx = 34f,
-                    dispersionPx = 4.6f,
-                    vibrancy = 1.32f,
-                    rimStrength = 1.10f,
-                    edgeShadowStrength = 0.20f
+                    tintColor = Color(0x3DF05238),
+                    fallbackFillTop = Color(0x4AF05238),
+                    fallbackFillBottom = Color(0x24F05238),
+                    fallbackOuterEdge = Color(0x2EFF8E78),
+                    specularTopLeft = Color(0x5EFFB1A1),
+                    specularMid = Color(0x14F05238),
+                    specularBottomRight = Color(0x38FF826B),
+                    blurRadiusDp = 4.0f,
+                    refractionPx = 24f,
+                    dispersionPx = 3.4f,
+                    vibrancy = 1.28f,
+                    rimStrength = 0.44f,
+                    edgeShadowStrength = 0.05f
                 )
             } else {
                 LiquidGlassSpec(
-                    tintColor = Color(0x28CC321B),
-                    fallbackFillTop = Color(0x45EE5E45),
-                    fallbackFillBottom = Color(0x24CC321B),
-                    fallbackOuterEdge = Color(0x6BCC321B),
-                    specularTopLeft = Color(0xFFFFFFFF),
-                    specularMid = Color(0x61CC321B),
-                    specularBottomRight = Color(0xE0F7A899),
-                    blurRadiusDp = 3.8f,
-                    refractionPx = 34f,
-                    dispersionPx = 4.2f,
-                    vibrancy = 1.24f,
-                    rimStrength = 1.10f,
-                    edgeShadowStrength = 0.18f
+                    tintColor = Color(0x24CC321B),
+                    fallbackFillTop = Color(0x36EE5E45),
+                    fallbackFillBottom = Color(0x1ACC321B),
+                    fallbackOuterEdge = Color(0x1FCC321B),
+                    specularTopLeft = Color(0x75FFFFFF),
+                    specularMid = Color(0x1ACC321B),
+                    specularBottomRight = Color(0x4DF7A899),
+                    blurRadiusDp = 4.0f,
+                    refractionPx = 24f,
+                    dispersionPx = 3.0f,
+                    vibrancy = 1.20f,
+                    rimStrength = 0.44f,
+                    edgeShadowStrength = 0.04f
                 )
             }
 
             GlassTone.Accent -> if (isDark) {
                 LiquidGlassSpec(
                     tintColor = Color(0xE8F55B40),
-                    fallbackFillTop = Color(0xF5FF7058),
-                    fallbackFillBottom = Color(0xEAD83B22),
-                    fallbackOuterEdge = Color(0xA6FFB5A6),
-                    specularTopLeft = Color(0xF5FFFFFF),
-                    specularMid = Color(0x5CFFD4C9),
-                    specularBottomRight = Color(0xC7FFA491),
-                    blurRadiusDp = 4.2f,
-                    refractionPx = 36f,
-                    dispersionPx = 4.6f,
-                    vibrancy = 1.26f,
-                    rimStrength = 1.14f,
-                    edgeShadowStrength = 0.22f
+                    fallbackFillTop = Color(0xF2FF7058),
+                    fallbackFillBottom = Color(0xE6D83B22),
+                    fallbackOuterEdge = Color(0x33FFB5A6),
+                    specularTopLeft = Color(0x6BFFFFFF),
+                    specularMid = Color(0x1AFFD4C9),
+                    specularBottomRight = Color(0x3DFFA491),
+                    blurRadiusDp = 4.5f,
+                    refractionPx = 26f,
+                    dispersionPx = 3.5f,
+                    vibrancy = 1.24f,
+                    rimStrength = 0.48f,
+                    edgeShadowStrength = 0.06f
                 )
             } else {
                 LiquidGlassSpec(
                     tintColor = Color(0xE8C42D17),
-                    fallbackFillTop = Color(0xF5DD3B22),
-                    fallbackFillBottom = Color(0xEEB02410),
-                    fallbackOuterEdge = Color(0x7A7A1508),
-                    specularTopLeft = Color(0xFAFFFFFF),
-                    specularMid = Color(0x61FFCABD),
-                    specularBottomRight = Color(0xC7FF9C87),
-                    blurRadiusDp = 4.2f,
-                    refractionPx = 36f,
-                    dispersionPx = 4.4f,
-                    vibrancy = 1.24f,
-                    rimStrength = 1.14f,
-                    edgeShadowStrength = 0.22f
+                    fallbackFillTop = Color(0xF2DD3B22),
+                    fallbackFillBottom = Color(0xEBB02410),
+                    fallbackOuterEdge = Color(0x247A1508),
+                    specularTopLeft = Color(0x70FFFFFF),
+                    specularMid = Color(0x1AFFCABD),
+                    specularBottomRight = Color(0x3DFF9C87),
+                    blurRadiusDp = 4.5f,
+                    refractionPx = 26f,
+                    dispersionPx = 3.2f,
+                    vibrancy = 1.22f,
+                    rimStrength = 0.48f,
+                    edgeShadowStrength = 0.06f
                 )
             }
 
-            // Sculpted high-refraction optical crystal glass floating directly over live camera & photos
+            // Ultra-clear optical water-glass floating directly over live camera viewfinder & photos
             GlassTone.CameraOverlay -> LiquidGlassSpec(
-                tintColor = Color(0x3612100E),
-                fallbackFillTop = Color(0x6B1C1816),
-                fallbackFillBottom = Color(0x4F100E0C),
-                fallbackOuterEdge = Color(0x8CFFFFFF),
-                specularTopLeft = Color(0xFAFFFFFF),
-                specularMid = Color(0x52FFFFFF),
-                specularBottomRight = Color(0xCCFFFFFF),
-                blurRadiusDp = 3.5f,
-                refractionPx = 52f,
-                dispersionPx = 7.2f,
-                vibrancy = 1.44f,
-                rimStrength = 1.22f,
-                edgeShadowStrength = 0.34f
+                tintColor = Color(0x3412100E),
+                fallbackFillTop = Color(0x4F181513),
+                fallbackFillBottom = Color(0x38100E0C),
+                fallbackOuterEdge = Color(0x29FFFFFF),
+                specularTopLeft = Color(0x66FFFFFF),
+                specularMid = Color(0x14FFFFFF),
+                specularBottomRight = Color(0x3DFFFFFF),
+                blurRadiusDp = 4.0f,
+                refractionPx = 34f,
+                dispersionPx = 5.0f,
+                vibrancy = 1.38f,
+                rimStrength = 0.54f,
+                edgeShadowStrength = 0.09f
             )
 
             GlassTone.Success -> if (isDark) {
                 LiquidGlassSpec(
-                    tintColor = Color(0x40256B45),
-                    fallbackFillTop = Color(0x612E7D52),
-                    fallbackFillBottom = Color(0x451D5235),
-                    fallbackOuterEdge = Color(0x807AE3A8),
-                    specularTopLeft = Color(0xE68CF0B6),
-                    specularMid = Color(0x474DC491),
-                    specularBottomRight = Color(0xA67AE3A8),
-                    blurRadiusDp = 3.8f,
-                    refractionPx = 34f,
-                    dispersionPx = 4.4f,
-                    vibrancy = 1.30f,
-                    rimStrength = 1.10f,
-                    edgeShadowStrength = 0.22f
+                    tintColor = Color(0x3B256B45),
+                    fallbackFillTop = Color(0x522E7D52),
+                    fallbackFillBottom = Color(0x381D5235),
+                    fallbackOuterEdge = Color(0x297AE3A8),
+                    specularTopLeft = Color(0x578CF0B6),
+                    specularMid = Color(0x144DC491),
+                    specularBottomRight = Color(0x337AE3A8),
+                    blurRadiusDp = 4.0f,
+                    refractionPx = 24f,
+                    dispersionPx = 3.2f,
+                    vibrancy = 1.26f,
+                    rimStrength = 0.44f,
+                    edgeShadowStrength = 0.05f
                 )
             } else {
                 LiquidGlassSpec(
-                    tintColor = Color(0x381E6B4B),
-                    fallbackFillTop = Color(0x66E0F5E9),
-                    fallbackFillBottom = Color(0x4DC8E8D5),
-                    fallbackOuterEdge = Color(0x661E6B4B),
-                    specularTopLeft = Color(0xFFFFFFFF),
-                    specularMid = Color(0x662F8558),
-                    specularBottomRight = Color(0xCC6EC496),
-                    blurRadiusDp = 3.8f,
-                    refractionPx = 34f,
-                    dispersionPx = 4.0f,
-                    vibrancy = 1.22f,
-                    rimStrength = 1.10f,
-                    edgeShadowStrength = 0.18f
+                    tintColor = Color(0x331E6B4B),
+                    fallbackFillTop = Color(0x57E0F5E9),
+                    fallbackFillBottom = Color(0x3DC8E8D5),
+                    fallbackOuterEdge = Color(0x1F1E6B4B),
+                    specularTopLeft = Color(0x70FFFFFF),
+                    specularMid = Color(0x1A2F8558),
+                    specularBottomRight = Color(0x426EC496),
+                    blurRadiusDp = 4.0f,
+                    refractionPx = 24f,
+                    dispersionPx = 2.8f,
+                    vibrancy = 1.18f,
+                    rimStrength = 0.44f,
+                    edgeShadowStrength = 0.05f
                 )
             }
 
             GlassTone.Urgent -> if (isDark) {
                 LiquidGlassSpec(
-                    tintColor = Color(0x45992822),
-                    fallbackFillTop = Color(0x66B0312A),
-                    fallbackFillBottom = Color(0x4D7A1E19),
-                    fallbackOuterEdge = Color(0x85FF958E),
-                    specularTopLeft = Color(0xE6FFA6A0),
-                    specularMid = Color(0x4DFF6B54),
-                    specularBottomRight = Color(0xA6FF8A80),
-                    blurRadiusDp = 3.8f,
-                    refractionPx = 34f,
-                    dispersionPx = 4.4f,
-                    vibrancy = 1.30f,
-                    rimStrength = 1.10f,
-                    edgeShadowStrength = 0.22f
+                    tintColor = Color(0x40992822),
+                    fallbackFillTop = Color(0x59B0312A),
+                    fallbackFillBottom = Color(0x407A1E19),
+                    fallbackOuterEdge = Color(0x2BFF958E),
+                    specularTopLeft = Color(0x57FFA6A0),
+                    specularMid = Color(0x14FF6B54),
+                    specularBottomRight = Color(0x33FF8A80),
+                    blurRadiusDp = 4.0f,
+                    refractionPx = 24f,
+                    dispersionPx = 3.2f,
+                    vibrancy = 1.26f,
+                    rimStrength = 0.44f,
+                    edgeShadowStrength = 0.05f
                 )
             } else {
                 LiquidGlassSpec(
-                    tintColor = Color(0x33B92B16),
-                    fallbackFillTop = Color(0x6BFCE2E0),
-                    fallbackFillBottom = Color(0x4DF7CCC7),
-                    fallbackOuterEdge = Color(0x6BB92B16),
-                    specularTopLeft = Color(0xFFFFFFFF),
-                    specularMid = Color(0x6BCF4B3B),
-                    specularBottomRight = Color(0xCCEE9085),
-                    blurRadiusDp = 3.8f,
-                    refractionPx = 34f,
-                    dispersionPx = 4.0f,
-                    vibrancy = 1.22f,
-                    rimStrength = 1.10f,
-                    edgeShadowStrength = 0.18f
+                    tintColor = Color(0x2EB92B16),
+                    fallbackFillTop = Color(0x5CFCE2E0),
+                    fallbackFillBottom = Color(0x40F7CCC7),
+                    fallbackOuterEdge = Color(0x1FB92B16),
+                    specularTopLeft = Color(0x70FFFFFF),
+                    specularMid = Color(0x1ACF4B3B),
+                    specularBottomRight = Color(0x42EE9085),
+                    blurRadiusDp = 4.0f,
+                    refractionPx = 24f,
+                    dispersionPx = 2.8f,
+                    vibrancy = 1.18f,
+                    rimStrength = 0.44f,
+                    edgeShadowStrength = 0.05f
                 )
             }
         }
@@ -575,10 +574,9 @@ object LiquidGlassTokens {
 }
 
 /**
- * High-refraction sculpted AGSL Liquid Glass optical shader (Android 13+ / API 33+).
- * Implements a convex curved-bezel glass droplet via rounded-box SDF, strong Snell-style barrel
- * refraction along a wide glass bezel, prismatic RGB chromatic dispersion, crisp thick dark/bright
- * dual Fresnel glass rims, and an overhead meniscus specular highlight.
+ * Crystal-clear AGSL Liquid Glass optical shader (Android 13+ / API 33+).
+ * Restores natural Snell-style bezel refraction (24-34px) paired with an ultra-subtle hairline
+ * Fresnel rim so glass controls never look heavy or over-bordered.
  */
 private const val LIQUID_GLASS_AGSL_SHADER = """
     uniform shader backdrop;
@@ -615,18 +613,15 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         float gy = sdRoundedBox(p + float2(0.0, eps), halfBox, r) - sdRoundedBox(p - float2(0.0, eps), halfBox, r);
         float2 normal = normalize(float2(gx, gy) + float2(1e-5, 0.0));
 
-        // Wide curved glass bezel for strongly visible optical edge distortion
-        float bezelWidth = min(min(glassSize.x, glassSize.y) * 0.52, max(r * 1.25, 28.0));
+        float bezelWidth = min(min(glassSize.x, glassSize.y) * 0.48, max(r * 1.1, 24.0));
         float edgeDepth = clamp(-d / max(bezelWidth, 1.0), 0.0, 1.0);
         float domeAngle = 1.0 - edgeDepth;
-        float lensSlope = pow(domeAngle, 1.55) * sin(domeAngle * 1.55);
+        float lensSlope = pow(domeAngle, 1.85) * sin(domeAngle * 1.52);
 
-        // Strong curved-rim Snell refraction + gentle convex center lens magnification
         float2 refractShift = -normal * (refractionPx * lensSlope);
-        float2 centerMag = -p * (0.075 * (1.0 - domeAngle));
+        float2 centerMag = -p * (0.045 * (1.0 - domeAngle));
         float2 samplePos = clamp(fragCoord + refractShift + centerMag, float2(0.5), bufferSize - float2(0.5));
 
-        // Prismatic RGB chromatic dispersion concentrated along the curved bezel
         float2 dispVec = normal * (dispersionPx * lensSlope);
         half rCh = backdrop.eval(clamp(samplePos + dispVec, float2(0.5), bufferSize - float2(0.5))).r;
         half gCh = backdrop.eval(samplePos).g;
@@ -638,21 +633,19 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
 
         float3 glassBody = mix(refracted, tintColor.rgb, tintColor.a);
 
-        // Bold dual-rim optical depth contour (darkened total-internal-reflection edge)
-        float outerContour = smoothstep(4.2, 0.0, max(-d, 0.0));
-        float innerDepthBand = smoothstep(bezelWidth * 0.72, 0.0, max(-d, 0.0)) * (1.0 - outerContour);
-        glassBody = mix(glassBody, glassBody * 0.62, outerContour * edgeShadowStrength);
-        glassBody = mix(glassBody, glassBody * 0.86, innerDepthBand * edgeShadowStrength * 0.50);
+        // Whisper-thin contour depth
+        float outerContour = smoothstep(1.8, 0.0, max(-d, 0.0));
+        glassBody = mix(glassBody, glassBody * 0.86, outerContour * edgeShadowStrength);
 
-        // Bold directional Fresnel glass rim (top-left primary catchlight + bottom-right caustic bounce)
-        float topLeftLight = pow(max(dot(normal, normalize(float2(-0.58, -0.81))), 0.0), 1.85);
-        float botRightLight = pow(max(dot(normal, normalize(float2(0.55, 0.83))), 0.0), 2.15);
-        float razorRim = smoothstep(3.6, 0.4, max(-d, 0.0)) * smoothstep(0.0, 0.5, max(-d, 0.0));
-        float topArcGlow = pow(domeAngle, 3.6) * topLeftLight;
+        // Delicate hairline Fresnel highlight
+        float topLeftLight = pow(max(dot(normal, normalize(float2(-0.58, -0.81))), 0.0), 2.2);
+        float botRightLight = pow(max(dot(normal, normalize(float2(0.55, 0.83))), 0.0), 2.5);
+        float razorRim = smoothstep(1.5, 0.25, max(-d, 0.0)) * smoothstep(0.0, 0.45, max(-d, 0.0));
+        float topArcGlow = pow(domeAngle, 4.4) * topLeftLight;
 
-        float specular = razorRim * (0.38 + 0.92 * topLeftLight + 0.64 * botRightLight)
-            + topArcGlow * 0.34
-            + pressGlow * (0.16 + 0.22 * pow(domeAngle, 2.3));
+        float specular = razorRim * (0.14 + 0.50 * topLeftLight + 0.30 * botRightLight)
+            + topArcGlow * 0.16
+            + pressGlow * (0.12 + 0.16 * pow(domeAngle, 2.5));
 
         float3 finalRgb = clamp(glassBody + float3(specular * rimStrength), 0.0, 1.0);
         return half4(finalRgb, 1.0);
@@ -751,24 +744,24 @@ private fun DrawScope.drawFallbackCrystalGlass(
             size = Size(size.width, topArcHeight)
         )
         if (pressGlow > 0.01f) {
-            drawRect(color = Color.White.copy(alpha = 0.16f * pressGlow))
+            drawRect(color = Color.White.copy(alpha = 0.14f * pressGlow))
         }
     }
-    // Bold dual-layer sculpted glass rim (outer depth ring + crisp specular catchlight)
+    // Ultra-delicate hairline rim
     drawOutline(
         outline = outline,
         color = spec.fallbackOuterEdge,
-        style = Stroke(width = strokePx * 1.45f)
+        style = Stroke(width = strokePx * 0.70f)
     )
     drawOutline(
         outline = outline,
         brush = rimBrush,
-        style = Stroke(width = strokePx * 1.10f)
+        style = Stroke(width = strokePx * 0.85f)
     )
 }
 
 /**
- * Renders a high-refraction optical Liquid Glass surface with bold Fresnel glass rims.
+ * Renders a crystal-clear optical Liquid Glass surface with subtle hairline glass rims.
  *
  * Supports both pure-Compose [GraphicsLayer] backdrops (dock, static photos, Before/After cards)
  * and safe downsampled `TextureView` live bitmap backdrops (live camera viewfinder) without ever
@@ -780,7 +773,7 @@ fun Modifier.liquidGlass(
     interactionSource: MutableInteractionSource? = null,
     pressedScale: Float = 0.95f,
     enabled: Boolean = true,
-    borderWidth: Dp = 1.35.dp,
+    borderWidth: Dp = 0.75.dp,
     useBackdrop: Boolean = true,
     backdrop: LiquidGlassBackdropState? = null
 ): Modifier = composed {
@@ -852,9 +845,9 @@ fun Modifier.liquidGlass(
                 0.0f to spec.fallbackFillTop,
                 1.0f to spec.fallbackFillBottom
             )
-            val topArcHeight = (size.height * 0.38f).coerceAtLeast(1f)
+            val topArcHeight = (size.height * 0.36f).coerceAtLeast(1f)
             val topArcBrush = Brush.verticalGradient(
-                0.0f to Color.White.copy(alpha = if (colors.isDark) 0.24f else 0.72f),
+                0.0f to Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.50f),
                 1.0f to Color.Transparent,
                 startY = 0f,
                 endY = topArcHeight
@@ -867,10 +860,10 @@ fun Modifier.liquidGlass(
                 end = Offset(size.width, size.height)
             )
 
-            val strokePx = borderWidth.toPx().coerceAtLeast(1.25f)
+            val strokePx = borderWidth.toPx().coerceAtLeast(0.75f)
             val blurPx = (spec.blurRadiusDp * density).coerceIn(2f, 22f)
             val cornerRadiusPx = resolveCornerRadiusPx(shape, size, this)
-            val overscanPx = (blurPx * 0.9f + spec.refractionPx * 0.9f).roundToInt().coerceIn(18, 60)
+            val overscanPx = (blurPx * 0.9f + spec.refractionPx * 0.85f).roundToInt().coerceIn(14, 44)
 
             onDrawBehind {
                 @Suppress("UNUSED_VARIABLE")
@@ -965,17 +958,6 @@ fun Modifier.liquidGlass(
                                             drawLayer(localSampleLayer)
                                         }
                                     }
-                                    // Crisp extra sculpted glass rim pass so bezel thickness reads clearly at a glance
-                                    drawOutline(
-                                        outline = outline,
-                                        color = spec.fallbackOuterEdge,
-                                        style = Stroke(width = strokePx * 1.15f)
-                                    )
-                                    drawOutline(
-                                        outline = outline,
-                                        brush = rimBrush,
-                                        style = Stroke(width = strokePx * 0.90f)
-                                    )
                                     drewLiveGlass = true
                                 }
                             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -1002,18 +984,13 @@ fun Modifier.liquidGlass(
                                         }
                                         drawOutline(outline = outline, color = spec.tintColor)
                                         if (pressGlow > 0.01f) {
-                                            drawRect(color = Color.White.copy(alpha = 0.16f * pressGlow))
+                                            drawRect(color = Color.White.copy(alpha = 0.14f * pressGlow))
                                         }
                                     }
                                     drawOutline(
                                         outline = outline,
-                                        color = spec.fallbackOuterEdge,
-                                        style = Stroke(width = strokePx * 1.25f)
-                                    )
-                                    drawOutline(
-                                        outline = outline,
                                         brush = rimBrush,
-                                        style = Stroke(width = strokePx * 0.95f)
+                                        style = Stroke(width = strokePx * 0.85f)
                                     )
                                     drewLiveGlass = true
                                 }
