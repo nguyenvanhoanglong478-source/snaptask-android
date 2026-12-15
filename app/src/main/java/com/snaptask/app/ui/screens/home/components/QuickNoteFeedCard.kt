@@ -77,9 +77,9 @@ fun QuickNoteFeedCard(
         modifier = modifier
             .fillMaxWidth()
             .pressScale(cardInteraction, pressedScale = 0.985f)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(colors.surface)
-            .border(1.dp, colors.border, RoundedCornerShape(22.dp))
+            .border(1.dp, colors.border, RoundedCornerShape(20.dp))
             .clickable(
                 interactionSource = cardInteraction,
                 indication = null,
@@ -202,7 +202,8 @@ fun QuickNoteFeedCard(
                         shape = CircleShape,
                         tone = GlassTone.Neutral,
                         interactionSource = folderInteraction,
-                        pressedScale = 0.94f
+                        pressedScale = 0.94f,
+                        useBackdrop = false
                     )
                     .clickable(
                         interactionSource = folderInteraction,
@@ -236,12 +237,13 @@ fun QuickNoteFeedCard(
 
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(38.dp)
                     .liquidGlass(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = CircleShape,
                         tone = GlassTone.Neutral,
                         interactionSource = checkInteraction,
-                        pressedScale = 0.88f
+                        pressedScale = 0.88f,
+                        useBackdrop = false
                     )
                     .clickable(
                         interactionSource = checkInteraction,

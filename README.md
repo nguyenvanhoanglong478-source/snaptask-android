@@ -1,4 +1,4 @@
-# SnapTask Android (v3.2.7)
+# SnapTask Android (v3.2.8)
 
 Ứng dụng quản lý công việc bằng hình ảnh kết hợp trải nghiệm chụp tức thì kiểu **Locket** với cấu trúc tổ chức theo thư mục, bảng Kanban, lịch tháng và bản đồ nhiệt kiểu **Notion**. Thiết kế theo ngôn ngữ **Vermilion Paper** (Sáng / Tối) kèm hiệu ứng quang học **Liquid Glass**, tối ưu cho cả máy Android RAM thấp (1GB đến 3GB).
 
@@ -11,7 +11,7 @@
   - Chế độ **Flash Bật (Torch-Synced AE)** bật đèn liên tục rồi tự động đo sáng `AE/AWB/AF` ngay dưới ánh đèn trước khi bấm màn trập, giúp ảnh luôn sáng rõ ánh flash và không bị chói trắng trên các máy Xiaomi/HyperOS.
   - Chụp ảnh kết quả (`CameraAfterProofScreen`) có lớp ảnh Trước mờ để gióng góc, so sánh trực quan 3 chế độ (**Tách đôi**, **Cạnh nhau**, **Lật 3D**) và xuất **Thẻ chia sẻ (Share Card)** 9:16 / 1:1.
 - **Tổ chức công việc đa góc nhìn (10 màn hình):**
-  - `HomeScreen`: Dòng việc ảnh Polaroid, bộ lọc thông minh (`Cần làm`, `Đã xong`, `Gấp & Trễ`, `Trước / Sau`) và lưới Bento 2 cột.
+  - `HomeScreen`: Header nổi có nền chuyển mờ mượt, dòng việc ảnh tràn viền (`PhotoFeedTaskCard`), bộ lọc Liquid Glass (`Cần làm`, `Đã xong`, `Gấp & Trễ`, `Trước / Sau`, thư mục tùy chỉnh) và lưới hoàn thành 2 cột (`CompletedBentoTile`).
   - `CalendarScreen` & `HeatmapScreen`: Lịch tháng (chế độ ảnh kỷ niệm / chấm tiến độ) và bản đồ nhiệt 12 tuần / cả năm cùng biểu đồ khung giờ hoàn thành.
   - `BoardScreen`: Bảng tiến độ Kanban theo trạng thái hoặc theo thư mục.
   - `FolderManagerScreen`: Tạo, đổi màu/biểu tượng, sắp xếp thư mục tùy chỉnh, bật/tắt thư mục thông minh và xem/dọn bộ nhớ đệm ảnh.
@@ -64,7 +64,7 @@ snaptask-android/
 │       │   │   ├── util/          # ImageCompressor, FileUtils, DateTimeUtils, NotificationPermissionHelper
 │       │   │   └── widget/        # BaseFocusGlanceWidget, SnapTaskWidget, LocketFocusWidget, NotionStackWidget, Updater, Helpers
 │       │   └── res/               # Drawables, fonts, layouts, raw/keep.xml, values, widget xml
-│       └── test/                  # 65 JVM Unit Tests (11 bộ kiểm thử độc lập)
+│       └── test/                  # 66 JVM Unit Tests (11 bộ kiểm thử độc lập)
 ├── gradle/
 │   ├── libs.versions.toml         # Version catalog tập trung
 │   └── wrapper/

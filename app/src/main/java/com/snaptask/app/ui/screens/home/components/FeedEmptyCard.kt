@@ -82,9 +82,9 @@ fun FeedEmptyCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp)
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(colors.surface)
-            .border(1.dp, colors.border, RoundedCornerShape(28.dp))
+            .border(1.dp, colors.border, RoundedCornerShape(22.dp))
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -135,7 +135,8 @@ fun FeedEmptyCard(
                             shape = CircleShape,
                             tone = GlassTone.Accent,
                             interactionSource = primaryInteraction,
-                            pressedScale = 0.95f
+                            pressedScale = 0.95f,
+                            useBackdrop = false
                         )
                         .clickable(
                             interactionSource = primaryInteraction,
@@ -160,7 +161,8 @@ fun FeedEmptyCard(
                             shape = CircleShape,
                             tone = GlassTone.Neutral,
                             interactionSource = secondaryInteraction,
-                            pressedScale = 0.95f
+                            pressedScale = 0.95f,
+                            useBackdrop = false
                         )
                         .clickable(
                             interactionSource = secondaryInteraction,
@@ -186,7 +188,8 @@ fun FeedEmptyCard(
                             shape = CircleShape,
                             tone = GlassTone.Accent,
                             interactionSource = primaryInteraction,
-                            pressedScale = 0.95f
+                            pressedScale = 0.95f,
+                            useBackdrop = false
                         )
                         .clickable(
                             interactionSource = primaryInteraction,
@@ -211,7 +214,8 @@ fun FeedEmptyCard(
                             shape = CircleShape,
                             tone = GlassTone.Neutral,
                             interactionSource = secondaryInteraction,
-                            pressedScale = 0.95f
+                            pressedScale = 0.95f,
+                            useBackdrop = false
                         )
                         .clickable(
                             interactionSource = secondaryInteraction,

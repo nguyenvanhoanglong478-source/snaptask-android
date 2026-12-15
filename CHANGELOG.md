@@ -2,6 +2,18 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.2.8] - 2026-12-15
+### Đồng bộ 1:1 giao diện Android theo bản Preview Liquid Glass đã duyệt (Sáng & Tối)
+- **Bảng màu & Chất kính Liquid Glass (`Color.kt`, `LiquidGlass.kt`):** Đồng bộ chính xác bảng màu Giấy son (`#F7F3EC`) và Mực đêm (`#11100E`) đạt chuẩn tương phản WCAG AA; tinh chỉnh sắc kính tối mờ sâu kiểu thủy tinh khói (`fallbackFillTop/Bottom`) cho các nút không lấy nền camera, giữ chuẩn bẻ cong ánh sáng mép kính `30px` / `28%` và độ nảy giọt nước `Êm (0.62)`.
+- **Màn hình Việc hôm nay (`HomeScreen.kt`, `HomeHeader.kt`, `WeekStripRow.kt`, `PhotoFeedTaskCard.kt`, `CompletedBentoTile.kt`):**
+  - Chuyển đầu trang sang **header nổi cố định** với nền chuyển mờ dần để thẻ ảnh cuộn xuyên mượt phía sau các nút lọc và thanh Dock.
+  - Hiển thị nút chuỗi ngày hoàn thành (`🔥 N`) cùng nút đổi Sáng/Tối dạng kính tròn, gỡ các đường kẻ ngang rườm rà ở hàng tuần lịch.
+  - Dựng lại thẻ công việc ảnh tràn viền bo góc `20dp` cao `194dp` có lớp phủ đáy mịn, huy hiệu thư mục mờ góc trái, nút hoàn thành kính tròn góc phải và hài hòa lưới hoàn thành 2 cột.
+- **Màn hình Chụp ảnh (`CameraCreatorScreen.kt`, `CameraAfterProofScreen.kt`, `CameraXEngine.kt`):**
+  - Đưa thanh nhập kính `"Gõ tên việc cần làm..."` vào thẳng đáy khung ngắm live (dưới cụm `1×` / `EV`) để nhập tiêu đề trước hoặc sau khi chụp đều liền mạch.
+  - Cho phép chạm trực tiếp huy hiệu `FLASH BẬT` để đổi chế độ đèn, đồng bộ bo góc khung ngắm `28dp` và tỷ lệ cụm nút chụp `74dp` / `48dp`.
+- **Thanh Dock Giọt Nước (`SnapPopComponents.kt`):** Đồng bộ chiều cao `64dp` (`32dp` bo tròn), nút chụp trung tâm `48dp`, tăng độ sáng chữ/biểu tượng tab đang chọn trong nền tối (`#FFD8CF`), và kích hoạt gợn sóng khúc xạ trên vỏ kính thanh Dock mỗi khi chuyển tab (`rippleTrigger` / `rippleOriginX`).
+
 ## [3.2.7] - 2026-12-15
 ### Sửa triệt để lỗi văng ứng dụng khi mở chi tiết công việc từ màn Hôm nay
 - **Cố định vòng đời `GraphicsLayer` trong `LiquidGlass.kt`:** Giữ cố định chuỗi modifier của `liquidGlassBackdropSource` khi `enabled` đổi trạng thái, không giải phóng sớm `localSampleLayer` khi thanh Dock đang chạy hoạt ảnh ẩn (`AnimatedVisibility`), luôn đọc `currentBackdrop`/`currentSpec` qua `rememberUpdatedState` trong `onDrawBehind`, chuẩn hóa toàn bộ hàm `smoothstep(edge0, edge1, x)` đơn điệu đúng chuẩn SkSL/Vulkan và chặn tràn alpha/NaN trong hiệu ứng gợn sóng giọt nước.

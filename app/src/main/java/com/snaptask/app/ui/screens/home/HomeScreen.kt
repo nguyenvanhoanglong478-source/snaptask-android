@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,8 +44,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -155,6 +159,9 @@ fun HomeScreen(
             SnapDateHelper.dayKey(it.completedAt ?: it.createdAt) == todayKey
         }
     }
+    val currentStreakDays = remember(completedTasks, todayKey) {
+        SnapDateHelper.computeStreaks(completedTasks).first
+    }
 
     val smartFilters = remember(
         openTasks.size,
@@ -259,6 +266,16 @@ fun HomeScreen(
         }
     }
 
+    val density = LocalDensity.current
+    val defaultHeaderHeightDp = if (folderFilters.isNotEmpty()) 218.dp else 178.dp
+    var stickyHeaderHeightPx by remember { mutableIntStateOf(0) }
+    val stickyHeaderHeightDp = if (stickyHeaderHeightPx > 0) {
+        with(density) { stickyHeaderHeightPx.toDp() }
+    } else {
+        defaultHeaderHeightDp
+    }
+    val selectedChipTextColor = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -266,163 +283,12 @@ fun HomeScreen(
     ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(bottom = 112.dp)
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = stickyHeaderHeightDp,
+                bottom = 112.dp
+            )
         ) {
-            item(key = "header", contentType = "header") {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    HomeHeader(
-                        nowMillis = nowBucketMillis,
-                        isDarkTheme = isDarkTheme,
-                        onOpenCalendar = onOpenCalendar,
-                        onToggleTheme = onToggleTheme,
-                        onOpenRecap = onOpenRecap,
-                        doneTodayCount = completedToday.size,
-                        totalTodayCount = completedToday.size + openTasks.size
-                    )
-
-                    WeekStripRow(
-                        tasks = tasks,
-                        todayKey = todayKey,
-                        onSelectDay = onOpenCalendar
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    // Row 1: Editorial smart status filters
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(smartFilters, key = { it.key }) { chip ->
-                            val selected = chip.key == effectiveFilter
-                            val interaction = remember { MutableInteractionSource() }
-                            val fg by animateColorAsState(
-                                targetValue = if (selected) colors.flash else colors.textSecondary,
-                                animationSpec = tween(160),
-                                label = "FilterFg"
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .widthIn(min = 90.dp)
-                                    .height(36.dp)
-                                    .liquidGlass(
-                                        shape = CircleShape,
-                                        tone = if (selected) GlassTone.Selected else GlassTone.Neutral,
-                                        interactionSource = interaction,
-                                        pressedScale = 0.95f
-                                    )
-                                    .clickable(
-                                        interactionSource = interaction,
-                                        indication = null,
-                                        role = Role.Tab
-                                    ) { activeFilter = chip.key }
-                                    .padding(horizontal = 14.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = chip.label,
-                                    color = fg,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-
-                    // Row 2: Visually distinct custom folder chips
-                    if (folderFilters.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(7.dp))
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            item(key = "folders_shortcut") {
-                                val folderShortcutInteraction = remember { MutableInteractionSource() }
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .liquidGlass(
-                                            shape = RoundedCornerShape(11.dp),
-                                            tone = GlassTone.Neutral,
-                                            interactionSource = folderShortcutInteraction,
-                                            pressedScale = 0.93f
-                                        )
-                                        .clickable(
-                                            interactionSource = folderShortcutInteraction,
-                                            indication = null,
-                                            role = Role.Button,
-                                            onClick = onOpenFolders
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = SnapTaskIcons.Folder,
-                                        contentDescription = "Quản lý thư mục",
-                                        tint = colors.textSecondary,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                }
-                            }
-                            items(folderFilters, key = { it.key }) { chip ->
-                                val selected = chip.key == effectiveFilter
-                                val interaction = remember { MutableInteractionSource() }
-                                Box(
-                                    modifier = Modifier
-                                        .height(32.dp)
-                                        .liquidGlass(
-                                            shape = RoundedCornerShape(11.dp),
-                                            tone = if (selected) GlassTone.Selected else GlassTone.Neutral,
-                                            interactionSource = interaction,
-                                            pressedScale = 0.95f
-                                        )
-                                        .clickable(
-                                            interactionSource = interaction,
-                                            indication = null,
-                                            role = Role.Tab
-                                        ) {
-                                            activeFilter = if (selected) "all" else chip.key
-                                        }
-                                        .padding(horizontal = 11.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(7.dp)
-                                                .clip(CircleShape)
-                                                .background(Color(chip.colorHex))
-                                        )
-                                        Icon(
-                                            imageVector = SnapTaskIcons.folderIconByKey(chip.iconKey),
-                                            contentDescription = null,
-                                            tint = if (selected) colors.flash else colors.textSecondary,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                        Text(
-                                            text = chip.label,
-                                            color = if (selected) colors.flash else colors.text,
-                                            fontSize = 12.sp,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-            }
-
             if (isLoading) {
                 item(key = "loading_state", contentType = "loading") {
                     Box(
@@ -573,6 +439,179 @@ fun HomeScreen(
                                 )
                             } else {
                                 Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Sticky floating top header with translucent bottom fade so full-bleed cards glide underneath
+        // exactly like the approved Liquid Glass preview (uses useBackdrop = false to never nest layers).
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to colors.bg,
+                        0.76f to colors.bg.copy(alpha = 0.94f),
+                        0.92f to colors.bg.copy(alpha = 0.68f),
+                        1.0f to Color.Transparent
+                    )
+                )
+                .statusBarsPadding()
+                .onSizeChanged { measured ->
+                    if (measured.height > 0 && measured.height != stickyHeaderHeightPx) {
+                        stickyHeaderHeightPx = measured.height
+                    }
+                }
+                .padding(bottom = 10.dp)
+        ) {
+            HomeHeader(
+                nowMillis = nowBucketMillis,
+                isDarkTheme = isDarkTheme,
+                onOpenCalendar = onOpenCalendar,
+                onToggleTheme = onToggleTheme,
+                onOpenRecap = onOpenRecap,
+                doneTodayCount = completedToday.size,
+                totalTodayCount = completedToday.size + openTasks.size,
+                currentStreakDays = currentStreakDays
+            )
+
+            WeekStripRow(
+                tasks = tasks,
+                todayKey = todayKey,
+                onSelectDay = onOpenCalendar
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Row 1: Editorial smart status filters (Liquid Glass pills matching preview)
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                items(smartFilters, key = { it.key }) { chip ->
+                    val selected = chip.key == effectiveFilter
+                    val interaction = remember { MutableInteractionSource() }
+                    val fg by animateColorAsState(
+                        targetValue = if (selected) selectedChipTextColor else colors.text,
+                        animationSpec = tween(160),
+                        label = "FilterFg"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .widthIn(min = 84.dp)
+                            .height(34.dp)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = if (selected) GlassTone.Selected else GlassTone.Neutral,
+                                interactionSource = interaction,
+                                pressedScale = 0.95f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                role = Role.Tab
+                            ) { activeFilter = chip.key }
+                            .padding(horizontal = 13.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = chip.label,
+                            color = fg,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            // Row 2: Compact custom folder filter chips
+            if (folderFilters.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    item(key = "folders_shortcut") {
+                        val folderShortcutInteraction = remember { MutableInteractionSource() }
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .liquidGlass(
+                                    shape = CircleShape,
+                                    tone = GlassTone.Neutral,
+                                    interactionSource = folderShortcutInteraction,
+                                    pressedScale = 0.93f,
+                                    useBackdrop = false
+                                )
+                                .clickable(
+                                    interactionSource = folderShortcutInteraction,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = onOpenFolders
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = SnapTaskIcons.Folder,
+                                contentDescription = "Quản lý thư mục",
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                    items(folderFilters, key = { it.key }) { chip ->
+                        val selected = chip.key == effectiveFilter
+                        val interaction = remember { MutableInteractionSource() }
+                        Box(
+                            modifier = Modifier
+                                .height(30.dp)
+                                .liquidGlass(
+                                    shape = CircleShape,
+                                    tone = if (selected) GlassTone.Selected else GlassTone.Neutral,
+                                    interactionSource = interaction,
+                                    pressedScale = 0.95f,
+                                    useBackdrop = false
+                                )
+                                .clickable(
+                                    interactionSource = interaction,
+                                    indication = null,
+                                    role = Role.Tab
+                                ) {
+                                    activeFilter = if (selected) "all" else chip.key
+                                }
+                                .padding(horizontal = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.5.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(chip.colorHex))
+                                )
+                                Icon(
+                                    imageVector = SnapTaskIcons.folderIconByKey(chip.iconKey),
+                                    contentDescription = null,
+                                    tint = if (selected) selectedChipTextColor else colors.textSecondary,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = chip.label,
+                                    color = if (selected) selectedChipTextColor else colors.text,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
                             }
                         }
                     }

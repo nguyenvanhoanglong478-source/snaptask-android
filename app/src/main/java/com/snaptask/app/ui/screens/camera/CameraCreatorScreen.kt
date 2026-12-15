@@ -295,7 +295,8 @@ fun CameraCreatorScreen(
         }
     }
 
-    val viewfinderShape = RoundedCornerShape(36.dp)
+    val viewfinderShape = RoundedCornerShape(28.dp)
+    val selectedChipTextColor = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
 
     Box(
         modifier = modifier
@@ -314,7 +315,7 @@ fun CameraCreatorScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -324,7 +325,7 @@ fun CameraCreatorScreen(
                     val progressInteraction = remember { MutableInteractionSource() }
                     Row(
                         modifier = Modifier
-                            .height(40.dp)
+                            .height(38.dp)
                             .liquidGlass(
                                 shape = CircleShape,
                                 tone = GlassTone.Neutral,
@@ -338,14 +339,14 @@ fun CameraCreatorScreen(
                                 role = Role.Button,
                                 onClickLabel = "Về trang Hôm nay"
                             ) { handleGoHome() }
-                            .padding(horizontal = 12.dp),
+                            .padding(horizontal = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
                         val progressFraction =
                             if (totalToday <= 0) 0f else (doneToday.toFloat() / totalToday).coerceIn(0f, 1f)
-                        Canvas(modifier = Modifier.size(16.dp)) {
-                            val stroke = 2.3.dp.toPx()
+                        Canvas(modifier = Modifier.size(15.dp)) {
+                            val stroke = 2.2.dp.toPx()
                             drawCircle(color = colors.borderHighlight, style = Stroke(width = stroke))
                             if (progressFraction > 0f) {
                                 drawArc(
@@ -375,8 +376,8 @@ fun CameraCreatorScreen(
 
                 Row(
                     modifier = Modifier
-                        .widthIn(min = 104.dp, max = 148.dp)
-                        .height(40.dp)
+                        .widthIn(min = 100.dp, max = 148.dp)
+                        .height(38.dp)
                         .liquidGlass(
                             shape = CircleShape,
                             tone = GlassTone.Neutral,
@@ -405,7 +406,7 @@ fun CameraCreatorScreen(
                         imageVector = folderIcon,
                         contentDescription = null,
                         tint = colors.text,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.5.dp)
                     )
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
@@ -430,7 +431,7 @@ fun CameraCreatorScreen(
 
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(38.dp)
                             .liquidGlass(
                                 shape = CircleShape,
                                 tone = if (isFlashActive) GlassTone.Accent else GlassTone.Neutral,
@@ -458,15 +459,15 @@ fun CameraCreatorScreen(
                                 CameraFlashMode.ON, CameraFlashMode.TORCH -> SnapTaskIcons.FlashOn
                             },
                             contentDescription = "Đèn flash",
-                            tint = if (isFlashActive) colors.onFlash else colors.text,
-                            modifier = Modifier.size(19.dp)
+                            tint = if (isFlashActive) Color(0xFFFFFDF9) else colors.text,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 
                     val manageFolderInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(38.dp)
                             .liquidGlass(
                                 shape = CircleShape,
                                 tone = GlassTone.Neutral,
@@ -486,18 +487,18 @@ fun CameraCreatorScreen(
                             imageVector = SnapTaskIcons.Folder,
                             contentDescription = "Quản lý thư mục",
                             tint = colors.text,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
             }
 
-            // Polished Locket-Style Rounded Viewfinder Frame (zero fog wash, crystal AGSL glass HUD over live photo)
+            // Polished Locket-Style Rounded Viewfinder Frame matching the approved preview (28dp radius)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
                     .shadow(
                         elevation = 10.dp,
                         shape = viewfinderShape,
@@ -506,7 +507,11 @@ fun CameraCreatorScreen(
                     )
                     .clip(viewfinderShape)
                     .background(colors.surface)
-                    .border(1.dp, colors.border, viewfinderShape)
+                    .border(
+                        width = 1.dp,
+                        color = if (colors.isDark) Color(0x1CFFFFFF) else Color(0x1A181410),
+                        shape = viewfinderShape
+                    )
             ) {
                 // Live preview uses safe TextureView bitmap sampling; captured photo uses GraphicsLayer.
                 val enableLiveCameraGlass = cameraState == CameraState.PREVIEWING && hasCameraPermission
@@ -591,6 +596,7 @@ fun CameraCreatorScreen(
                     if (cameraState == CameraState.PREVIEWING) {
                         if (hasCameraPermission) {
                             if (cameraController.hasFlashUnit && cameraController.flashMode != CameraFlashMode.OFF) {
+                                val flashBadgeInteraction = remember { MutableInteractionSource() }
                                 val flashBadgeText = when (cameraController.flashMode) {
                                     CameraFlashMode.ON -> "FLASH BẬT"
                                     CameraFlashMode.AUTO -> "FLASH TỰ ĐỘNG"
@@ -602,8 +608,22 @@ fun CameraCreatorScreen(
                                         .align(Alignment.TopCenter)
                                         .padding(top = 12.dp)
                                         .height(28.dp)
-                                        .liquidGlass(shape = CircleShape, tone = GlassTone.CameraOverlay)
-                                        .padding(horizontal = 12.dp),
+                                        .liquidGlass(
+                                            shape = CircleShape,
+                                            tone = GlassTone.CameraOverlay,
+                                            interactionSource = flashBadgeInteraction,
+                                            pressedScale = 0.94f
+                                        )
+                                        .clickable(
+                                            interactionSource = flashBadgeInteraction,
+                                            indication = null,
+                                            role = Role.Button,
+                                            onClickLabel = "Đổi chế độ đèn flash"
+                                        ) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            cameraController.cycleFlashMode()
+                                        }
+                                        .padding(horizontal = 13.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -620,8 +640,47 @@ fun CameraCreatorScreen(
                                 controller = cameraController,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .padding(bottom = 14.dp)
+                                    .padding(bottom = 70.dp)
                             )
+
+                            // Persistent Liquid Glass caption input pill right at the bottom of the live viewfinder
+                            // (matching the approved preview; typed title carries straight into Captured state).
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 12.dp)
+                                    .liquidGlass(
+                                        shape = RoundedCornerShape(22.dp),
+                                        tone = GlassTone.CameraOverlay
+                                    )
+                                    .padding(horizontal = 15.dp, vertical = 12.dp)
+                            ) {
+                                if (title.isEmpty()) {
+                                    Text(
+                                        text = "Gõ tên việc cần làm...",
+                                        color = Color(0xD6FFFDF9),
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                BasicTextField(
+                                    value = title,
+                                    onValueChange = { if (it.length <= 120) title = it },
+                                    singleLine = true,
+                                    textStyle = TextStyle(
+                                        color = Color(0xFFFFFDF9),
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    cursorBrush = SolidColor(colors.flash),
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                    keyboardActions = KeyboardActions(
+                                        onDone = { focusManager.clearFocus() }
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                         } else {
                             Column(
                                 modifier = Modifier
@@ -746,19 +805,19 @@ fun CameraCreatorScreen(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 14.dp)
+                                .padding(horizontal = 12.dp, vertical = 12.dp)
                                 .liquidGlass(
                                     shape = RoundedCornerShape(22.dp),
                                     tone = GlassTone.CameraOverlay
                                 )
-                                .padding(horizontal = 16.dp, vertical = 13.dp)
+                                .padding(horizontal = 15.dp, vertical = 12.dp)
                         ) {
                             if (title.isEmpty()) {
                                 Text(
                                     text = "Gõ tên việc cần làm...",
-                                    color = Color(0xC7FFFDF9),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium
+                                    color = Color(0xD6FFFDF9),
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                             BasicTextField(
@@ -767,7 +826,7 @@ fun CameraCreatorScreen(
                                 singleLine = true,
                                 textStyle = TextStyle(
                                     color = Color(0xFFFFFDF9),
-                                    fontSize = 15.sp,
+                                    fontSize = 14.5.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 cursorBrush = SolidColor(colors.flash),
@@ -835,13 +894,13 @@ fun CameraCreatorScreen(
                         Icon(
                             imageVector = SnapTaskIcons.Clock,
                             contentDescription = null,
-                            tint = if (hasReminder) colors.flash else colors.text,
+                            tint = if (hasReminder) selectedChipTextColor else colors.text,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = remLabel,
-                            color = if (hasReminder) colors.flash else colors.text,
+                            color = if (hasReminder) selectedChipTextColor else colors.text,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -926,13 +985,13 @@ fun CameraCreatorScreen(
                         Icon(
                             imageVector = SnapTaskIcons.Repeat,
                             contentDescription = null,
-                            tint = if (hasRepeat) colors.flash else colors.text,
+                            tint = if (hasRepeat) selectedChipTextColor else colors.text,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = repeatCadence.chipLabel,
-                            color = if (hasRepeat) colors.flash else colors.text,
+                            color = if (hasRepeat) selectedChipTextColor else colors.text,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -942,12 +1001,12 @@ fun CameraCreatorScreen(
                 }
             }
 
-            // Symmetrical Shutter / Save Row
+            // Symmetrical Shutter / Save Row matching the approved preview (74dp double-ring shutter, 48dp side buttons)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .height(82.dp),
+                    .height(78.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (cameraState == CameraState.PREVIEWING) {
@@ -962,7 +1021,7 @@ fun CameraCreatorScreen(
                             val galleryInteraction = remember { MutableInteractionSource() }
                             Box(
                                 modifier = Modifier
-                                    .size(52.dp)
+                                    .size(48.dp)
                                     .liquidGlass(
                                         shape = CircleShape,
                                         tone = GlassTone.Neutral,
@@ -984,7 +1043,7 @@ fun CameraCreatorScreen(
                                     imageVector = SnapTaskIcons.Gallery,
                                     contentDescription = "Chọn ảnh từ thư viện",
                                     tint = colors.text,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(21.dp)
                                 )
                             }
                         }
@@ -993,7 +1052,7 @@ fun CameraCreatorScreen(
                         val canShoot = hasCameraPermission && !isBusy
                         Box(
                             modifier = Modifier
-                                .size(78.dp)
+                                .size(74.dp)
                                 .liquidGlass(
                                     shape = CircleShape,
                                     tone = GlassTone.Neutral,
@@ -1026,7 +1085,7 @@ fun CameraCreatorScreen(
                                         }
                                     )
                                 }
-                                .padding(7.dp),
+                                .padding(6.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Box(
@@ -1055,7 +1114,7 @@ fun CameraCreatorScreen(
                             val canFlip = hasCameraPermission && !isBusy
                             Box(
                                 modifier = Modifier
-                                    .size(52.dp)
+                                    .size(48.dp)
                                     .liquidGlass(
                                         shape = CircleShape,
                                         tone = GlassTone.Neutral,
@@ -1080,7 +1139,7 @@ fun CameraCreatorScreen(
                                     imageVector = SnapTaskIcons.CameraFlip,
                                     contentDescription = "Đổi camera",
                                     tint = colors.text,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(21.dp)
                                 )
                             }
                         }

@@ -61,92 +61,74 @@ fun WeekStripRow(
             .mapValues { (_, list) -> list.size }
     }
 
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(colors.border)
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            weekDays.forEach { (dayKeyMillis, wdShort, dayNum) ->
-                val isToday = dayKeyMillis == todayKey
-                val count = (countsByDay[dayKeyMillis] ?: 0).coerceAtMost(3)
-                val interaction = remember { MutableInteractionSource() }
+        weekDays.forEach { (dayKeyMillis, wdShort, dayNum) ->
+            val isToday = dayKeyMillis == todayKey
+            val count = (countsByDay[dayKeyMillis] ?: 0).coerceAtMost(3)
+            val interaction = remember { MutableInteractionSource() }
 
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(54.dp)
-                        .pressScale(interaction, pressedScale = 0.94f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (isToday) colors.surface else Color.Transparent)
-                        .border(
-                            width = 1.dp,
-                            color = if (isToday) colors.border else Color.Transparent,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = null,
-                            role = Role.Button
-                        ) { onSelectDay(dayKeyMillis) }
-                        .padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+                    .pressScale(interaction, pressedScale = 0.94f)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(if (isToday) colors.surface else Color.Transparent)
+                    .border(
+                        width = 1.dp,
+                        color = if (isToday) colors.border else Color.Transparent,
+                        shape = RoundedCornerShape(13.dp)
+                    )
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.Button
+                    ) { onSelectDay(dayKeyMillis) }
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = wdShort,
+                    color = if (isToday) colors.textSecondary else colors.textMuted,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = dayNum.toString(),
+                    color = if (isToday) colors.flash else colors.text,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Row(
+                    modifier = Modifier.height(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = wdShort,
-                        color = if (isToday) colors.textSecondary else colors.textMuted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = dayNum.toString(),
-                        color = if (isToday) colors.flash else colors.text,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Row(
-                        modifier = Modifier.height(5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (isToday && count == 0) {
+                    if (isToday && count == 0) {
+                        Box(
+                            modifier = Modifier
+                                .size(3.5.dp)
+                                .clip(CircleShape)
+                                .background(colors.flash)
+                        )
+                    } else {
+                        repeat(count) {
                             Box(
                                 modifier = Modifier
-                                    .size(4.dp)
+                                    .size(3.5.dp)
                                     .clip(CircleShape)
-                                    .background(colors.flash)
+                                    .background(if (isToday) colors.flash else colors.hm3)
                             )
-                        } else {
-                            repeat(count) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(4.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isToday) colors.flash else colors.hm3)
-                                )
-                            }
                         }
                     }
                 }
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(colors.border)
-        )
     }
 }

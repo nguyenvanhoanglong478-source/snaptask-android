@@ -1,6 +1,6 @@
 # Tiến độ phát triển dự án (Project Progress)
 
-Cập nhật lần cuối: **2026-12-15** · Phiên bản hiện tại: **`v3.2.7` (`versionCode = 16`)** · Nhánh chính: **`main`**
+Cập nhật lần cuối: **2026-12-15** · Phiên bản hiện tại: **`v3.2.8` (`versionCode = 17`)** · Nhánh chính: **`main`**
 
 ---
 
@@ -8,7 +8,7 @@ Cập nhật lần cuối: **2026-12-15** · Phiên bản hiện tại: **`v3.2.
 
 | Phân hệ | Trạng thái | Ghi chú kỹ thuật |
 | :--- | :---: | :--- |
-| **Giao diện Vermilion Paper & Liquid Glass** | Hoàn thành | Hỗ trợ Sáng/Tối đạt chuẩn tương phản WCAG AA; shader AGSL bẻ cong ánh sáng sát viền kiểu iPhone (`30px` / `28%` mép cong), chuyển động giọt nước mượt (`damping 0.62`) kèm gợn sóng từ điểm chạm và viên Dock giãn mềm theo vận tốc trượt. |
+| **Giao diện Vermilion Paper & Liquid Glass** | Hoàn thành | Đồng bộ 1:1 theo bản Preview đã duyệt (Giấy son `#F7F3EC` / Mực đêm `#11100E`, WCAG AA); thẻ ảnh tràn viền + header nổi + gợn sóng Dock khi đổi tab; shader AGSL `30px` / `28%`, chuyển động giọt nước `Êm (0.62)`. |
 | **CameraX Capture, Lấy nét & Flash** | Hoàn thành | CameraX `1.4.1`, lấy nét chạm/chụm zoom/chỉnh EV, Flash **Torch-Synced AE** hoạt động ổn định trên Xiaomi/HyperOS, Liquid Glass trực tiếp độ nét cao (`440px` + `FilterQuality.High`, mờ `2.0dp`) chống vỡ nhòe trên các nút nhỏ. |
 | **Quy trình Trước / Sau & Chia sẻ** | Hoàn thành | Lớp ảnh Trước gióng góc khi chụp Sau, so sánh 3 chế độ (Tách đôi, Cạnh nhau, Lật 3D), phóng to toàn màn hình và xuất thẻ chia sẻ 9:16 / 1:1. |
 | **Quản lý công việc (Home, Lịch, Heat map, Bảng, Thư mục)** | Hoàn thành | 10 màn hình hoàn chỉnh, bộ lọc thông minh, thư mục tùy chỉnh lưu ngoài DB để bảo toàn Room v3, quản lý & dọn bộ nhớ đệm ảnh. |

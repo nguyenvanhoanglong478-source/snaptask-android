@@ -33,6 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,8 +89,25 @@ fun FloatingBottomDock(
     val colors = MaterialTheme.snapColors
     val density = LocalDensity.current
     val shutterInteraction = remember { MutableInteractionSource() }
-    val dockShape = RoundedCornerShape(34.dp)
-    val shutterSlotWidth = 60.dp
+    val dockShape = RoundedCornerShape(32.dp)
+    val shutterSlotWidth = 56.dp
+
+    var dockRippleTrigger by remember { mutableIntStateOf(0) }
+    var dockRippleOriginX by remember { mutableFloatStateOf(0.5f) }
+    var previousTab by remember { mutableStateOf(activeTab) }
+
+    LaunchedEffect(activeTab) {
+        if (activeTab != previousTab) {
+            previousTab = activeTab
+            dockRippleOriginX = when (activeTab) {
+                DockTab.TODAY -> 0.12f
+                DockTab.CALENDAR -> 0.31f
+                DockTab.BOARD -> 0.69f
+                DockTab.FOLDERS -> 0.88f
+            }
+            dockRippleTrigger++
+        }
+    }
 
     Box(
         modifier = modifier
@@ -100,7 +119,7 @@ fun FloatingBottomDock(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(68.dp)
+                .height(64.dp)
                 .shadow(
                     elevation = 16.dp,
                     shape = dockShape,
@@ -111,9 +130,11 @@ fun FloatingBottomDock(
                     shape = dockShape,
                     tone = GlassTone.Dock,
                     borderWidth = 0.75.dp,
-                    useBackdrop = true
+                    useBackdrop = true,
+                    rippleTrigger = dockRippleTrigger,
+                    rippleOriginX = dockRippleOriginX
                 )
-                .padding(horizontal = 6.dp, vertical = 6.dp)
+                .padding(horizontal = 5.dp, vertical = 5.dp)
         ) {
             val tabWidth = ((maxWidth - shutterSlotWidth) / 4f).coerceAtLeast(48.dp)
             val targetOffsetDp = when (activeTab) {
@@ -188,7 +209,7 @@ fun FloatingBottomDock(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(52.dp)
+                            .size(48.dp)
                             .shadow(
                                 elevation = 8.dp,
                                 shape = CircleShape,
@@ -215,8 +236,8 @@ fun FloatingBottomDock(
                         Icon(
                             imageVector = SnapTaskIcons.Camera,
                             contentDescription = "Chụp việc mới",
-                            tint = colors.onFlash,
-                            modifier = Modifier.size(23.dp)
+                            tint = Color(0xFFFFFDF9),
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }
@@ -253,9 +274,11 @@ private fun DockRailTab(
 ) {
     val colors = MaterialTheme.snapColors
     val interaction = remember { MutableInteractionSource() }
+    val activeTint = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
+    val inactiveTint = if (colors.isDark) Color(0xD9F7F3EC) else Color(0xFF4F4A43)
 
     val tintColor by animateColorAsState(
-        targetValue = if (selected) colors.flash else colors.textSecondary,
+        targetValue = if (selected) activeTint else inactiveTint,
         animationSpec = tween(durationMillis = 150),
         label = "DockRailTint"
     )
@@ -277,7 +300,7 @@ private fun DockRailTab(
                 onClickLabel = contentDesc,
                 onClick = onClick
             )
-            .padding(horizontal = 4.dp, vertical = 5.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -286,7 +309,7 @@ private fun DockRailTab(
             contentDescription = contentDesc,
             tint = tintColor,
             modifier = Modifier
-                .size(20.dp)
+                .size(19.dp)
                 .graphicsLayer {
                     scaleX = iconScale
                     scaleY = iconScale
@@ -295,8 +318,8 @@ private fun DockRailTab(
         Text(
             text = label,
             color = tintColor,
-            fontSize = 11.sp,
-            lineHeight = 13.sp,
+            fontSize = 10.5.sp,
+            lineHeight = 12.sp,
             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -328,8 +351,9 @@ fun SnapSegmentedControl(
         options.forEachIndexed { idx, label ->
             val selected = idx == selectedIndex
             val interaction = remember { MutableInteractionSource() }
+            val activeSegTint = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
             val txtColor by animateColorAsState(
-                targetValue = if (selected) colors.flash else colors.textSecondary,
+                targetValue = if (selected) activeSegTint else colors.textSecondary,
                 animationSpec = tween(150),
                 label = "SegTxt"
             )

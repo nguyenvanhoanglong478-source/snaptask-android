@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -44,7 +45,9 @@ import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import java.io.File
 
-// Vermilion Paper Polaroid completed print tile with moss-green completion pill below photo.
+/**
+ * Completed 2-column Bento tile harmonized with the full-bleed rounded photo aesthetic of the preview.
+ */
 @Composable
 fun CompletedBentoTile(
     task: Task,
@@ -61,72 +64,105 @@ fun CompletedBentoTile(
     val afterFile = remember(task.afterImageUri) {
         if (!task.afterImageUri.isNullOrBlank()) File(task.afterImageUri) else null
     }
-    val hasBefore = beforeFile != null && beforeFile.exists()
-    val hasAfter = afterFile != null && afterFile.exists()
+    val hasBefore = remember(beforeFile) { beforeFile != null && runCatching { beforeFile.exists() }.getOrDefault(false) }
+    val hasAfter = remember(afterFile) { afterFile != null && runCatching { afterFile.exists() }.getOrDefault(false) }
     val mins = SnapDateHelper.durationMinutes(task)
+    val tileShape = RoundedCornerShape(18.dp)
 
-    Column(
-        modifier = modifier
-            .pressScale(interaction, pressedScale = 0.97f)
-            .clip(RoundedCornerShape(20.dp))
-            .background(colors.surface)
-            .border(1.dp, colors.border, RoundedCornerShape(20.dp))
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick
-            )
-            .padding(6.dp)
-    ) {
-        if (hasBefore || hasAfter) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(4f / 3f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.elevated)
-            ) {
-                if (hasBefore && hasAfter) {
-                    Row(modifier = Modifier.fillMaxSize()) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(beforeFile)
-                                .size(360)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = "Trước",
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            contentScale = ContentScale.Crop
-                        )
-                        Box(
-                            modifier = Modifier
-                                .width(2.dp)
-                                .fillMaxHeight()
-                                .background(colors.surface)
-                        )
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(afterFile)
-                                .size(360)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = "Sau",
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-
+    if (hasBefore || hasAfter) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .aspectRatio(1.02f)
+                .pressScale(interaction, pressedScale = 0.97f)
+                .clip(tileShape)
+                .background(colors.elevated)
+                .border(
+                    width = 1.dp,
+                    color = if (colors.isDark) Color(0x1AFFFFFF) else Color(0x1614100C),
+                    shape = tileShape
+                )
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onClick = onClick
+                )
+        ) {
+            if (hasBefore && hasAfter) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(beforeFile)
+                            .size(360)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = "Trước",
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentScale = ContentScale.Crop
+                    )
                     Box(
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(6.dp)
-                            .size(22.dp)
+                            .width(2.dp)
+                            .fillMaxHeight()
+                            .background(Color(0xD9FFFDF9))
+                    )
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(afterFile)
+                            .size(360)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = "Sau",
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+            } else {
+                val single = if (hasAfter) afterFile else beforeFile
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(single)
+                        .size(360)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = task.title,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+
+            // Smooth bottom scrim so white title reads cleanly over any photo
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color(0x140E0C0A),
+                            0.46f to Color.Transparent,
+                            1.0f to Color(0xCC0E0C0A)
+                        )
+                    )
+            )
+
+            // Top-left Before/After indicator (if pair) + Top-right tappable "Xong" pill
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .padding(9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (hasBefore && hasAfter) {
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
                             .clip(CircleShape)
-                            .background(Color(0xC7181614)),
+                            .background(Color(0x8F12100E)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -137,91 +173,126 @@ fun CompletedBentoTile(
                         )
                     }
                 } else {
-                    val single = if (hasAfter) afterFile else beforeFile
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(single)
-                            .size(360)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = task.title,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
+                    Spacer(modifier = Modifier.size(1.dp))
                 }
-            }
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(4f / 3f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.elevated)
-                    .padding(10.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(
-                        imageVector = SnapTaskIcons.TextAa,
-                        contentDescription = null,
-                        tint = colors.textMuted,
-                        modifier = Modifier.size(16.dp)
-                    )
+
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color(0xD61E6B4B))
+                        .clickable(role = Role.Button, onClickLabel = "Mở lại việc", onClick = onReopen)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = task.description.ifBlank { task.folderName },
-                        color = colors.textSecondary,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis
+                        text = "Xong",
+                        color = Color(0xFFFFFDF9),
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = task.title,
-            color = colors.text,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
-
-        Spacer(modifier = Modifier.height(5.dp))
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = if (hasBefore && hasAfter) "Trước / Sau" else "$mins phút",
-                color = colors.done,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1
-            )
-            Box(
+            // Bottom white caption + duration
+            Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(colors.doneSoft)
-                    .clickable(role = Role.Button, onClickLabel = "Mở lại việc", onClick = onReopen)
-                    .padding(horizontal = 7.dp, vertical = 2.dp),
-                contentAlignment = Alignment.Center
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = "Xong",
-                    color = colors.done,
+                    text = task.title,
+                    color = Color(0xFFFFFDF9),
+                    fontSize = 13.5.sp,
+                    lineHeight = 17.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (hasBefore && hasAfter) "Trước / Sau · $mins phút" else "$mins phút · ${task.folderName}",
+                    color = Color(0xCCFFFDF9),
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+    } else {
+        // Text-only completed note tile matching Vermilion Paper surface
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .aspectRatio(1.02f)
+                .pressScale(interaction, pressedScale = 0.97f)
+                .clip(tileShape)
+                .background(colors.surface)
+                .border(1.dp, colors.border, tileShape)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onClick = onClick
+                )
+                .padding(12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = SnapTaskIcons.TextAa,
+                    contentDescription = null,
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(16.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.doneSoft)
+                        .clickable(role = Role.Button, onClickLabel = "Mở lại việc", onClick = onReopen)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Xong",
+                        color = colors.done,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = task.title,
+                    color = colors.text,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = task.description.ifBlank { task.folderName },
+                    color = colors.textSecondary,
+                    fontSize = 11.5.sp,
+                    lineHeight = 15.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Text(
+                text = "$mins phút",
+                color = colors.done,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
         }
     }
 }

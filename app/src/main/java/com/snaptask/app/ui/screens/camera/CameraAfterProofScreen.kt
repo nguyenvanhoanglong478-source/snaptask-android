@@ -223,7 +223,7 @@ fun CameraAfterProofScreen(
     val beforeFile = remember(task.beforeImageUri) {
         task.beforeImageUri.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.exists() }
     }
-    val viewfinderShape = RoundedCornerShape(36.dp)
+    val viewfinderShape = RoundedCornerShape(28.dp)
 
     Box(
         modifier = modifier
@@ -331,7 +331,7 @@ fun CameraAfterProofScreen(
                             CameraFlashMode.ON, CameraFlashMode.TORCH -> SnapTaskIcons.FlashOn
                         },
                         contentDescription = "Đèn flash",
-                        tint = if (isFlashActive) colors.onFlash else colors.text,
+                        tint = if (isFlashActive) Color(0xFFFFFDF9) else colors.text,
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -342,7 +342,7 @@ fun CameraAfterProofScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
                     .shadow(
                         elevation = 10.dp,
                         shape = viewfinderShape,
@@ -351,7 +351,11 @@ fun CameraAfterProofScreen(
                     )
                     .clip(viewfinderShape)
                     .background(colors.surface)
-                    .border(1.dp, colors.border, viewfinderShape)
+                    .border(
+                        width = 1.dp,
+                        color = if (colors.isDark) Color(0x1CFFFFFF) else Color(0x1A181410),
+                        shape = viewfinderShape
+                    )
             ) {
                 val enableLiveCameraGlass = cameraState == CameraState.PREVIEWING && hasCameraPermission
                 val enablePhotoBackdrop = cameraState == CameraState.CAPTURED
@@ -449,6 +453,7 @@ fun CameraAfterProofScreen(
                         cameraController.hasFlashUnit &&
                         cameraController.flashMode != CameraFlashMode.OFF
                     ) {
+                        val flashBadgeInteraction = remember { MutableInteractionSource() }
                         val flashBadgeText = when (cameraController.flashMode) {
                             CameraFlashMode.ON -> "FLASH BẬT"
                             CameraFlashMode.AUTO -> "FLASH TỰ ĐỘNG"
@@ -462,8 +467,19 @@ fun CameraAfterProofScreen(
                                 .height(28.dp)
                                 .liquidGlass(
                                     shape = CircleShape,
-                                    tone = GlassTone.CameraOverlay
+                                    tone = GlassTone.CameraOverlay,
+                                    interactionSource = flashBadgeInteraction,
+                                    pressedScale = 0.94f
                                 )
+                                .clickable(
+                                    interactionSource = flashBadgeInteraction,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClickLabel = "Đổi chế độ đèn flash"
+                                ) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    cameraController.cycleFlashMode()
+                                }
                                 .padding(horizontal = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -692,7 +708,7 @@ fun CameraAfterProofScreen(
                             val galleryInteraction = remember { MutableInteractionSource() }
                             Box(
                                 modifier = Modifier
-                                    .size(52.dp)
+                                    .size(48.dp)
                                     .liquidGlass(
                                         shape = CircleShape,
                                         tone = GlassTone.Neutral,
@@ -714,7 +730,7 @@ fun CameraAfterProofScreen(
                                     imageVector = SnapTaskIcons.Gallery,
                                     contentDescription = "Chọn ảnh kết quả từ thư viện",
                                     tint = colors.text,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(21.dp)
                                 )
                             }
                         }
@@ -723,7 +739,7 @@ fun CameraAfterProofScreen(
                         val canShoot = hasCameraPermission && !isBusy
                         Box(
                             modifier = Modifier
-                                .size(78.dp)
+                                .size(74.dp)
                                 .liquidGlass(
                                     shape = CircleShape,
                                     tone = GlassTone.Neutral,
@@ -755,7 +771,7 @@ fun CameraAfterProofScreen(
                                         }
                                     )
                                 }
-                                .padding(7.dp),
+                                .padding(6.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Box(
@@ -784,7 +800,7 @@ fun CameraAfterProofScreen(
                             val canFlip = hasCameraPermission && !isBusy
                             Box(
                                 modifier = Modifier
-                                    .size(52.dp)
+                                    .size(48.dp)
                                     .liquidGlass(
                                         shape = CircleShape,
                                         tone = GlassTone.Neutral,
@@ -809,7 +825,7 @@ fun CameraAfterProofScreen(
                                     imageVector = SnapTaskIcons.CameraFlip,
                                     contentDescription = "Đổi camera",
                                     tint = colors.text,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(21.dp)
                                 )
                             }
                         }

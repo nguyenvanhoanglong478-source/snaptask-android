@@ -83,6 +83,10 @@ class VermilionThemeTest {
             val camSpec = LiquidGlassTokens.resolve(GlassTone.CameraOverlay, themeColors)
             assertTrue("camera HUD keeps minimal blur <= 2.2dp for sharp small pills", camSpec.blurRadiusDp <= 2.2f)
 
+            val dockSpec = LiquidGlassTokens.resolve(GlassTone.Dock, themeColors)
+            assertEquals("approved 30px dock rim bend", 30f, dockSpec.refractionPx, 0.01f)
+            assertEquals("approved 28% curved rim band", 0.28f, dockSpec.rimRatio, 0.001f)
+
             val neutralBlended = alphaComposite(
                 LiquidGlassTokens.resolve(GlassTone.Neutral, themeColors).tintColor,
                 themeColors.bg

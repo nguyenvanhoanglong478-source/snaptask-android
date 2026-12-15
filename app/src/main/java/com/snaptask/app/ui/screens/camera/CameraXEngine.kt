@@ -1127,7 +1127,6 @@ fun CameraLensControlPills(
     controller: CameraXSessionController,
     modifier: Modifier = Modifier
 ) {
-    val colors = MaterialTheme.snapColors
     val haptic = LocalHapticFeedback.current
     val showZoom = controller.maxZoomRatio > 1.05f
     val showEv = controller.isExposureSupported
@@ -1198,7 +1197,7 @@ fun CameraLensControlPills(
                 Icon(
                     imageVector = SnapTaskIcons.Sun,
                     contentDescription = null,
-                    tint = if (evActive) colors.onFlash else Color(0xFFFFFDF9),
+                    tint = Color(0xFFFFFDF9),
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
@@ -1206,7 +1205,7 @@ fun CameraLensControlPills(
                         controller.exposureIndex,
                         controller.exposureStep
                     ),
-                    color = if (evActive) colors.onFlash else Color(0xFFFFFDF9),
+                    color = Color(0xFFFFFDF9),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold
                 )

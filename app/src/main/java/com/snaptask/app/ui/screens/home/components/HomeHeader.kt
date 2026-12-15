@@ -2,28 +2,35 @@ package com.snaptask.app.ui.screens.home.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.RoundIconButton
 import com.snaptask.app.ui.components.SnapDateHelper
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 
@@ -36,14 +43,16 @@ fun HomeHeader(
     onOpenRecap: () -> Unit,
     doneTodayCount: Int = 0,
     totalTodayCount: Int = 0,
+    currentStreakDays: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
+    val streakInteraction = remember { MutableInteractionSource() }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 6.dp),
+            .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom
     ) {
@@ -66,34 +75,34 @@ fun HomeHeader(
                     imageVector = SnapTaskIcons.ChevronRight,
                     contentDescription = "Mở lịch tháng",
                     tint = colors.textSecondary,
-                    modifier = Modifier.size(15.dp)
+                    modifier = Modifier.size(14.dp)
                 )
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = "Việc hôm nay",
                     color = colors.text,
-                    fontSize = 27.sp,
-                    lineHeight = 32.sp,
+                    fontSize = 26.sp,
+                    lineHeight = 31.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.7).sp
+                    letterSpacing = (-0.6).sp
                 )
                 if (totalTodayCount > 0) {
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(colors.accentSoft)
-                            .padding(horizontal = 9.dp, vertical = 3.dp),
+                            .padding(horizontal = 8.dp, vertical = 2.5.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "$doneTodayCount/$totalTodayCount xong",
-                            color = colors.flash,
+                            text = "$doneTodayCount/$totalTodayCount",
+                            color = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.ExtraBold
                         )
                     }
                 }
@@ -109,15 +118,51 @@ fun HomeHeader(
                 contentDescription = if (isDarkTheme) "Chuyển giao diện sáng" else "Chuyển giao diện tối",
                 onClick = onToggleTheme,
                 size = 38.dp,
-                iconSize = 18.dp
+                iconSize = 17.dp
             )
-            RoundIconButton(
-                icon = SnapTaskIcons.Flame,
-                contentDescription = "Nhìn lại tuần",
-                onClick = onOpenRecap,
-                size = 38.dp,
-                iconSize = 18.dp
-            )
+
+            // Liquid Glass Streak / Recap pill matching the approved preview
+            Box(
+                modifier = Modifier
+                    .height(38.dp)
+                    .widthIn(min = 38.dp)
+                    .liquidGlass(
+                        shape = CircleShape,
+                        tone = GlassTone.Neutral,
+                        interactionSource = streakInteraction,
+                        pressedScale = 0.93f,
+                        useBackdrop = false
+                    )
+                    .clickable(
+                        interactionSource = streakInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = "Nhìn lại tuần",
+                        onClick = onOpenRecap
+                    )
+                    .padding(horizontal = if (currentStreakDays > 0) 11.dp else 0.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Icon(
+                        imageVector = SnapTaskIcons.Flame,
+                        contentDescription = "Nhìn lại tuần",
+                        tint = if (currentStreakDays > 0) colors.flash else colors.text,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    if (currentStreakDays > 0) {
+                        Text(
+                            text = currentStreakDays.toString(),
+                            color = colors.text,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
+            }
         }
     }
 }
