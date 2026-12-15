@@ -9,12 +9,12 @@ import org.junit.Test
 class CameraCaptureLogicTest {
 
     @Test
-    fun flashModeCycle_startsWithAutoBeforeForcedOn() {
+    fun flashModeCycle_startsWithForcedOnOnFirstTap() {
         var mode = CameraFlashMode.OFF
         mode = mode.next()
-        assertEquals(CameraFlashMode.AUTO, mode)
-        mode = mode.next()
         assertEquals(CameraFlashMode.ON, mode)
+        mode = mode.next()
+        assertEquals(CameraFlashMode.AUTO, mode)
         mode = mode.next()
         assertEquals(CameraFlashMode.TORCH, mode)
         mode = mode.next()
@@ -22,7 +22,16 @@ class CameraCaptureLogicTest {
     }
 
     @Test
-    fun toImageCaptureFlashMode_mapsHardwareFlashAndDisablesWhenNoFlashUnit() {
+    fun usesTorchSyncedCapture_enabledOnlyForForcedFlashOnWithHardwareUnit() {
+        assertTrue(CameraCaptureLogic.usesTorchSyncedCapture(CameraFlashMode.ON, hasFlashUnit = true))
+        assertFalse(CameraCaptureLogic.usesTorchSyncedCapture(CameraFlashMode.ON, hasFlashUnit = false))
+        assertFalse(CameraCaptureLogic.usesTorchSyncedCapture(CameraFlashMode.AUTO, hasFlashUnit = true))
+        assertFalse(CameraCaptureLogic.usesTorchSyncedCapture(CameraFlashMode.TORCH, hasFlashUnit = true))
+        assertFalse(CameraCaptureLogic.usesTorchSyncedCapture(CameraFlashMode.OFF, hasFlashUnit = true))
+    }
+
+    @Test
+    fun toImageCaptureFlashMode_routesTorchAndForcedOnToTorchSyncAndKeepsAutoNative() {
         assertEquals(
             ImageCapture.FLASH_MODE_OFF,
             CameraCaptureLogic.toImageCaptureFlashMode(CameraFlashMode.OFF, hasFlashUnit = true)
@@ -31,8 +40,9 @@ class CameraCaptureLogicTest {
             ImageCapture.FLASH_MODE_AUTO,
             CameraCaptureLogic.toImageCaptureFlashMode(CameraFlashMode.AUTO, hasFlashUnit = true)
         )
+        // Forced ON and TORCH illuminate via continuous torch during shutter readout to prevent OEM strobe desync.
         assertEquals(
-            ImageCapture.FLASH_MODE_ON,
+            ImageCapture.FLASH_MODE_OFF,
             CameraCaptureLogic.toImageCaptureFlashMode(CameraFlashMode.ON, hasFlashUnit = true)
         )
         assertEquals(
@@ -81,10 +91,11 @@ class CameraCaptureLogicTest {
     }
 
     @Test
-    fun computeFlashEvIndex_pullsExposureDownToPreventCloseRangeGlare() {
-        // 1/3 EV step: -1.0 EV = -3 index
+    fun computeFlashEvIndex_appliesGentleHighlightGuardForTorchSyncedCapture() {
+        // 1/3 EV step: -0.5 EV -> roundToInt(-1.5) = -1 or -2 depending on half-up, Kotlin roundToInt(-1.5f) = -1
+        // Wait: (-0.5f / (1f / 3f)) = -1.5f -> roundToInt() = -1
         assertEquals(
-            -3,
+            -1,
             CameraCaptureLogic.computeFlashEvIndex(
                 currentEvIndex = 0,
                 lowerBound = -12,
@@ -92,9 +103,9 @@ class CameraCaptureLogicTest {
                 evStep = 1f / 3f
             )
         )
-        // 1/2 EV step: -1.0 EV = -2 index
+        // 1/2 EV step: -0.5 EV = -1 index
         assertEquals(
-            -2,
+            -1,
             CameraCaptureLogic.computeFlashEvIndex(
                 currentEvIndex = 2,
                 lowerBound = -6,
@@ -102,7 +113,7 @@ class CameraCaptureLogicTest {
                 evStep = 0.5f
             )
         )
-        // Preserves user's darker EV choice when already darker than -1.0 EV
+        // Preserves user's darker EV choice when already darker than -0.5 EV
         assertEquals(
             -6,
             CameraCaptureLogic.computeFlashEvIndex(

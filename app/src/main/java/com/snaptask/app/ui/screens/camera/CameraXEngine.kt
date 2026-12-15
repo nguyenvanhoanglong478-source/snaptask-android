@@ -108,16 +108,24 @@ data class FocusIndicator(
  */
 object CameraCaptureLogic {
     const val MAX_INTERACTIVE_ZOOM = 6.0f
-    const val FLASH_ANTI_GLARE_EV = -1.0f
+    const val FLASH_ANTI_GLARE_EV = -0.5f
+
+    /**
+     * Forced Flash (ON) uses continuous hardware torch + live AE/AWB convergence during shutter
+     * readout instead of OEM Camera2 strobe timing, guaranteeing flash illumination in the saved
+     * JPEG on Xiaomi/HyperOS without close-range whiteout glare.
+     */
+    fun usesTorchSyncedCapture(mode: CameraFlashMode, hasFlashUnit: Boolean): Boolean {
+        return hasFlashUnit && mode == CameraFlashMode.ON
+    }
 
     fun toImageCaptureFlashMode(mode: CameraFlashMode, hasFlashUnit: Boolean): Int {
         if (!hasFlashUnit) return ImageCapture.FLASH_MODE_OFF
         return when (mode) {
             CameraFlashMode.OFF -> ImageCapture.FLASH_MODE_OFF
             CameraFlashMode.AUTO -> ImageCapture.FLASH_MODE_AUTO
-            CameraFlashMode.ON -> ImageCapture.FLASH_MODE_ON
-            // Continuous torch illuminates via cameraControl.enableTorch(true), keeping single-shot flash OFF.
-            CameraFlashMode.TORCH -> ImageCapture.FLASH_MODE_OFF
+            // ON and TORCH both illuminate via continuous hardware torch during shutter capture.
+            CameraFlashMode.ON, CameraFlashMode.TORCH -> ImageCapture.FLASH_MODE_OFF
         }
     }
 
@@ -156,8 +164,9 @@ object CameraCaptureLogic {
     }
 
     /**
-     * Pulls exposure down by [FLASH_ANTI_GLARE_EV] (-1.0 EV) during close-range hardware flash
-     * shots so bright surfaces (desks, paper, screens) do not blow out to solid white on OEM HALs.
+     * Applies a gentle highlight-protection pullback ([FLASH_ANTI_GLARE_EV] = -0.5 EV) during
+     * torch-synced close-range shots so bright paper/desks do not clip white while dark scenes
+     * remain well-lit.
      */
     fun computeFlashEvIndex(
         currentEvIndex: Int,
@@ -251,6 +260,9 @@ class CameraXSessionController internal constructor(
     var focusIndicator by mutableStateOf<FocusIndicator?>(null)
         private set
     private var focusSeq = 0
+
+    @Volatile
+    internal var isDisposed: Boolean = false
 
     val isFrontCamera: Boolean
         get() = cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA
@@ -430,12 +442,49 @@ class CameraXSessionController internal constructor(
         }
     }
 
+    private suspend fun convergeTorchExposure(cam: Camera) {
+        val pv = previewView
+        if (pv != null && pv.width > 0 && pv.height > 0) {
+            val centerX = pv.width * 0.5f
+            val centerY = pv.height * 0.5f
+            val meteringPoint = runCatching {
+                pv.meteringPointFactory.createPoint(centerX, centerY, 0.42f)
+            }.getOrNull()
+            if (meteringPoint != null) {
+                val action = FocusMeteringAction.Builder(
+                    meteringPoint,
+                    FocusMeteringAction.FLAG_AE or FocusMeteringAction.FLAG_AWB or FocusMeteringAction.FLAG_AF
+                )
+                    .setAutoCancelDuration(3, TimeUnit.SECONDS)
+                    .build()
+                val fallbackAction = FocusMeteringAction.Builder(
+                    meteringPoint,
+                    FocusMeteringAction.FLAG_AE or FocusMeteringAction.FLAG_AWB
+                )
+                    .setAutoCancelDuration(3, TimeUnit.SECONDS)
+                    .build()
+                val chosen = when {
+                    runCatching { cam.cameraInfo.isFocusMeteringSupported(action) }.getOrDefault(false) -> action
+                    runCatching { cam.cameraInfo.isFocusMeteringSupported(fallbackAction) }.getOrDefault(false) -> fallbackAction
+                    else -> null
+                }
+                if (chosen != null) {
+                    runCatching {
+                        cam.cameraControl.startFocusAndMetering(chosen).awaitSafely(460L)
+                    }
+                }
+            }
+        }
+        // Give the ISP pipeline a short window to push the torch-converged AE frame before capture.
+        delay(140L)
+    }
+
     fun capturePhoto(
         filePrefix: String = "raw_",
         onTriggerHaptic: () -> Unit,
         onCaptured: (compressedPath: String) -> Unit
     ) {
-        if (isCapturing) return
+        if (isCapturing || isDisposed) return
         val capture = imageCapture
         if (capture == null) {
             onError("Máy ảnh đang khởi tạo. Vui lòng đợi giây lát rồi thử lại.")
@@ -449,40 +498,88 @@ class CameraXSessionController internal constructor(
             var rawFile: File? = null
             var submitted = false
             val cam = boundCamera
+            val capturedFlashMode = flashMode
             val savedUserEv = exposureIndex
-            val needsAntiGlareFlashPullback =
-                cam != null && hasFlashUnit && (flashMode == CameraFlashMode.ON || flashMode == CameraFlashMode.AUTO)
+            val useTorchSync = cam != null &&
+                CameraCaptureLogic.usesTorchSyncedCapture(capturedFlashMode, hasFlashUnit)
+            var temporaryTorchEnabled = false
+            var temporaryEvAdjusted = false
 
-            fun restoreExposureIfNeeded() {
-                if (needsAntiGlareFlashPullback && isExposureSupported && cam != null) {
+            fun restoreAfterCapture() {
+                if (temporaryTorchEnabled && cam != null && flashMode != CameraFlashMode.TORCH) {
+                    runCatching { cam.cameraControl.enableTorch(false) }
+                    temporaryTorchEnabled = false
+                }
+                if (temporaryEvAdjusted && isExposureSupported && cam != null) {
                     runCatching { cam.cameraControl.setExposureCompensationIndex(savedUserEv) }
+                    temporaryEvAdjusted = false
                 }
             }
 
             try {
-                // Prevent Xiaomi/OEM close-range flash blowout by resetting stale spot-AE lock
-                // and pulling flash exposure down by -1.0 EV before firing the shutter.
-                if (needsAntiGlareFlashPullback && cam != null) {
-                    runCatching { cam.cameraControl.cancelFocusAndMetering() }
-                    if (isExposureSupported) {
-                        val antiGlareEv = CameraCaptureLogic.computeFlashEvIndex(
-                            currentEvIndex = savedUserEv,
-                            lowerBound = minExposureIndex,
-                            upperBound = maxExposureIndex,
-                            evStep = exposureStep
-                        )
-                        if (antiGlareEv != savedUserEv) {
-                            runCatching {
-                                cam.cameraControl.setExposureCompensationIndex(antiGlareEv).awaitSafely(220L)
+                var effectiveCaptureFlashMode = CameraCaptureLogic.toImageCaptureFlashMode(
+                    capturedFlashMode,
+                    hasFlashUnit
+                )
+
+                // Torch-Synced AE-Converged Flash (CameraFlashMode.ON):
+                // Keeps LED steadily lit across the full shutter exposure so Xiaomi/OEM HAL strobe
+                // desync can never produce a dark photo, while converging AE after LED turn-on to
+                // prevent close-range whiteout glare.
+                if (useTorchSync && cam != null) {
+                    val torchTurnedOn = try {
+                        val future = cam.cameraControl.enableTorch(true)
+                        withTimeoutOrNull(350L) {
+                            suspendCancellableCoroutine<Boolean> { cont ->
+                                future.addListener(
+                                    {
+                                        val ok = runCatching { future.get(); true }.getOrDefault(false)
+                                        if (cont.isActive) cont.resume(ok)
+                                    },
+                                    ContextCompat.getMainExecutor(context)
+                                )
                             }
-                            delay(80L)
+                        } == true
+                    } catch (_: Throwable) {
+                        false
+                    }
+
+                    if (torchTurnedOn) {
+                        temporaryTorchEnabled = true
+                        effectiveCaptureFlashMode = ImageCapture.FLASH_MODE_OFF
+
+                        if (isExposureSupported) {
+                            val antiGlareEv = CameraCaptureLogic.computeFlashEvIndex(
+                                currentEvIndex = savedUserEv,
+                                lowerBound = minExposureIndex,
+                                upperBound = maxExposureIndex,
+                                evStep = exposureStep
+                            )
+                            if (antiGlareEv != savedUserEv) {
+                                runCatching {
+                                    cam.cameraControl.setExposureCompensationIndex(antiGlareEv).awaitSafely(200L)
+                                    temporaryEvAdjusted = true
+                                }
+                            }
                         }
+                        // Allow LED brightness to ramp up, then meter AE/AWB/AF on the torch-lit scene.
+                        delay(140L)
+                        convergeTorchExposure(cam)
+                    } else {
+                        // Hardware rejected torch mode; fall back cleanly to CameraX native FLASH_MODE_ON.
+                        effectiveCaptureFlashMode = ImageCapture.FLASH_MODE_ON
                     }
                 }
 
+                if (isDisposed) {
+                    restoreAfterCapture()
+                    isCapturing = false
+                    return@launch
+                }
+
                 val pv = previewView
-                capture.targetRotation = pv?.display?.rotation ?: Surface.ROTATION_0
-                capture.flashMode = CameraCaptureLogic.toImageCaptureFlashMode(flashMode, hasFlashUnit)
+                capture.targetRotation = runCatching { pv?.display?.rotation }.getOrNull() ?: Surface.ROTATION_0
+                capture.flashMode = effectiveCaptureFlashMode
 
                 showShutterFlash = true
                 scope.launch {
@@ -507,7 +604,12 @@ class CameraXSessionController internal constructor(
                     mainExecutor,
                     object : ImageCapture.OnImageSavedCallback {
                         override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                            restoreExposureIfNeeded()
+                            restoreAfterCapture()
+                            if (isDisposed) {
+                                FileUtils.deleteTaskImages(createdRaw.absolutePath)
+                                isCapturing = false
+                                return
+                            }
                             scope.launch {
                                 try {
                                     val compressedPath = ImageCompressor.compressPhoto(
@@ -515,11 +617,17 @@ class CameraXSessionController internal constructor(
                                         createdRaw
                                     )
                                     focusIndicator = null
-                                    onCaptured(compressedPath)
+                                    if (!isDisposed) {
+                                        onCaptured(compressedPath)
+                                    } else {
+                                        FileUtils.deleteTaskImages(compressedPath)
+                                    }
                                 } catch (e: CancellationException) {
                                     throw e
-                                } catch (_: Exception) {
-                                    onError("Không thể xử lý ảnh vừa chụp. Vui lòng thử lại.")
+                                } catch (_: Throwable) {
+                                    if (!isDisposed) {
+                                        onError("Không thể xử lý ảnh vừa chụp. Vui lòng thử lại.")
+                                    }
                                 } finally {
                                     FileUtils.deleteTaskImages(createdRaw.absolutePath)
                                     isCapturing = false
@@ -528,28 +636,32 @@ class CameraXSessionController internal constructor(
                         }
 
                         override fun onError(exception: ImageCaptureException) {
-                            restoreExposureIfNeeded()
+                            restoreAfterCapture()
                             FileUtils.deleteTaskImages(createdRaw.absolutePath)
                             isCapturing = false
-                            onError("Chụp ảnh không thành công. Vui lòng giữ chắc máy và thử lại.")
+                            if (!isDisposed) {
+                                onError("Chụp ảnh không thành công. Vui lòng giữ chắc máy và thử lại.")
+                            }
                         }
                     }
                 )
             } catch (e: CancellationException) {
                 submitted = false
-                restoreExposureIfNeeded()
+                restoreAfterCapture()
                 FileUtils.deleteTaskImages(rawFile?.absolutePath)
                 isCapturing = false
                 throw e
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 submitted = false
-                restoreExposureIfNeeded()
+                restoreAfterCapture()
                 FileUtils.deleteTaskImages(rawFile?.absolutePath)
                 isCapturing = false
-                onError("Không thể chụp ảnh. Vui lòng thử lại.")
+                if (!isDisposed) {
+                    onError("Không thể chụp ảnh. Vui lòng thử lại.")
+                }
             } finally {
                 if (!submitted) {
-                    restoreExposureIfNeeded()
+                    restoreAfterCapture()
                     isCapturing = false
                 }
             }
@@ -594,10 +706,13 @@ fun rememberCameraXSessionController(
 
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener({
+            if (controller.isDisposed) return@addListener
             try {
                 controller.cameraProvider = providerFuture.get()
-            } catch (_: Exception) {
-                currentOnError("Không thể khởi tạo dịch vụ máy ảnh trên thiết bị.")
+            } catch (_: Throwable) {
+                if (!controller.isDisposed) {
+                    currentOnError("Không thể khởi tạo dịch vụ máy ảnh trên thiết bị.")
+                }
             }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -646,14 +761,13 @@ fun rememberCameraXSessionController(
                 )
                 .build()
 
-            val rotation = activeView.display?.rotation ?: Surface.ROTATION_0
+            val rotation = runCatching { activeView.display?.rotation }.getOrNull() ?: Surface.ROTATION_0
             val previewUseCase = Preview.Builder()
                 .setResolutionSelector(resolutionSelector)
                 .setTargetRotation(rotation)
                 .build()
                 .also { it.setSurfaceProvider(activeView.surfaceProvider) }
 
-            // Minimize latency avoids OEM multi-frame HDR+Flash white-out glitches while keeping continuous 3A active.
             val captureUseCase = ImageCapture.Builder()
                 .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                 .setResolutionSelector(resolutionSelector)
@@ -663,7 +777,7 @@ fun rememberCameraXSessionController(
             val useCaseGroupBuilder = UseCaseGroup.Builder()
                 .addUseCase(previewUseCase)
                 .addUseCase(captureUseCase)
-            activeView.viewPort?.let { useCaseGroupBuilder.setViewPort(it) }
+            runCatching { activeView.viewPort }.getOrNull()?.let { useCaseGroupBuilder.setViewPort(it) }
 
             provider.unbindAll()
             val cam = provider.bindToLifecycle(
@@ -726,8 +840,10 @@ fun rememberCameraXSessionController(
             controller.imageCapture = captureUseCase
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            currentOnError("Không thể kết nối ống kính máy ảnh. Vui lòng thử lại.")
+        } catch (_: Throwable) {
+            if (!controller.isDisposed) {
+                currentOnError("Không thể kết nối ống kính máy ảnh. Vui lòng thử lại.")
+            }
         }
     }
 
@@ -752,8 +868,10 @@ fun rememberCameraXSessionController(
         runCatching { controller.boundCamera?.cameraControl?.enableTorch(enableTorch) }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(controller) {
+        controller.isDisposed = false
         onDispose {
+            controller.isDisposed = true
             controller.releaseAll()
             controller.previewView = null
         }

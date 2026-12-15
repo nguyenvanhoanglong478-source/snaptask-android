@@ -16,9 +16,11 @@ import com.snaptask.app.R
 import com.snaptask.app.data.local.AppDatabase
 import com.snaptask.app.ui.MainActivity
 import com.snaptask.app.widget.WidgetBitmapHelper
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class TaskReminderReceiver : BroadcastReceiver() {
 
@@ -36,11 +38,15 @@ class TaskReminderReceiver : BroadcastReceiver() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                handleReminder(appContext, intent, taskId)
-            } catch (_: Exception) {
-                // Guard background broadcast receiver coroutine
+                withTimeoutOrNull(8_000L) {
+                    handleReminder(appContext, intent, taskId)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // Guard background broadcast receiver coroutine against OOM/OEM failures
             } finally {
-                pendingResult.finish()
+                runCatching { pendingResult.finish() }
             }
         }
     }
@@ -212,8 +218,8 @@ class TaskReminderReceiver : BroadcastReceiver() {
             notificationManager.createNotificationChannel(notifChannel)
 
             // Delete legacy alarm channels
-            notificationManager.deleteNotificationChannel("snaptask_channel_alarm")
-            notificationManager.deleteNotificationChannel("snaptask_channel_alarm_v2")
+            runCatching { notificationManager.deleteNotificationChannel("snaptask_channel_alarm") }
+            runCatching { notificationManager.deleteNotificationChannel("snaptask_channel_alarm_v2") }
 
             // Alarm Channel V3: System-managed loud alarm audio with USAGE_ALARM
             val alarmSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)

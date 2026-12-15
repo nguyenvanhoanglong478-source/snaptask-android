@@ -1,16 +1,19 @@
 package com.snaptask.app.widget
 
 import android.content.Context
-import android.content.Intent
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
 import com.snaptask.app.data.local.AppDatabase
 import com.snaptask.app.reminder.TaskReminderScheduler
-import com.snaptask.app.ui.MainActivity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/**
+ * Legacy compatibility ActionCallback retained so widget instances pinned before v3.2.3
+ * never hit ClassNotFoundException before their first refresh to direct actionStartActivity().
+ */
 class OpenTaskActionCallback : ActionCallback {
 
     override suspend fun onAction(
@@ -19,13 +22,8 @@ class OpenTaskActionCallback : ActionCallback {
         parameters: ActionParameters
     ) {
         val taskIdKey = ActionParameters.Key<Long>("taskId")
-        val taskId = parameters[taskIdKey]
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            if (taskId != null && taskId > 0L) {
-                putExtra(TaskReminderScheduler.EXTRA_TASK_ID, taskId)
-            }
-        }
+        val taskId = parameters[taskIdKey] ?: -1L
+        val intent = WidgetIntentFactory.openTaskIntent(context, taskId)
         runCatching { context.startActivity(intent) }
     }
 }
@@ -39,16 +37,21 @@ class CompleteTaskActionCallback : ActionCallback {
     ) {
         val taskIdKey = ActionParameters.Key<Long>("taskId")
         val taskId = parameters[taskIdKey] ?: return
+        val appContext = context.applicationContext
 
         withContext(Dispatchers.IO) {
-            runCatching {
-                val database = AppDatabase.getInstance(context)
+            try {
+                val database = AppDatabase.getInstance(appContext)
                 database.taskDao().toggleCompleted(taskId, true, System.currentTimeMillis())
-                TaskReminderScheduler.cancelReminder(context, taskId)
+                TaskReminderScheduler.cancelReminder(appContext, taskId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // Guard widget action against transient DB/alarm exceptions
             }
         }
 
-        SnapTaskWidgetUpdater.updateAllWidgets(context)
+        SnapTaskWidgetUpdater.updateAllWidgets(appContext)
     }
 }
 
@@ -59,19 +62,21 @@ class NextTaskActionCallback : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters
     ) {
+        val appContext = context.applicationContext
         withContext(Dispatchers.IO) {
-            runCatching {
-                val database = AppDatabase.getInstance(context)
+            try {
+                val database = AppDatabase.getInstance(appContext)
                 val pendingTasks = database.taskDao().getPendingTasksForWidget()
                 if (pendingTasks.isNotEmpty()) {
-                    val prefs = context.getSharedPreferences("snaptask_widget_prefs", Context.MODE_PRIVATE)
-                    val currentOffset = prefs.getInt("locket_offset", 0)
-                    val nextOffset = (currentOffset + 1) % pendingTasks.size
-                    prefs.edit().putInt("locket_offset", nextOffset).apply()
+                    SnapTaskWidgetUpdater.advanceLocketOffset(appContext, pendingTasks.size)
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // Guard widget action against transient DB/prefs exceptions
             }
         }
 
-        SnapTaskWidgetUpdater.updateAllWidgets(context)
+        SnapTaskWidgetUpdater.updateAllWidgets(appContext)
     }
 }

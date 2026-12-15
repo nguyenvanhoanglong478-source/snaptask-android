@@ -2,19 +2,17 @@ package com.snaptask.app.widget
 
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.Button
-import androidx.glance.ButtonDefaults
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
-import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -32,20 +30,21 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.snaptask.app.R
 import com.snaptask.app.domain.model.TaskPriority
-import com.snaptask.app.ui.MainActivity
 import com.snaptask.app.util.DateTimeUtils
 
 @Composable
 fun EmptyWidgetContent2x2() {
+    val context = LocalContext.current
+    val openMainAction = actionStartActivity(WidgetIntentFactory.openMainIntent(context))
+
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(WidgetColors.bgProvider)
             .cornerRadius(26.dp)
-            .clickable(actionStartActivity<MainActivity>())
+            .clickable(openMainAction)
             .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -56,17 +55,28 @@ fun EmptyWidgetContent2x2() {
                     color = WidgetColors.textProvider,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
-                )
+                ),
+                maxLines = 1
             )
             Spacer(modifier = GlanceModifier.height(10.dp))
-            Button(
-                text = "Chụp việc mới",
-                onClick = actionStartActivity<MainActivity>(),
-                colors = ButtonDefaults.buttonColors(
-                    backgroundColor = WidgetColors.accentProvider,
-                    contentColor = WidgetColors.onAccentProvider
+            Box(
+                modifier = GlanceModifier
+                    .background(WidgetColors.accentProvider)
+                    .cornerRadius(14.dp)
+                    .clickable(openMainAction)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "+ Chụp việc mới",
+                    style = TextStyle(
+                        color = WidgetColors.onAccentProvider,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    ),
+                    maxLines = 1
                 )
-            )
+            }
         }
     }
 }
@@ -82,7 +92,11 @@ fun FocusContent2x2(
     taskIndex: Int,
     totalTasks: Int
 ) {
+    val context = LocalContext.current
     val taskIdParam = ActionParameters.Key<Long>("taskId")
+    val openTaskAction = actionStartActivity(WidgetIntentFactory.openTaskIntent(context, taskId))
+    val safeBitmap = bitmap?.takeIf { !it.isRecycled && it.width > 0 && it.height > 0 }
+
     val now = System.currentTimeMillis()
     val validReminder = reminderTime?.takeIf { it > 0L }
     val validDue = dueDate?.takeIf { it > 0L }
@@ -106,15 +120,11 @@ fun FocusContent2x2(
             .fillMaxSize()
             .background(WidgetColors.bgProvider)
             .cornerRadius(26.dp)
-            .clickable(
-                actionRunCallback<OpenTaskActionCallback>(
-                    actionParametersOf(taskIdParam to taskId)
-                )
-            )
+            .clickable(openTaskAction)
     ) {
-        if (bitmap != null) {
+        if (safeBitmap != null) {
             Image(
-                provider = ImageProvider(bitmap),
+                provider = ImageProvider(safeBitmap),
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
                 modifier = GlanceModifier.fillMaxSize()
@@ -180,7 +190,8 @@ fun FocusContent2x2(
                                 color = WidgetColors.photoTextProvider,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
-                            )
+                            ),
+                            maxLines = 1
                         )
                     }
                 }
@@ -192,7 +203,7 @@ fun FocusContent2x2(
                 modifier = GlanceModifier
                     .fillMaxWidth()
                     .background(ImageProvider(R.drawable.widget_scrim))
-                    .padding(top = 36.dp, start = 12.dp, end = 10.dp, bottom = 10.dp)
+                    .padding(top = 34.dp, start = 12.dp, end = 10.dp, bottom = 10.dp)
             ) {
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),

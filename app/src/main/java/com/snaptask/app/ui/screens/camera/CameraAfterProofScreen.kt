@@ -2,7 +2,6 @@ package com.snaptask.app.ui.screens.camera
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,7 +39,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,8 +82,6 @@ import com.snaptask.app.util.FileUtils
 import com.snaptask.app.util.ImageCompressor
 import java.io.File
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @Composable
@@ -138,18 +134,6 @@ fun CameraAfterProofScreen(
         isPreviewing = cameraState == CameraState.PREVIEWING,
         onError = ::showCameraError
     )
-
-    LaunchedEffect(cameraState, hasCameraPermission) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            cameraState == CameraState.PREVIEWING &&
-            hasCameraPermission
-        ) {
-            while (isActive) {
-                viewfinderBackdrop.invalidateFrame()
-                delay(33L)
-            }
-        }
-    }
 
     val isBusy = cameraController.isCapturing || isCompressingGallery
 
@@ -342,10 +326,14 @@ fun CameraAfterProofScreen(
                     .background(colors.surface)
                     .border(1.dp, colors.border, viewfinderShape)
             ) {
+                val enablePhotoBackdrop = cameraState == CameraState.CAPTURED
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .liquidGlassBackdropSource(viewfinderBackdrop)
+                        .liquidGlassBackdropSource(
+                            state = viewfinderBackdrop,
+                            enabled = enablePhotoBackdrop
+                        )
                 ) {
                     if (cameraState == CameraState.PREVIEWING) {
                         if (hasCameraPermission) {
@@ -419,7 +407,43 @@ fun CameraAfterProofScreen(
                     )
                 }
 
-                CompositionLocalProvider(LocalLiquidGlassBackdrop provides viewfinderBackdrop) {
+                CompositionLocalProvider(
+                    LocalLiquidGlassBackdrop provides if (enablePhotoBackdrop) viewfinderBackdrop else null
+                ) {
+                    if (cameraState == CameraState.PREVIEWING &&
+                        hasCameraPermission &&
+                        cameraController.hasFlashUnit &&
+                        cameraController.flashMode != CameraFlashMode.OFF
+                    ) {
+                        val flashBadgeText = when (cameraController.flashMode) {
+                            CameraFlashMode.ON -> "FLASH BẬT"
+                            CameraFlashMode.AUTO -> "FLASH TỰ ĐỘNG"
+                            CameraFlashMode.TORCH -> "ĐÈN PIN LIÊN TỤC"
+                            CameraFlashMode.OFF -> ""
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(14.dp)
+                                .height(28.dp)
+                                .liquidGlass(
+                                    shape = CircleShape,
+                                    tone = GlassTone.CameraOverlay,
+                                    useBackdrop = false
+                                )
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = flashBadgeText,
+                                color = Color(0xFFFFFDF9),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.4.sp
+                            )
+                        }
+                    }
+
                     if (beforeFile != null) {
                         Column(
                             modifier = Modifier

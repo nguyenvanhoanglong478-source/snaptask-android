@@ -1,5 +1,7 @@
 package com.snaptask.app.ui.components
 
+import android.app.ActivityManager
+import android.content.Context
 import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
@@ -12,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -31,9 +34,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RenderEffect as ComposeRenderEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
@@ -43,6 +48,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -57,8 +63,7 @@ import kotlin.math.roundToInt
  *
  * Uses low-blur optical softening (3.5-5.5dp) + strong Snell's-law curved-bezel refraction
  * (26-36px) + prismatic chromatic RGB dispersion + dual dark/bright Fresnel glass rims so
- * underlying photos, cards, and live video visibly bend and refract through transparent crystal
- * glass instead of turning into opaque milky frosted stickers.
+ * underlying photos and cards visibly bend and refract through transparent crystal glass.
  */
 enum class GlassTone {
     /** Crystal translucent glass for everyday buttons, chips, and icon controls. */
@@ -100,6 +105,25 @@ data class LiquidGlassSpec(
     val edgeShadowStrength: Float
 )
 
+/**
+ * Pure JVM-testable guard thresholds preventing GPU texture OOM, zero-size RenderEffect crashes,
+ * and re-entrant RenderNode recording crashes across Android 12-15 OEM HWUI drivers.
+ */
+object LiquidGlassSafety {
+    const val MAX_BACKDROP_EDGE_PX = 4096
+    const val MIN_BACKDROP_EDGE_PX = 4
+
+    fun isSafeLayerDimensions(widthPx: Int, heightPx: Int): Boolean {
+        return widthPx in MIN_BACKDROP_EDGE_PX..MAX_BACKDROP_EDGE_PX &&
+            heightPx in MIN_BACKDROP_EDGE_PX..MAX_BACKDROP_EDGE_PX
+    }
+
+    fun quantizePressGlow(pressGlow: Float): Int {
+        if (!pressGlow.isFinite()) return 0
+        return (pressGlow.coerceIn(0f, 1f) * 10f).roundToInt()
+    }
+}
+
 @Stable
 class LiquidGlassBackdropState internal constructor(
     val graphicsLayer: GraphicsLayer
@@ -110,12 +134,22 @@ class LiquidGlassBackdropState internal constructor(
         internal set
     var frameTick by mutableLongStateOf(0L)
         internal set
+    var isSourceAttached by mutableStateOf(false)
+        internal set
+
+    @Volatile
+    internal var isRecording: Boolean = false
 
     val isReady: Boolean
-        get() = recordedSize.width > 0 && recordedSize.height > 0
+        get() = isSourceAttached &&
+            !isRecording &&
+            !graphicsLayer.isReleased &&
+            LiquidGlassSafety.isSafeLayerDimensions(recordedSize.width, recordedSize.height)
 
     fun invalidateFrame() {
-        frameTick++
+        if (isSourceAttached && !graphicsLayer.isReleased) {
+            frameTick++
+        }
     }
 }
 
@@ -128,34 +162,86 @@ fun rememberLiquidGlassBackdropState(): LiquidGlassBackdropState {
 val LocalLiquidGlassBackdrop = compositionLocalOf<LiquidGlassBackdropState?> { null }
 
 /**
- * Marks a background layer as the live optical source for sibling [liquidGlass] overlays.
- * Always place [liquidGlass] consumers as siblings of this layer (never inside it).
+ * Marks a pure-Compose background layer as the live optical source for sibling [liquidGlass]
+ * overlays. Never attach to an AndroidView/TextureView or nest inside another backdrop source.
  */
-fun Modifier.liquidGlassBackdropSource(state: LiquidGlassBackdropState): Modifier =
-    this
-        .onGloballyPositioned { coords ->
-            if (coords.isAttached) {
-                state.rootOffset = coords.positionInRoot()
-            }
+fun Modifier.liquidGlassBackdropSource(
+    state: LiquidGlassBackdropState,
+    enabled: Boolean = true
+): Modifier = composed {
+    val context = LocalContext.current
+    val isLowRam = remember(context) { isLowRamHardware(context) }
+    val active = enabled && !isLowRam && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+    DisposableEffect(state, active) {
+        state.isSourceAttached = active
+        if (!active) {
+            state.recordedSize = IntSize.Zero
         }
-        .drawWithContent {
-            @Suppress("UNUSED_VARIABLE")
-            val tick = state.frameTick
-            val w = size.width.roundToInt()
-            val h = size.height.roundToInt()
-            if (w > 0 && h > 0) {
-                val targetSize = IntSize(w, h)
-                state.graphicsLayer.record(size = targetSize) {
-                    this@drawWithContent.drawContent()
-                }
-                if (state.recordedSize != targetSize) {
-                    state.recordedSize = targetSize
-                }
-                drawLayer(state.graphicsLayer)
-            } else {
-                drawContent()
-            }
+        onDispose {
+            state.isSourceAttached = false
+            state.recordedSize = IntSize.Zero
         }
+    }
+
+    if (!active) {
+        this
+    } else {
+        this
+            .onGloballyPositioned { coords ->
+                if (coords.isAttached) {
+                    state.rootOffset = coords.positionInRoot()
+                }
+            }
+            .drawWithContent {
+                @Suppress("UNUSED_VARIABLE")
+                val tick = state.frameTick
+                val w = size.width.roundToInt()
+                val h = size.height.roundToInt()
+                val canRecord = state.isSourceAttached &&
+                    !state.isRecording &&
+                    !state.graphicsLayer.isReleased &&
+                    LiquidGlassSafety.isSafeLayerDimensions(w, h)
+
+                if (canRecord) {
+                    val targetSize = IntSize(w, h)
+                    var recordedOk = false
+                    state.isRecording = true
+                    try {
+                        state.graphicsLayer.record(size = targetSize) {
+                            this@drawWithContent.drawContent()
+                        }
+                        recordedOk = true
+                    } catch (_: Throwable) {
+                        state.recordedSize = IntSize.Zero
+                    } finally {
+                        state.isRecording = false
+                    }
+
+                    if (recordedOk && !state.graphicsLayer.isReleased) {
+                        if (state.recordedSize != targetSize) {
+                            state.recordedSize = targetSize
+                        }
+                        val drawn = runCatching { drawLayer(state.graphicsLayer) }.isSuccess
+                        if (!drawn) {
+                            state.recordedSize = IntSize.Zero
+                            drawContent()
+                        }
+                    } else {
+                        drawContent()
+                    }
+                } else {
+                    drawContent()
+                }
+            }
+    }
+}
+
+private fun isLowRamHardware(context: Context): Boolean {
+    return runCatching {
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
+    }.getOrDefault(false)
+}
 
 object LiquidGlassTokens {
     fun resolve(tone: GlassTone, colors: SnapTaskColors): LiquidGlassSpec {
@@ -300,12 +386,12 @@ object LiquidGlassTokens {
             // Ultra-clear optical water-glass floating directly over live camera viewfinder & photos
             GlassTone.CameraOverlay -> LiquidGlassSpec(
                 tintColor = Color(0x3812100E),
-                fallbackFillTop = Color(0x52181513),
-                fallbackFillBottom = Color(0x3B100E0C),
-                fallbackOuterEdge = Color(0x59FFFFFF),
-                specularTopLeft = Color(0xE6FFFFFF),
-                specularMid = Color(0x2EFFFFFF),
-                specularBottomRight = Color(0x99FFFFFF),
+                fallbackFillTop = Color(0x661C1816),
+                fallbackFillBottom = Color(0x4D100E0C),
+                fallbackOuterEdge = Color(0x66FFFFFF),
+                specularTopLeft = Color(0xEBFFFFFF),
+                specularMid = Color(0x33FFFFFF),
+                specularBottomRight = Color(0xA6FFFFFF),
                 blurRadiusDp = 4.0f,
                 refractionPx = 34f,
                 dispersionPx = 5.0f,
@@ -389,7 +475,7 @@ object LiquidGlassTokens {
  * Crystal-clear AGSL Liquid Glass optical shader (Android 13+ / API 33+).
  * Implements a convex curved-bezel glass droplet via rounded-box SDF, Snell-style barrel
  * refraction along the rim, prismatic RGB chromatic dispersion, dual dark/bright Fresnel rim
- * contrast (visible on both light paper and dark scenes), and an overhead meniscus specular arc.
+ * contrast, and an overhead meniscus specular arc.
  */
 private const val LIQUID_GLASS_AGSL_SHADER = """
     uniform shader backdrop;
@@ -421,44 +507,36 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
             return backdrop.eval(clamp(fragCoord, float2(0.5), bufferSize - float2(0.5)));
         }
 
-        // Smooth outward surface normal via central SDF differences
         float eps = 1.35;
         float gx = sdRoundedBox(p + float2(eps, 0.0), halfBox, r) - sdRoundedBox(p - float2(eps, 0.0), halfBox, r);
         float gy = sdRoundedBox(p + float2(0.0, eps), halfBox, r) - sdRoundedBox(p - float2(0.0, eps), halfBox, r);
         float2 normal = normalize(float2(gx, gy) + float2(1e-5, 0.0));
 
-        // Spherical convex glass bezel slope (sharp optical bend right along the curved rim)
         float bezelWidth = min(min(glassSize.x, glassSize.y) * 0.48, max(r * 1.1, 24.0));
         float edgeDepth = clamp(-d / max(bezelWidth, 1.0), 0.0, 1.0);
         float domeAngle = 1.0 - edgeDepth;
         float lensSlope = pow(domeAngle, 1.85) * sin(domeAngle * 1.52);
 
-        // Strong rim barrel refraction + subtle convex interior magnification
         float2 refractShift = -normal * (refractionPx * lensSlope);
         float2 centerMag = -p * (0.045 * (1.0 - domeAngle));
         float2 samplePos = clamp(fragCoord + refractShift + centerMag, float2(0.5), bufferSize - float2(0.5));
 
-        // Prismatic RGB chromatic dispersion at the curved bezel
         float2 dispVec = normal * (dispersionPx * lensSlope);
         half rCh = backdrop.eval(clamp(samplePos + dispVec, float2(0.5), bufferSize - float2(0.5))).r;
         half gCh = backdrop.eval(samplePos).g;
         half bCh = backdrop.eval(clamp(samplePos - dispVec, float2(0.5), bufferSize - float2(0.5))).b;
         float3 refracted = float3(rCh, gCh, bCh);
 
-        // Optical vibrancy lift so glass looks crystalline rather than dull gray
         float luma = dot(refracted, float3(0.299, 0.587, 0.114));
         refracted = clamp(mix(float3(luma), refracted, vibrancy), 0.0, 1.0);
 
-        // Mix subtle glass tint
         float3 glassBody = mix(refracted, tintColor.rgb, tintColor.a);
 
-        // Dual-rim optical depth: subtle darkened total-internal-reflection edge so clear glass pops on light backgrounds
         float outerContour = smoothstep(3.2, 0.0, max(-d, 0.0));
         float innerDepthBand = smoothstep(bezelWidth * 0.65, 0.0, max(-d, 0.0)) * (1.0 - outerContour);
         glassBody = mix(glassBody, glassBody * 0.72, outerContour * edgeShadowStrength);
         glassBody = mix(glassBody, glassBody * 0.90, innerDepthBand * edgeShadowStrength * 0.45);
 
-        // Directional Fresnel specular highlights (top-left primary + bottom-right caustic bounce)
         float topLeftLight = pow(max(dot(normal, normalize(float2(-0.58, -0.81))), 0.0), 2.0);
         float botRightLight = pow(max(dot(normal, normalize(float2(0.55, 0.83))), 0.0), 2.4);
         float razorRim = smoothstep(2.4, 0.3, max(-d, 0.0)) * smoothstep(0.0, 0.6, max(-d, 0.0));
@@ -473,9 +551,27 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
     }
 """
 
+private data class AgslEffectKey(
+    val spec: LiquidGlassSpec,
+    val blurBucket: Int,
+    val originPx: Int,
+    val widthPx: Int,
+    val heightPx: Int,
+    val bufferW: Int,
+    val bufferH: Int,
+    val cornerRadiusBucket: Int,
+    val pressBucket: Int
+)
+
+private class CachedRenderEffectHolder {
+    var agslKey: AgslEffectKey? = null
+    var agslEffect: ComposeRenderEffect? = null
+    var blurPxCached: Float = -1f
+    var blurEffect: ComposeRenderEffect? = null
+}
+
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun buildAgslLiquidGlassEffect(
-    shader: RuntimeShader,
+private fun createImmutableAgslLiquidGlassEffect(
     spec: LiquidGlassSpec,
     blurPx: Float,
     originPx: Float,
@@ -485,7 +581,10 @@ private fun buildAgslLiquidGlassEffect(
     bufferH: Float,
     cornerRadiusPx: Float,
     pressGlow: Float
-): AndroidRenderEffect {
+): ComposeRenderEffect? = runCatching {
+    // Allocate a dedicated immutable RuntimeShader snapshot per cached key so HWUI RenderThread
+    // never races with UI-thread uniform mutations across in-flight frames.
+    val shader = RuntimeShader(LIQUID_GLASS_AGSL_SHADER)
     shader.setFloatUniform("glassOrigin", originPx, originPx)
     shader.setFloatUniform("glassSize", widthPx, heightPx)
     shader.setFloatUniform("bufferSize", bufferW, bufferH)
@@ -504,22 +603,22 @@ private fun buildAgslLiquidGlassEffect(
     shader.setFloatUniform("edgeShadowStrength", spec.edgeShadowStrength)
     shader.setFloatUniform("pressGlow", pressGlow)
 
-    val safeBlur = blurPx.coerceAtLeast(1f)
+    val safeBlur = blurPx.coerceIn(1.0f, 24.0f)
     val blurEffect = AndroidRenderEffect.createBlurEffect(
         safeBlur,
         safeBlur,
         Shader.TileMode.CLAMP
     )
     val refractionEffect = AndroidRenderEffect.createRuntimeShaderEffect(shader, "backdrop")
-    return AndroidRenderEffect.createChainEffect(refractionEffect, blurEffect)
-}
+    AndroidRenderEffect.createChainEffect(refractionEffect, blurEffect).asComposeRenderEffect()
+}.getOrNull()
 
 private fun resolveCornerRadiusPx(
     shape: Shape,
     size: Size,
     density: Density
 ): Float {
-    val maxR = min(size.width, size.height) * 0.5f
+    val maxR = (min(size.width, size.height) * 0.5f).coerceAtLeast(1f)
     if (shape === CircleShape) return maxR
     if (shape is CornerBasedShape) {
         return shape.topStart.toPx(size, density).coerceIn(1f, maxR)
@@ -527,11 +626,46 @@ private fun resolveCornerRadiusPx(
     return maxR
 }
 
+private fun DrawScope.drawFallbackCrystalGlass(
+    outline: Outline,
+    clipOutlinePath: Path,
+    fallbackBodyBrush: Brush,
+    topArcBrush: Brush,
+    topArcHeight: Float,
+    spec: LiquidGlassSpec,
+    rimBrush: Brush,
+    strokePx: Float,
+    pressGlow: Float
+) {
+    drawOutline(outline = outline, brush = fallbackBodyBrush)
+    clipPath(clipOutlinePath) {
+        drawRect(
+            brush = topArcBrush,
+            topLeft = Offset.Zero,
+            size = Size(size.width, topArcHeight)
+        )
+        if (pressGlow > 0.01f) {
+            drawRect(color = Color.White.copy(alpha = 0.14f * pressGlow))
+        }
+    }
+    drawOutline(
+        outline = outline,
+        color = spec.fallbackOuterEdge,
+        style = Stroke(width = strokePx * 1.15f)
+    )
+    drawOutline(
+        outline = outline,
+        brush = rimBrush,
+        style = Stroke(width = strokePx * 0.85f)
+    )
+}
+
 /**
  * Renders a crystal-clear optical Liquid Glass surface.
  *
- * Set [useBackdrop] = `false` for child lenses inside an already-refracting container
- * (such as the gliding indicator pill inside `FloatingBottomDock`) to avoid redundant GPU passes.
+ * Allocates GPU [GraphicsLayer] and AGSL [RuntimeShader] ONLY when an active [LiquidGlassBackdropState]
+ * is actually present and the device is not low-RAM; every other control renders cleanly in vector
+ * DrawScope with zero offscreen RenderNode allocations.
  */
 fun Modifier.liquidGlass(
     shape: Shape,
@@ -543,9 +677,17 @@ fun Modifier.liquidGlass(
     useBackdrop: Boolean = true,
     backdrop: LiquidGlassBackdropState? = null
 ): Modifier = composed {
+    val context = LocalContext.current
     val colors = MaterialTheme.snapColors
     val spec = LiquidGlassTokens.resolve(tone, colors)
-    val activeBackdrop = if (useBackdrop) (backdrop ?: LocalLiquidGlassBackdrop.current) else null
+    val isLowRam = remember(context) { isLowRamHardware(context) }
+
+    val candidateBackdrop = if (useBackdrop && !isLowRam) {
+        backdrop ?: LocalLiquidGlassBackdrop.current
+    } else {
+        null
+    }
+    val needsSamplingLayer = candidateBackdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     val isPressed = if (interactionSource != null) {
         val pressedState by interactionSource.collectIsPressedAsState()
@@ -565,17 +707,14 @@ fun Modifier.liquidGlass(
         label = "LiquidGlassGlow"
     )
 
-    val localSampleLayer = if (useBackdrop) rememberGraphicsLayer() else null
-    var ownRootOffset by remember { mutableStateOf(Offset.Zero) }
-    val agslShader = remember(useBackdrop) {
-        if (useBackdrop && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            runCatching { RuntimeShader(LIQUID_GLASS_AGSL_SHADER) }.getOrNull()
-        } else {
-            null
-        }
+    // Strictly allocate offscreen GraphicsLayer ONLY when a live backdrop actually exists.
+    val localSampleLayer = if (needsSamplingLayer) rememberGraphicsLayer() else null
+    val effectHolder = remember(needsSamplingLayer) {
+        if (needsSamplingLayer) CachedRenderEffectHolder() else null
     }
+    var ownRootOffset by remember { mutableStateOf(Offset.Zero) }
 
-    val posModifier = if (useBackdrop) {
+    val posModifier = if (needsSamplingLayer) {
         Modifier.onGloballyPositioned { coords ->
             if (coords.isAttached) {
                 ownRootOffset = coords.positionInRoot()
@@ -629,92 +768,128 @@ fun Modifier.liquidGlass(
 
             onDrawBehind {
                 @Suppress("UNUSED_VARIABLE")
-                val liveTick = activeBackdrop?.frameTick ?: 0L
+                val liveTick = candidateBackdrop?.frameTick ?: 0L
                 val w = size.width.roundToInt()
                 val h = size.height.roundToInt()
+                val pad = overscanPx
+                val bufW = w + pad * 2
+                val bufH = h + pad * 2
+
                 val canSampleLiveBackdrop = localSampleLayer != null &&
-                    activeBackdrop != null &&
-                    activeBackdrop.isReady &&
-                    w > 0 && h > 0 &&
+                    effectHolder != null &&
+                    candidateBackdrop != null &&
+                    candidateBackdrop.isReady &&
+                    !localSampleLayer.isReleased &&
+                    LiquidGlassSafety.isSafeLayerDimensions(w, h) &&
+                    LiquidGlassSafety.isSafeLayerDimensions(bufW, bufH) &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-                if (canSampleLiveBackdrop && activeBackdrop != null && localSampleLayer != null) {
-                    val pad = overscanPx
-                    val bufW = w + pad * 2
-                    val bufH = h + pad * 2
-                    val relX = ownRootOffset.x - activeBackdrop.rootOffset.x
-                    val relY = ownRootOffset.y - activeBackdrop.rootOffset.y
+                var drewLiveGlass = false
+                if (canSampleLiveBackdrop && candidateBackdrop != null && localSampleLayer != null && effectHolder != null) {
+                    val relX = ownRootOffset.x - candidateBackdrop.rootOffset.x
+                    val relY = ownRootOffset.y - candidateBackdrop.rootOffset.y
 
-                    localSampleLayer.record(size = IntSize(bufW, bufH)) {
-                        translate(left = -relX + pad, top = -relY + pad) {
-                            drawLayer(activeBackdrop.graphicsLayer)
+                    if (relX.isFinite() && relY.isFinite()) {
+                        try {
+                            localSampleLayer.record(size = IntSize(bufW, bufH)) {
+                                translate(left = -relX + pad, top = -relY + pad) {
+                                    drawLayer(candidateBackdrop.graphicsLayer)
+                                }
+                            }
+
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                val pressBucket = LiquidGlassSafety.quantizePressGlow(pressGlow)
+                                val key = AgslEffectKey(
+                                    spec = spec,
+                                    blurBucket = (blurPx * 2f).roundToInt(),
+                                    originPx = pad,
+                                    widthPx = w,
+                                    heightPx = h,
+                                    bufferW = bufW,
+                                    bufferH = bufH,
+                                    cornerRadiusBucket = cornerRadiusPx.roundToInt(),
+                                    pressBucket = pressBucket
+                                )
+                                val cachedEffect = if (effectHolder.agslKey == key && effectHolder.agslEffect != null) {
+                                    effectHolder.agslEffect
+                                } else {
+                                    createImmutableAgslLiquidGlassEffect(
+                                        spec = spec,
+                                        blurPx = blurPx,
+                                        originPx = pad.toFloat(),
+                                        widthPx = size.width,
+                                        heightPx = size.height,
+                                        bufferW = bufW.toFloat(),
+                                        bufferH = bufH.toFloat(),
+                                        cornerRadiusPx = cornerRadiusPx,
+                                        pressGlow = pressBucket / 10f
+                                    )?.also { built ->
+                                        effectHolder.agslKey = key
+                                        effectHolder.agslEffect = built
+                                    }
+                                }
+
+                                if (cachedEffect != null && !localSampleLayer.isReleased) {
+                                    localSampleLayer.renderEffect = cachedEffect
+                                    clipPath(clipOutlinePath) {
+                                        translate(left = -pad.toFloat(), top = -pad.toFloat()) {
+                                            drawLayer(localSampleLayer)
+                                        }
+                                    }
+                                    drewLiveGlass = true
+                                }
+                            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                val cachedBlur = if (effectHolder.blurPxCached == blurPx && effectHolder.blurEffect != null) {
+                                    effectHolder.blurEffect
+                                } else {
+                                    runCatching {
+                                        AndroidRenderEffect.createBlurEffect(
+                                            blurPx,
+                                            blurPx,
+                                            Shader.TileMode.CLAMP
+                                        ).asComposeRenderEffect()
+                                    }.getOrNull()?.also { built ->
+                                        effectHolder.blurPxCached = blurPx
+                                        effectHolder.blurEffect = built
+                                    }
+                                }
+
+                                if (cachedBlur != null && !localSampleLayer.isReleased) {
+                                    localSampleLayer.renderEffect = cachedBlur
+                                    clipPath(clipOutlinePath) {
+                                        translate(left = -pad.toFloat(), top = -pad.toFloat()) {
+                                            drawLayer(localSampleLayer)
+                                        }
+                                        drawOutline(outline = outline, color = spec.tintColor)
+                                        if (pressGlow > 0.01f) {
+                                            drawRect(color = Color.White.copy(alpha = 0.14f * pressGlow))
+                                        }
+                                    }
+                                    drawOutline(
+                                        outline = outline,
+                                        brush = rimBrush,
+                                        style = Stroke(width = strokePx)
+                                    )
+                                    drewLiveGlass = true
+                                }
+                            }
+                        } catch (_: Throwable) {
+                            drewLiveGlass = false
                         }
                     }
+                }
 
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && agslShader != null) {
-                        localSampleLayer.renderEffect = buildAgslLiquidGlassEffect(
-                            shader = agslShader,
-                            spec = spec,
-                            blurPx = blurPx,
-                            originPx = pad.toFloat(),
-                            widthPx = size.width,
-                            heightPx = size.height,
-                            bufferW = bufW.toFloat(),
-                            bufferH = bufH.toFloat(),
-                            cornerRadiusPx = cornerRadiusPx,
-                            pressGlow = pressGlow
-                        ).asComposeRenderEffect()
-
-                        clipPath(clipOutlinePath) {
-                            translate(left = -pad.toFloat(), top = -pad.toFloat()) {
-                                drawLayer(localSampleLayer)
-                            }
-                        }
-                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        localSampleLayer.renderEffect = AndroidRenderEffect.createBlurEffect(
-                            blurPx,
-                            blurPx,
-                            Shader.TileMode.CLAMP
-                        ).asComposeRenderEffect()
-
-                        clipPath(clipOutlinePath) {
-                            translate(left = -pad.toFloat(), top = -pad.toFloat()) {
-                                drawLayer(localSampleLayer)
-                            }
-                            drawOutline(outline = outline, color = spec.tintColor)
-                            if (pressGlow > 0.01f) {
-                                drawRect(color = Color.White.copy(alpha = 0.14f * pressGlow))
-                            }
-                        }
-                        drawOutline(
-                            outline = outline,
-                            brush = rimBrush,
-                            style = Stroke(width = strokePx)
-                        )
-                    }
-                } else {
-                    // Crisp carved crystal lens without backdrop capture (zero redundant GPU passes)
-                    drawOutline(outline = outline, brush = fallbackBodyBrush)
-                    clipPath(clipOutlinePath) {
-                        drawRect(
-                            brush = topArcBrush,
-                            topLeft = Offset.Zero,
-                            size = Size(size.width, topArcHeight)
-                        )
-                        if (pressGlow > 0.01f) {
-                            drawRect(color = Color.White.copy(alpha = 0.14f * pressGlow))
-                        }
-                    }
-                    // Dual rim: subtle depth contour + specular top-left/bottom-right glass edge
-                    drawOutline(
+                if (!drewLiveGlass) {
+                    drawFallbackCrystalGlass(
                         outline = outline,
-                        color = spec.fallbackOuterEdge,
-                        style = Stroke(width = strokePx * 1.15f)
-                    )
-                    drawOutline(
-                        outline = outline,
-                        brush = rimBrush,
-                        style = Stroke(width = strokePx * 0.85f)
+                        clipOutlinePath = clipOutlinePath,
+                        fallbackBodyBrush = fallbackBodyBrush,
+                        topArcBrush = topArcBrush,
+                        topArcHeight = topArcHeight,
+                        spec = spec,
+                        rimBrush = rimBrush,
+                        strokePx = strokePx,
+                        pressGlow = pressGlow
                     )
                 }
             }

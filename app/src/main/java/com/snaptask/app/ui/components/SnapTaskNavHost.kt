@@ -115,12 +115,9 @@ fun SnapTaskNavHost(
             label = "SnapTaskNavHost",
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (activeDockTab != null) {
-                        Modifier.liquidGlassBackdropSource(dockBackdropState)
-                    } else {
-                        Modifier
-                    }
+                .liquidGlassBackdropSource(
+                    state = dockBackdropState,
+                    enabled = activeDockTab != null
                 )
         ) { hostScreen ->
             val renderScreen = if (hostScreen == ScreenState.HOME) lastDockScreen else hostScreen
@@ -293,7 +290,9 @@ fun SnapTaskNavHost(
                 slideOutVertically(tween(140, easing = SnapMotion.StandardEasing)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            CompositionLocalProvider(LocalLiquidGlassBackdrop provides dockBackdropState) {
+            CompositionLocalProvider(
+                LocalLiquidGlassBackdrop provides if (activeDockTab != null) dockBackdropState else null
+            ) {
                 FloatingBottomDock(
                     activeTab = lastDockTab,
                     onSelectTab = onSelectDockTab,

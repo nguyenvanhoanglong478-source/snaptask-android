@@ -12,6 +12,9 @@ import java.io.File
 
 object WidgetBitmapHelper {
 
+    const val DEFAULT_WIDGET_SIZE = 260
+    const val MAX_WIDGET_SIZE = 280
+
     fun calculateSampleSize(outWidth: Int, outHeight: Int, maxSize: Int): Int {
         if (outWidth <= 0 || outHeight <= 0 || maxSize <= 0) return 1
         var sample = 1
@@ -21,10 +24,11 @@ object WidgetBitmapHelper {
         return sample
     }
 
-    fun loadOptimizedBitmap(path: String?, maxSize: Int = 360): Bitmap? {
+    fun loadOptimizedBitmap(path: String?, maxSize: Int = DEFAULT_WIDGET_SIZE): Bitmap? {
         if (path.isNullOrBlank()) return null
         val file = File(path)
-        if (!file.exists()) return null
+        if (!file.exists() || !file.isFile) return null
+        val safeMax = maxSize.coerceIn(1, 512)
 
         return try {
             val options = BitmapFactory.Options().apply {
@@ -33,7 +37,7 @@ object WidgetBitmapHelper {
             BitmapFactory.decodeFile(path, options)
             if (options.outWidth <= 0 || options.outHeight <= 0) return null
 
-            options.inSampleSize = calculateSampleSize(options.outWidth, options.outHeight, maxSize)
+            options.inSampleSize = calculateSampleSize(options.outWidth, options.outHeight, safeMax)
             options.inJustDecodeBounds = false
             options.inPreferredConfig = Bitmap.Config.RGB_565
 
@@ -44,25 +48,22 @@ object WidgetBitmapHelper {
     }
 
     /**
-     * Đồng bộ ảnh Before/After lên Widget màn hình chính bằng Canvas:
-     * - Cắt ảnh chính theo tỉ lệ 1:1.
-     * - Nếu Task hoàn thành và có cả Before & After: vẽ PiP thu nhỏ đè lên góc phải.
-     * - Trả về duy nhất 1 Bitmap tổng hợp <= 360px (RGB_565), tránh tràn giới hạn RemoteViews Binder IPC.
+     * Builds a compact 1:1 widget composite Bitmap capped at <= 280px in RGB_565 (~135-156 KB raw),
+     * staying well below Android's 1 MB RemoteViews Binder IPC limit across all 3 widgets.
      */
     fun createWidgetCompositeBitmap(
         mainImageUri: String?,
         miniPipImageUri: String? = null,
         isCompleted: Boolean = false,
-        outputSize: Int = 360
+        outputSize: Int = DEFAULT_WIDGET_SIZE
     ): Bitmap? {
-        val safeOutputSize = outputSize.coerceIn(1, 360)
+        val safeOutputSize = outputSize.coerceIn(1, MAX_WIDGET_SIZE)
         val mainSrc = loadOptimizedBitmap(mainImageUri, safeOutputSize) ?: return null
         if (mainSrc.isRecycled || mainSrc.width <= 0 || mainSrc.height <= 0) {
             if (!mainSrc.isRecycled) mainSrc.recycle()
             return null
         }
 
-        var shouldRecycleMain = true
         var result: Bitmap? = null
 
         return try {
@@ -71,14 +72,12 @@ object WidgetBitmapHelper {
             val canvas = Canvas(outBitmap)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }
 
-            // 1. Draw Main Image (Center Crop onto outputSize x outputSize)
             val srcRect = calculateCenterCropRect(mainSrc.width, mainSrc.height, safeOutputSize, safeOutputSize)
             val dstRect = Rect(0, 0, safeOutputSize, safeOutputSize)
             canvas.drawBitmap(mainSrc, srcRect, dstRect, paint)
 
-            // 2. If Completed & has PiP: draw mini Before thumbnail at Top-Right
             if (isCompleted && !miniPipImageUri.isNullOrBlank()) {
-                val pipSrc = loadOptimizedBitmap(miniPipImageUri, 150)
+                val pipSrc = loadOptimizedBitmap(miniPipImageUri, 120)
                 if (pipSrc != null) {
                     try {
                         if (!pipSrc.isRecycled && pipSrc.width > 0 && pipSrc.height > 0) {
@@ -89,16 +88,14 @@ object WidgetBitmapHelper {
                             val right = left + pipSize
                             val bottom = top + pipSize
                             val pipRectF = RectF(left, top, right, bottom)
-                            val cornerRadius = 24f
+                            val cornerRadius = 18f
 
-                            // Draw shadow / dark background
                             val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                                 color = Color.BLACK
                                 style = Paint.Style.FILL
                             }
                             canvas.drawRoundRect(pipRectF, cornerRadius, cornerRadius, shadowPaint)
 
-                            // Clip and draw PiP Image
                             val clipPath = Path().apply {
                                 addRoundRect(pipRectF, cornerRadius, cornerRadius, Path.Direction.CW)
                             }
@@ -110,11 +107,10 @@ object WidgetBitmapHelper {
                             canvas.drawBitmap(pipSrc, pipSrcRect, pipDstRect, paint)
                             canvas.restore()
 
-                            // Draw White Border
                             val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                                 color = Color.WHITE
                                 style = Paint.Style.STROKE
-                                strokeWidth = 5f
+                                strokeWidth = 4f
                             }
                             canvas.drawRoundRect(pipRectF, cornerRadius, cornerRadius, borderPaint)
                         }
@@ -131,10 +127,10 @@ object WidgetBitmapHelper {
             if (result != null && result !== mainSrc && !result.isRecycled) {
                 result.recycle()
             }
-            shouldRecycleMain = false
-            mainSrc
+            // Never return an oversized raw bitmap to RemoteViews (prevents TransactionTooLargeException).
+            null
         } finally {
-            if (shouldRecycleMain && !mainSrc.isRecycled) {
+            if (!mainSrc.isRecycled) {
                 mainSrc.recycle()
             }
         }

@@ -1,6 +1,5 @@
 package com.snaptask.app.ui.screens.camera
 
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,7 +40,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -97,20 +95,18 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 enum class CameraFlashMode {
     OFF,
-    AUTO,
     ON,
+    AUTO,
     TORCH;
 
     fun next(): CameraFlashMode = when (this) {
-        OFF -> AUTO
-        AUTO -> ON
-        ON -> TORCH
+        OFF -> ON
+        ON -> AUTO
+        AUTO -> TORCH
         TORCH -> OFF
     }
 }
@@ -178,19 +174,6 @@ fun CameraCreatorScreen(
         isPreviewing = cameraState == CameraState.PREVIEWING,
         onError = ::showCameraError
     )
-
-    // Feed live 30fps viewfinder frames into the AGSL crystal Liquid Glass overlays inside the frame.
-    LaunchedEffect(cameraState, hasCameraPermission) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            cameraState == CameraState.PREVIEWING &&
-            hasCameraPermission
-        ) {
-            while (isActive) {
-                viewfinderBackdrop.invalidateFrame()
-                delay(33L)
-            }
-        }
-    }
 
     val isBusy = cameraController.isCapturing || isCompressingGallery
 
@@ -496,11 +479,15 @@ fun CameraCreatorScreen(
                     .background(colors.surface)
                     .border(1.dp, colors.border, viewfinderShape)
             ) {
-                // Live optical backdrop source inside the rounded frame
+                // Record static captured photo ONLY (never record live TextureView into GraphicsLayer).
+                val enablePhotoBackdrop = cameraState == CameraState.CAPTURED
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .liquidGlassBackdropSource(viewfinderBackdrop)
+                        .liquidGlassBackdropSource(
+                            state = viewfinderBackdrop,
+                            enabled = enablePhotoBackdrop
+                        )
                 ) {
                     if (cameraState == CameraState.PREVIEWING) {
                         if (hasCameraPermission) {
@@ -561,14 +548,17 @@ fun CameraCreatorScreen(
                     )
                 }
 
-                // Crystal-clear AGSL Liquid Glass HUD overlays directly refracting the live viewfinder/photo
-                CompositionLocalProvider(LocalLiquidGlassBackdrop provides viewfinderBackdrop) {
+                // Crystal-clear Liquid Glass HUD overlays (live AGSL over static captured photo;
+                // zero-overhead crystal glass over live TextureView viewfinder).
+                CompositionLocalProvider(
+                    LocalLiquidGlassBackdrop provides if (enablePhotoBackdrop) viewfinderBackdrop else null
+                ) {
                     if (cameraState == CameraState.PREVIEWING) {
                         if (hasCameraPermission) {
                             if (cameraController.hasFlashUnit && cameraController.flashMode != CameraFlashMode.OFF) {
                                 val flashBadgeText = when (cameraController.flashMode) {
+                                    CameraFlashMode.ON -> "FLASH BẬT"
                                     CameraFlashMode.AUTO -> "FLASH TỰ ĐỘNG"
-                                    CameraFlashMode.ON -> "FLASH BẬT · CHỐNG CHÓI"
                                     CameraFlashMode.TORCH -> "ĐÈN PIN LIÊN TỤC"
                                     CameraFlashMode.OFF -> ""
                                 }
