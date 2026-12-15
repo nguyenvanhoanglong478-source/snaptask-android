@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -24,7 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snaptask.app.ui.components.GlassTone
@@ -39,6 +42,8 @@ import com.snaptask.app.ui.theme.snapColors
 fun HomeHeader(
     nowMillis: Long,
     isDarkTheme: Boolean,
+    isSearchOpen: Boolean,
+    onToggleSearch: () -> Unit,
     onOpenCalendar: (Long) -> Unit,
     onToggleTheme: () -> Unit,
     onOpenRecap: () -> Unit,
@@ -95,7 +100,12 @@ fun HomeHeader(
                     fontSize = 26.sp,
                     lineHeight = 31.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.6).sp
+                    letterSpacing = (-0.6).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .semantics { heading() }
                 )
                 if (totalTodayCount > 0) {
                     Box(
@@ -117,21 +127,34 @@ fun HomeHeader(
         }
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val activeAccentColor = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
+            RoundIconButton(
+                icon = if (isSearchOpen) SnapTaskIcons.Close else SnapTaskIcons.Search,
+                contentDescription = if (isSearchOpen) "Đóng tìm kiếm" else "Tìm kiếm công việc",
+                onClick = onToggleSearch,
+                size = 40.dp,
+                iconSize = 16.dp,
+                tone = if (isSearchOpen) GlassTone.Selected else GlassTone.Neutral,
+                contentColor = if (isSearchOpen) activeAccentColor else colors.text,
+                enforceMinTouchTarget = false
+            )
+
             RoundIconButton(
                 icon = if (isDarkTheme) SnapTaskIcons.Sun else SnapTaskIcons.Moon,
-                contentDescription = if (isDarkTheme) "Chuyển giao diện sáng" else "Chuyển giao diện tối",
+                contentDescription = "Chuyển chế độ giao diện sáng, tối hoặc theo hệ thống",
                 onClick = onToggleTheme,
-                size = 38.dp,
-                iconSize = 17.dp
+                size = 40.dp,
+                iconSize = 17.dp,
+                enforceMinTouchTarget = false
             )
 
             // Liquid Glass Streak / Recap pill matching the approved preview
             Box(
                 modifier = Modifier
-                    .height(38.dp)
+                    .heightIn(min = 38.dp)
                     .widthIn(min = 38.dp)
                     .liquidGlass(
                         shape = CircleShape,

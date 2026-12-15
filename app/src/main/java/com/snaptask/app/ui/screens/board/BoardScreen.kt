@@ -63,6 +63,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.LocalBackdropInvalidator
 import com.snaptask.app.ui.components.SnapCheckbox
+import com.snaptask.app.ui.components.rememberFileExists
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.components.SnapDateHelper
@@ -523,8 +524,8 @@ private fun BoardTaskCard(
     val afterFile = remember(task.afterImageUri) {
         if (!task.afterImageUri.isNullOrBlank()) File(task.afterImageUri) else null
     }
-    val hasBefore = beforeFile != null && beforeFile.exists()
-    val hasAfter = afterFile != null && afterFile.exists()
+    val hasBefore = rememberFileExists(task.beforeImageUri)
+    val hasAfter = rememberFileExists(task.afterImageUri)
     val hasPhoto = hasBefore || hasAfter
     val validReminder = task.reminderTime?.takeIf { it > 0L }
     val validDue = task.dueDate?.takeIf { it > 0L }

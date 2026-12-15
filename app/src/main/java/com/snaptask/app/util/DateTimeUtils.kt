@@ -1,11 +1,32 @@
 package com.snaptask.app.util
 
+import com.snaptask.app.data.preferences.RepeatCadence
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 object DateTimeUtils {
+
+    fun computeNextRepeatMillis(
+        baseMillis: Long,
+        cadence: RepeatCadence,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Long? {
+        val stepDays = when (cadence) {
+            RepeatCadence.NONE -> return null
+            RepeatCadence.DAILY -> 1
+            RepeatCadence.EVERY_3_DAYS -> 3
+            RepeatCadence.WEEKLY -> 7
+        }
+        val cal = Calendar.getInstance().apply { timeInMillis = baseMillis }
+        var guard = 0
+        do {
+            cal.add(Calendar.DAY_OF_YEAR, stepDays)
+            guard++
+        } while (cal.timeInMillis <= nowMillis && guard < 1000)
+        return cal.timeInMillis
+    }
 
     fun formatTime(timestamp: Long): String {
         val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())

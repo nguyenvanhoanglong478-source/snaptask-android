@@ -1,8 +1,13 @@
 package com.snaptask.app.ui.screens.home
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -26,6 +32,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,11 +53,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,6 +89,18 @@ import com.snaptask.app.util.DateTimeUtils
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private enum class HomeSortOrder(val label: String) {
+    PRIORITY("Ưu tiên"),
+    NEWEST("Mới nhất"),
+    DUE_DATE("Hạn chót");
+
+    fun next(): HomeSortOrder = when (this) {
+        PRIORITY -> NEWEST
+        NEWEST -> DUE_DATE
+        DUE_DATE -> PRIORITY
+    }
+}
 
 private data class SmartFilterChip(
     val key: String,
@@ -119,6 +142,12 @@ fun HomeScreen(
     val todayKey = remember(nowBucketMillis / 60_000L) { SnapDateHelper.dayKey(nowBucketMillis) }
 
     var activeFilter by rememberSaveable { mutableStateOf("all") }
+    var isSearchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var sortOrderName by rememberSaveable { mutableStateOf(HomeSortOrder.PRIORITY.name) }
+    val sortOrder = remember(sortOrderName) {
+        runCatching { HomeSortOrder.valueOf(sortOrderName) }.getOrDefault(HomeSortOrder.PRIORITY)
+    }
     var proofTargetTask by remember { mutableStateOf<Task?>(null) }
     var showQuickNoteSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -129,20 +158,45 @@ fun HomeScreen(
         folders.associateBy { it.name.lowercase(Locale.getDefault()) }
     }
 
-    val openTasks = remember(tasks, nowBucketMillis) {
-        tasks.filter { !it.isCompleted }.sortedWith(
-            compareByDescending<Task> {
-                (it.reminderTime != null && it.reminderTime < nowBucketMillis) ||
-                    DateTimeUtils.isOverdue(it.dueDate?.takeIf { d -> d > 0L }, it.isCompleted, nowBucketMillis)
+    val normalizedQuery = remember(searchQuery) { searchQuery.trim().lowercase(Locale.getDefault()) }
+
+    val matchingTasks = remember(tasks, normalizedQuery) {
+        if (normalizedQuery.isEmpty()) {
+            tasks
+        } else {
+            tasks.filter { task ->
+                task.title.lowercase(Locale.getDefault()).contains(normalizedQuery) ||
+                    task.description.lowercase(Locale.getDefault()).contains(normalizedQuery) ||
+                    task.folderName.lowercase(Locale.getDefault()).contains(normalizedQuery) ||
+                    (task.completionCaption?.lowercase(Locale.getDefault())?.contains(normalizedQuery) == true) ||
+                    task.subTasksJson.lowercase(Locale.getDefault()).contains(normalizedQuery)
             }
-                .thenByDescending { it.priorityEnum == TaskPriority.HIGH }
-                .thenBy { it.dueDate?.takeIf { d -> d > 0L } ?: it.reminderTime ?: Long.MAX_VALUE }
-                .thenBy { it.reminderTime ?: Long.MAX_VALUE }
-                .thenByDescending { it.createdAt }
-        )
+        }
     }
-    val completedTasks = remember(tasks) {
-        tasks.filter { it.isCompleted }.sortedByDescending { it.completedAt ?: it.createdAt }
+
+    val openTasks = remember(matchingTasks, nowBucketMillis, sortOrder) {
+        val base = matchingTasks.filter { !it.isCompleted }
+        when (sortOrder) {
+            HomeSortOrder.NEWEST -> base.sortedByDescending { it.createdAt }
+            HomeSortOrder.DUE_DATE -> base.sortedWith(
+                compareBy<Task> {
+                    it.dueDate?.takeIf { d -> d > 0L } ?: it.reminderTime ?: Long.MAX_VALUE
+                }.thenByDescending { it.createdAt }
+            )
+            HomeSortOrder.PRIORITY -> base.sortedWith(
+                compareByDescending<Task> {
+                    (it.reminderTime != null && it.reminderTime < nowBucketMillis) ||
+                        DateTimeUtils.isOverdue(it.dueDate?.takeIf { d -> d > 0L }, it.isCompleted, nowBucketMillis)
+                }
+                    .thenByDescending { it.priorityEnum == TaskPriority.HIGH }
+                    .thenBy { it.dueDate?.takeIf { d -> d > 0L } ?: it.reminderTime ?: Long.MAX_VALUE }
+                    .thenBy { it.reminderTime ?: Long.MAX_VALUE }
+                    .thenByDescending { it.createdAt }
+            )
+        }
+    }
+    val completedTasks = remember(matchingTasks) {
+        matchingTasks.filter { it.isCompleted }.sortedByDescending { it.completedAt ?: it.createdAt }
     }
     val urgentTasks = remember(openTasks, nowBucketMillis) {
         openTasks.filter {
@@ -283,7 +337,10 @@ fun HomeScreen(
     ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .widthIn(max = 680.dp)
+                .fillMaxSize()
+                .align(Alignment.TopCenter),
             contentPadding = PaddingValues(
                 top = stickyHeaderHeightDp + 6.dp,
                 bottom = 112.dp
@@ -324,7 +381,12 @@ fun HomeScreen(
                     FeedEmptyCard(
                         isFirstRun = tasks.isEmpty(),
                         filterKey = effectiveFilter,
-                        onClearFilter = { activeFilter = "all" },
+                        searchQuery = searchQuery,
+                        onClearFilter = {
+                            activeFilter = "all"
+                            searchQuery = ""
+                            isSearchOpen = false
+                        },
                         onOpenCamera = onOpenCamera,
                         onOpenQuickNote = { showQuickNoteSheet = true }
                     )
@@ -485,6 +547,15 @@ fun HomeScreen(
             HomeHeader(
                 nowMillis = nowBucketMillis,
                 isDarkTheme = isDarkTheme,
+                isSearchOpen = isSearchOpen,
+                onToggleSearch = {
+                    if (isSearchOpen) {
+                        searchQuery = ""
+                        isSearchOpen = false
+                    } else {
+                        isSearchOpen = true
+                    }
+                },
                 onOpenCalendar = onOpenCalendar,
                 onToggleTheme = onToggleTheme,
                 onOpenRecap = onOpenRecap,
@@ -492,6 +563,72 @@ fun HomeScreen(
                 totalTodayCount = completedToday.size + openTasks.size,
                 currentStreakDays = currentStreakDays
             )
+
+            AnimatedVisibility(
+                visible = isSearchOpen,
+                enter = fadeIn(tween(150)) + expandVertically(tween(180)),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(150))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .heightIn(min = 42.dp)
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Neutral,
+                            useBackdrop = false
+                        )
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = SnapTaskIcons.Search,
+                        contentDescription = null,
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (searchQuery.isEmpty()) {
+                            Text(
+                                text = "Tìm tiêu đề, ghi chú, thư mục…",
+                                color = colors.textMuted,
+                                fontSize = 14.sp,
+                                maxLines = 1
+                            )
+                        }
+                        BasicTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            singleLine = true,
+                            textStyle = TextStyle(
+                                color = colors.text,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            cursorBrush = SolidColor(colors.flash),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (searchQuery.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .clickable(role = Role.Button) { searchQuery = "" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = SnapTaskIcons.Close,
+                                contentDescription = "Xóa từ khóa tìm kiếm",
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
+            }
 
             WeekStripRow(
                 tasks = tasks,
@@ -508,6 +645,44 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                item(key = "sort_cycle") {
+                    val sortInteraction = remember { MutableInteractionSource() }
+                    val isCustomSort = sortOrder != HomeSortOrder.PRIORITY
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 38.dp)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = if (isCustomSort) GlassTone.Selected else GlassTone.Neutral,
+                                interactionSource = sortInteraction,
+                                pressedScale = 0.94f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = sortInteraction,
+                                indication = null,
+                                role = Role.Button
+                            ) { sortOrderName = sortOrder.next().name }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = SnapTaskIcons.Sort,
+                            contentDescription = "Đổi thứ tự sắp xếp",
+                            tint = if (isCustomSort) selectedChipTextColor else colors.textSecondary,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = sortOrder.label,
+                            color = if (isCustomSort) selectedChipTextColor else colors.text,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+
                 items(smartFilters, key = { it.key }) { chip ->
                     val selected = chip.key == effectiveFilter
                     val interaction = remember { MutableInteractionSource() }
@@ -519,7 +694,8 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .widthIn(min = 84.dp)
-                            .height(34.dp)
+                            .heightIn(min = 38.dp)
+                            .semantics { this.selected = selected }
                             .liquidGlass(
                                 shape = CircleShape,
                                 tone = if (selected) GlassTone.Selected else GlassTone.Neutral,
@@ -532,7 +708,7 @@ fun HomeScreen(
                                 indication = null,
                                 role = Role.Tab
                             ) { activeFilter = chip.key }
-                            .padding(horizontal = 13.dp),
+                            .padding(horizontal = 13.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -550,7 +726,8 @@ fun HomeScreen(
                     val interaction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
-                            .height(34.dp)
+                            .heightIn(min = 38.dp)
+                            .semantics { this.selected = selected }
                             .liquidGlass(
                                 shape = CircleShape,
                                 tone = if (selected) GlassTone.Selected else GlassTone.Neutral,
@@ -565,7 +742,7 @@ fun HomeScreen(
                             ) {
                                 activeFilter = if (selected) "all" else chip.key
                             }
-                            .padding(horizontal = 12.dp),
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(

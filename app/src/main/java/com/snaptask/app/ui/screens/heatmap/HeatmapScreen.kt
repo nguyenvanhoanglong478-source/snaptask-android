@@ -60,6 +60,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.LocalBackdropInvalidator
 import com.snaptask.app.ui.components.SnapDateHelper
+import com.snaptask.app.ui.components.rememberExistingFiles
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.SnapSegmentedControl
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
@@ -604,12 +605,13 @@ fun HeatmapScreen(
                     if (selectedDayDone.isEmpty()) 0
                     else selectedDayDone.map { SnapDateHelper.durationMinutes(it) }.average().toInt()
                 }
-                val dayThumbs = remember(selectedDayDone) {
+                val dayThumbCandidates = remember(selectedDayDone) {
                     selectedDayDone.mapNotNull { t ->
                         val p = if (!t.afterImageUri.isNullOrBlank()) t.afterImageUri else t.beforeImageUri
-                        if (!p.isNullOrBlank()) File(p).takeIf { it.exists() } else null
-                    }.take(4)
+                        p?.takeIf { it.isNotBlank() }
+                    }.take(8)
                 }
+                val dayThumbs = rememberExistingFiles(dayThumbCandidates, maxCount = 4)
 
                 Column(
                     modifier = Modifier

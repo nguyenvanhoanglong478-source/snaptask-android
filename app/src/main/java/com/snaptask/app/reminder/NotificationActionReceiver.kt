@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import com.snaptask.app.SnapTaskApplication
 import com.snaptask.app.data.local.AppDatabase
 import com.snaptask.app.widget.SnapTaskWidgetUpdater
 import kotlinx.coroutines.CancellationException
@@ -54,12 +55,18 @@ class NotificationActionReceiver : BroadcastReceiver() {
                             val existing = db.taskDao().getTaskById(taskId)
                             val newlyCompleted = existing != null && !existing.isCompleted
                             if (newlyCompleted) {
-                                db.taskDao().toggleCompleted(taskId, true, System.currentTimeMillis())
+                                val repo = (appContext as? SnapTaskApplication)?.taskRepository
+                                if (repo != null) {
+                                    repo.toggleTaskStatus(taskId)
+                                } else {
+                                    db.taskDao().toggleCompleted(taskId, true, System.currentTimeMillis())
+                                    TaskReminderScheduler.cancelReminder(appContext, taskId)
+                                    SnapTaskWidgetUpdater.updateAllWidgets(appContext)
+                                }
+                            } else {
+                                TaskReminderScheduler.cancelReminder(appContext, taskId)
+                                SnapTaskWidgetUpdater.updateAllWidgets(appContext)
                             }
-                            TaskReminderScheduler.cancelReminder(appContext, taskId)
-
-                            // Refresh all home screen widgets
-                            SnapTaskWidgetUpdater.updateAllWidgets(appContext)
 
                             if (newlyCompleted) {
                                 Handler(Looper.getMainLooper()).post {

@@ -1,0 +1,375 @@
+package com.snaptask.app.ui
+
+import android.content.Context
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.snaptask.app.SnapTaskApplication
+import com.snaptask.app.data.preferences.FolderConfig
+import com.snaptask.app.data.preferences.FolderPreferencesRepository
+import com.snaptask.app.data.preferences.RepeatCadence
+import com.snaptask.app.data.repository.TaskRepository
+import com.snaptask.app.domain.model.Task
+import com.snaptask.app.util.BackupManager
+import com.snaptask.app.util.DateTimeUtils
+import com.snaptask.app.util.FileUtils
+import com.snaptask.app.widget.SnapTaskWidgetUpdater
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class SnapTaskFeedback(
+    val id: Long = System.nanoTime(),
+    val message: String,
+    val actionLabel: String? = null,
+    val onAction: (() -> Unit)? = null,
+    val onDismissWithoutAction: (() -> Unit)? = null
+)
+
+class SnapTaskViewModel(
+    private val appContext: Context,
+    private val repository: TaskRepository,
+    private val folderPrefs: FolderPreferencesRepository
+) : ViewModel() {
+
+    private val themePrefs = appContext.getSharedPreferences(THEME_PREFS_NAME, Context.MODE_PRIVATE)
+
+    val tasksState: StateFlow<List<Task>?> = repository.getAllTasks()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = null
+        )
+
+    val folderConfig: StateFlow<FolderConfig> = folderPrefs.configFlow
+
+    private val _themeMode = MutableStateFlow(
+        themePrefs.getString(KEY_THEME_MODE, THEME_SYSTEM) ?: THEME_SYSTEM
+    )
+    val themeMode: StateFlow<String> = _themeMode.asStateFlow()
+
+    private val _feedback = MutableSharedFlow<SnapTaskFeedback>(extraBufferCapacity = 8)
+    val feedback: SharedFlow<SnapTaskFeedback> = _feedback.asSharedFlow()
+
+    fun cycleThemeMode() {
+        val nextMode = when (_themeMode.value) {
+            THEME_SYSTEM -> THEME_LIGHT
+            THEME_LIGHT -> THEME_DARK
+            else -> THEME_SYSTEM
+        }
+        _themeMode.value = nextMode
+        themePrefs.edit().putString(KEY_THEME_MODE, nextMode).apply()
+        val label = when (nextMode) {
+            THEME_LIGHT -> "Sáng (Vermilion Paper)"
+            THEME_DARK -> "Tối (Vermilion Paper)"
+            else -> "Theo hệ thống"
+        }
+        emitFeedback("Giao diện: $label")
+    }
+
+    fun syncDiscoveredFolders(tasks: List<Task>) {
+        if (tasks.isNotEmpty()) {
+            folderPrefs.syncDiscoveredFolders(tasks.map { it.folderName })
+        }
+    }
+
+    fun saveCameraTask(
+        newTask: Task,
+        cadence: RepeatCadence,
+        onSaved: () -> Unit
+    ) {
+        launchSafely("Không thể lưu việc. Vui lòng kiểm tra dung lượng bộ nhớ trống.") {
+            val createdId = repository.createTask(newTask)
+            if (cadence != RepeatCadence.NONE) {
+                folderPrefs.setTaskRepeat(createdId, cadence)
+                SnapTaskWidgetUpdater.requestUpdate(appContext)
+            }
+            onSaved()
+            val reminderNotice = buildReminderNotice(newTask)
+            emitFeedback("Đã lưu việc cần làm!$reminderNotice")
+        }
+    }
+
+    fun saveQuickNote(
+        noteTask: Task,
+        onSaved: () -> Unit
+    ) {
+        launchSafely("Không thể lưu ghi chú. Vui lòng kiểm tra dung lượng bộ nhớ trống.") {
+            repository.createTask(noteTask)
+            onSaved()
+            val reminderNotice = buildReminderNotice(noteTask)
+            emitFeedback("Đã lưu ghi chú!$reminderNotice")
+        }
+    }
+
+    fun quickCompleteTask(task: Task) {
+        launchSafely("Không thể cập nhật trạng thái công việc.") {
+            repository.completeTaskWithProof(
+                taskId = task.id,
+                afterImageUri = null,
+                completionCaption = null,
+                completedAt = System.currentTimeMillis()
+            )
+            val titlePreview = task.title.take(28)
+            _feedback.tryEmit(
+                SnapTaskFeedback(
+                    message = "Đã hoàn thành \"$titlePreview\"",
+                    actionLabel = "Hoàn tác",
+                    onAction = { toggleTaskStatus(task) }
+                )
+            )
+        }
+    }
+
+    fun toggleTaskStatus(task: Task) {
+        launchSafely("Không thể cập nhật trạng thái công việc.") {
+            repository.toggleTaskStatus(task.id)
+        }
+    }
+
+    fun saveTaskDetail(updated: Task, repeatCadence: RepeatCadence? = null) {
+        launchSafely("Không thể lưu chỉnh sửa công việc.") {
+            val taskToSave = if (repeatCadence != null) {
+                updated.copy(tag = repeatCadence.toTaskTag())
+            } else {
+                updated
+            }
+            repository.updateTask(taskToSave)
+            if (repeatCadence != null) {
+                folderPrefs.setTaskRepeat(taskToSave.id, repeatCadence)
+                SnapTaskWidgetUpdater.requestUpdate(appContext)
+            }
+            val reminderNotice = buildReminderNotice(taskToSave)
+            emitFeedback("Đã cập nhật việc cần làm!$reminderNotice")
+        }
+    }
+
+    fun deleteTaskWithUndo(
+        toDelete: Task,
+        onDeleted: () -> Unit
+    ) {
+        launchSafely("Không thể xóa công việc lúc này.") {
+            val savedRepeat = folderPrefs.getTaskRepeat(toDelete.id)
+                .takeIf { it != RepeatCadence.NONE }
+                ?: RepeatCadence.fromKeyOrTag(toDelete.tag)
+
+            // Defer image file deletion until the Undo snackbar closes without Undo so photos restore 100% intact.
+            repository.deleteTask(toDelete, deleteImagesNow = false)
+            onDeleted()
+            val titlePreview = toDelete.title.take(26)
+            _feedback.tryEmit(
+                SnapTaskFeedback(
+                    message = "Đã xóa \"$titlePreview\"",
+                    actionLabel = "Hoàn tác",
+                    onAction = {
+                        launchSafely("Không thể khôi phục công việc vừa xóa.") {
+                            val restoredId = repository.restoreTask(toDelete)
+                            if (savedRepeat != RepeatCadence.NONE) {
+                                folderPrefs.setTaskRepeat(restoredId, savedRepeat)
+                                SnapTaskWidgetUpdater.requestUpdate(appContext)
+                            }
+                            emitFeedback("Đã khôi phục công việc!")
+                        }
+                    },
+                    onDismissWithoutAction = {
+                        viewModelScope.launch(Dispatchers.IO) {
+                            FileUtils.deleteTaskImages(toDelete.beforeImageUri, toDelete.afterImageUri)
+                        }
+                    }
+                )
+            )
+        }
+    }
+
+    fun saveAfterProof(
+        targetTask: Task,
+        afterUri: String,
+        caption: String,
+        onSaved: () -> Unit
+    ) {
+        launchSafely("Không thể lưu ảnh kết quả. Vui lòng thử lại.") {
+            repository.completeTaskWithProof(
+                taskId = targetTask.id,
+                afterImageUri = afterUri,
+                completionCaption = caption.ifBlank { null },
+                completedAt = System.currentTimeMillis()
+            )
+            onSaved()
+            emitFeedback("Đã lưu ảnh kết quả Trước / Sau!")
+        }
+    }
+
+    fun prepareShareCard(
+        latestSnapshot: Task,
+        currentSelected: Task?,
+        onReady: (Long) -> Unit
+    ) {
+        launchSafely("Không thể mở thẻ chia sẻ lúc này.") {
+            if (latestSnapshot != currentSelected) {
+                repository.updateTask(latestSnapshot)
+            }
+            onReady(latestSnapshot.id)
+        }
+    }
+
+    fun toggleSmartUrgent(enabled: Boolean) {
+        folderPrefs.setSmartUrgentEnabled(enabled)
+        SnapTaskWidgetUpdater.requestUpdate(appContext)
+    }
+
+    fun toggleSmartProof(enabled: Boolean) {
+        folderPrefs.setSmartProofEnabled(enabled)
+        SnapTaskWidgetUpdater.requestUpdate(appContext)
+    }
+
+    fun moveFolder(index: Int, delta: Int) {
+        folderPrefs.moveFolder(index, delta)
+        SnapTaskWidgetUpdater.requestUpdate(appContext)
+    }
+
+    fun saveFolder(
+        editingId: String?,
+        name: String,
+        iconKey: String,
+        colorHex: Long,
+        makeDefault: Boolean
+    ) {
+        val (oldName, newName) = folderPrefs.saveFolder(
+            editingId = editingId,
+            rawName = name,
+            iconKey = iconKey,
+            colorHex = colorHex,
+            makeDefault = makeDefault
+        )
+        if (oldName != null) {
+            launchSafely("Không thể đổi tên thư mục cho các công việc.") {
+                repository.renameFolderTasks(oldName, newName)
+            }
+        } else {
+            SnapTaskWidgetUpdater.requestUpdate(appContext)
+        }
+    }
+
+    fun deleteFolder(id: String) {
+        val removedName = folderPrefs.deleteFolder(id)
+        if (removedName != null) {
+            launchSafely("Không thể cập nhật thư mục cho công việc.") {
+                repository.renameFolderTasks(
+                    removedName,
+                    FolderPreferencesRepository.UNASSIGNED_FOLDER_NAME
+                )
+            }
+        } else {
+            SnapTaskWidgetUpdater.requestUpdate(appContext)
+        }
+    }
+
+    fun exportBackup(destinationUri: Uri) {
+        launchSafely("Sao lưu thất bại. Vui lòng kiểm tra bộ nhớ thiết bị và thử lại.") {
+            val result = withContext(Dispatchers.IO) {
+                val allTasks = repository.getAllTasksOnce()
+                val config = folderPrefs.configFlow.value
+                BackupManager.exportToUri(
+                    context = appContext,
+                    destinationUri = destinationUri,
+                    tasks = allTasks,
+                    folders = config.folders,
+                    repeatByTaskId = config.repeatByTaskId
+                )
+            }
+            emitFeedback("Đã sao lưu ${result.taskCount} việc và ${result.photoCount} ảnh!")
+        }
+    }
+
+    fun importBackup(sourceUri: Uri) {
+        launchSafely("Khôi phục thất bại. Tệp sao lưu không hợp lệ hoặc bị hỏng.") {
+            val summary = withContext(Dispatchers.IO) {
+                val payload = BackupManager.importFromUri(appContext, sourceUri)
+                folderPrefs.mergeImportedFolders(payload.folders)
+                val existing = repository.getAllTasksOnce()
+                val existingKeys = existing.map { Triple(it.title.trim().lowercase(), it.createdAt, it.folderName.trim().lowercase()) }.toHashSet()
+
+                var importedCount = 0
+                var skippedCount = 0
+                payload.tasks.forEachIndexed { idx, task ->
+                    val key = Triple(task.title.trim().lowercase(), task.createdAt, task.folderName.trim().lowercase())
+                    if (existingKeys.add(key)) {
+                        val createdId = repository.createTask(task)
+                        val cadence = payload.repeatByImportedIndex[idx]
+                        if (cadence != null && cadence != RepeatCadence.NONE) {
+                            folderPrefs.setTaskRepeat(createdId, cadence)
+                        }
+                        importedCount++
+                    } else {
+                        // Clean up extracted duplicate photos so they don't linger until next startup GC
+                        FileUtils.deleteTaskImages(task.beforeImageUri, task.afterImageUri)
+                        skippedCount++
+                    }
+                }
+                Triple(importedCount, skippedCount, payload.photoCount)
+            }
+            SnapTaskWidgetUpdater.requestUpdate(appContext)
+            val (imported, skipped, photos) = summary
+            val msg = if (skipped > 0) {
+                "Đã khôi phục $imported việc ($photos ảnh), bỏ qua $skipped việc trùng."
+            } else {
+                "Đã khôi phục $imported việc và $photos ảnh!"
+            }
+            emitFeedback(msg)
+        }
+    }
+
+    private fun buildReminderNotice(task: Task): String {
+        val offset = DateTimeUtils.formatReminderOffsetLabel(task.reminderTime, task.hasReminder)
+        return if (offset.isNotEmpty()) " · Nhắc $offset" else ""
+    }
+
+    private fun emitFeedback(message: String) {
+        _feedback.tryEmit(SnapTaskFeedback(message = message))
+    }
+
+    private fun launchSafely(
+        errorMessage: String,
+        block: suspend () -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                emitFeedback(errorMessage)
+            }
+        }
+    }
+
+    companion object {
+        const val THEME_PREFS_NAME = "snaptask_theme_prefs"
+        const val KEY_THEME_MODE = "theme_mode"
+        const val THEME_SYSTEM = "SYSTEM"
+        const val THEME_LIGHT = "LIGHT"
+        const val THEME_DARK = "DARK"
+
+        fun factory(application: SnapTaskApplication): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return SnapTaskViewModel(
+                        appContext = application.applicationContext,
+                        repository = application.taskRepository,
+                        folderPrefs = application.folderPreferences
+                    ) as T
+                }
+            }
+    }
+}

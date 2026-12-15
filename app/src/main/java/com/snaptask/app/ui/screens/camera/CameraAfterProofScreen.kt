@@ -1,6 +1,7 @@
 package com.snaptask.app.ui.screens.camera
 
 import android.Manifest
+import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -45,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +79,7 @@ import com.snaptask.app.ui.components.LocalLiquidGlassBackdrop
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.liquidGlassBackdropSource
 import com.snaptask.app.ui.components.liquidGlassLiveBitmapHost
+import com.snaptask.app.ui.components.rememberFileExists
 import com.snaptask.app.ui.components.rememberLiquidGlassBackdropState
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.SnapTaskTheme
@@ -116,11 +119,11 @@ fun CameraAfterProofScreen(
         hasCameraPermission = granted
     }
 
-    var capturedPhotoPath by remember { mutableStateOf<String?>(null) }
-    var isPhotoSaved by remember { mutableStateOf(false) }
+    var capturedPhotoPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var isPhotoSaved by rememberSaveable { mutableStateOf(false) }
     var isCompressingGallery by remember { mutableStateOf(false) }
-    var completionCaption by remember { mutableStateOf(task.completionCaption ?: "") }
-    var showGhostBeforeOverlay by remember { mutableStateOf(false) }
+    var completionCaption by rememberSaveable { mutableStateOf(task.completionCaption ?: "") }
+    var showGhostBeforeOverlay by rememberSaveable { mutableStateOf(false) }
 
     val cameraState = if (capturedPhotoPath != null) CameraState.CAPTURED else CameraState.PREVIEWING
 
@@ -152,7 +155,7 @@ fun CameraAfterProofScreen(
                 if (frame != null) {
                     viewfinderBackdrop.updateLiveBitmap(frame.first, frame.second)
                 }
-                delay(48L)
+                delay(90L)
             }
         } else {
             viewfinderBackdrop.clearLiveBitmap()
@@ -179,7 +182,8 @@ fun CameraAfterProofScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            if (!isPhotoSaved) {
+            val isRotating = (context as? Activity)?.isChangingConfigurations == true
+            if (!isPhotoSaved && !isRotating) {
                 FileUtils.deleteTaskImages(capturedPhotoPath)
             }
         }
@@ -220,8 +224,9 @@ fun CameraAfterProofScreen(
         }
     }
 
-    val beforeFile = remember(task.beforeImageUri) {
-        task.beforeImageUri.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.exists() }
+    val beforeExists = rememberFileExists(task.beforeImageUri)
+    val beforeFile = remember(task.beforeImageUri, beforeExists) {
+        if (beforeExists && task.beforeImageUri.isNotBlank()) File(task.beforeImageUri) else null
     }
     val viewfinderShape = RoundedCornerShape(28.dp)
 

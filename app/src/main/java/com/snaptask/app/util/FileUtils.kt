@@ -151,4 +151,51 @@ object FileUtils {
     private fun isCameraTempFile(fileName: String): Boolean {
         return CAMERA_TEMP_PREFIXES.any { prefix -> fileName.startsWith(prefix) }
     }
+
+    /**
+     * Deletes unreferenced image files inside filesDir/snaps/ that are older than [minAgeMs]
+     * (prevents orphan files from process kills or interrupted camera sessions while leaving
+     * any actively-captured in-flight draft untouched).
+     */
+    fun pruneOrphanSnaps(
+        context: Context,
+        referencedPaths: Set<String>,
+        minAgeMs: Long = 10L * 60L * 1000L
+    ): Int {
+        return pruneOrphanFilesInDir(
+            dir = getSnapsDirectory(context),
+            referencedPaths = referencedPaths,
+            minAgeMs = minAgeMs
+        )
+    }
+
+    fun pruneOrphanFilesInDir(
+        dir: File,
+        referencedPaths: Set<String>,
+        minAgeMs: Long = 10L * 60L * 1000L,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Int {
+        if (!dir.exists() || !dir.isDirectory) return 0
+        val normalizedRefs = referencedPaths.mapNotNull { raw ->
+            val trimmed = raw.trim().removePrefix("file://")
+            if (trimmed.isEmpty()) null else runCatching { File(trimmed).canonicalPath }.getOrElse { trimmed }
+        }.toSet()
+
+        var deletedCount = 0
+        try {
+            dir.listFiles()?.forEach { file ->
+                if (!file.isFile) return@forEach
+                val canonical = runCatching { file.canonicalPath }.getOrElse { file.absolutePath }
+                val ageMs = nowMillis - file.lastModified()
+                if (canonical !in normalizedRefs && ageMs >= minAgeMs) {
+                    if (file.delete()) {
+                        deletedCount++
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            // Best-effort startup hygiene
+        }
+        return deletedCount
+    }
 }

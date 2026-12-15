@@ -27,6 +27,59 @@ class TaskReminderReceiver : BroadcastReceiver() {
     companion object {
         const val CHANNEL_NOTIFICATION = "snaptask_channel_notification"
         const val CHANNEL_ALARM = "snaptask_channel_alarm_v3"
+        const val VERMILION_ACCENT = 0xFFCC321B.toInt()
+
+        fun ensureNotificationChannels(context: Context) {
+            val nm = context.applicationContext
+                .getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                ?: return
+            createChannelsInternal(nm)
+        }
+
+        private fun createChannelsInternal(notificationManager: NotificationManager) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val notifChannel = NotificationChannel(
+                    CHANNEL_NOTIFICATION,
+                    "Nhắc nhở công việc",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Thông báo nhắc nhở nhẹ nhàng về các nhiệm vụ cần thực hiện"
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 250, 150, 250)
+                    setShowBadge(true)
+                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                }
+                notificationManager.createNotificationChannel(notifChannel)
+
+                runCatching { notificationManager.deleteNotificationChannel("snaptask_channel_alarm") }
+                runCatching { notificationManager.deleteNotificationChannel("snaptask_channel_alarm_v2") }
+
+                val alarmSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                val audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+
+                val alarmChannel = NotificationChannel(
+                    CHANNEL_ALARM,
+                    "Chuông báo thức công việc",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Chuông báo thức lớn nhắc nhở nhiệm vụ khẩn cấp"
+                    if (alarmSoundUri != null) {
+                        setSound(alarmSoundUri, audioAttributes)
+                    }
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 1000)
+                    setShowBadge(true)
+                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                    setBypassDnd(true)
+                }
+                notificationManager.createNotificationChannel(alarmChannel)
+            }
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -70,7 +123,7 @@ class TaskReminderReceiver : BroadcastReceiver() {
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
-        createChannels(notificationManager)
+        createChannelsInternal(notificationManager)
 
         val isAlarmMode = reminderType.equals("ALARM", ignoreCase = true)
         val channelId = if (isAlarmMode) CHANNEL_ALARM else CHANNEL_NOTIFICATION
@@ -132,13 +185,25 @@ class TaskReminderReceiver : BroadcastReceiver() {
             WidgetBitmapHelper.loadOptimizedBitmap(taskImage, maxSize = 512)
         }.getOrNull()
 
+        // Privacy-safe public placeholder shown on locked screens (no title, notes, or private photo exposed)
+        val publicNotification = NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(R.drawable.ic_stat_snaptask)
+            .setColor(VERMILION_ACCENT)
+            .setContentTitle("SnapTask")
+            .setContentText(
+                if (isAlarmMode) "Bạn có một báo thức công việc đang reo" else "Bạn có một nhắc việc đang đến giờ"
+            )
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
+
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_snaptask)
-            .setColor(0xFFFFD23F.toInt()) // System notification accent tint color: #FFD23F
+            .setColor(VERMILION_ACCENT)
             .setContentTitle(if (isAlarmMode) "Báo thức: $taskTitle" else "Đến giờ làm: $taskTitle")
             .setContentText(if (taskDesc.isNotBlank()) taskDesc else "Chạm để chụp ảnh hoàn thành (After Proof)")
             .setContentIntent(contentPendingIntent)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicNotification)
 
         if (photoBitmap != null && !photoBitmap.isRecycled) {
             builder.setLargeIcon(photoBitmap)
@@ -150,16 +215,10 @@ class TaskReminderReceiver : BroadcastReceiver() {
         }
 
         if (isAlarmMode) {
-            // Priority & FullScreen for Alarm (API 34+ requires canUseFullScreenIntent check)
             builder.priority = NotificationCompat.PRIORITY_MAX
             builder.setCategory(NotificationCompat.CATEGORY_ALARM)
             builder.setOngoing(true)
             builder.setAutoCancel(false)
-            val canUseFullScreen = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
-                runCatching { notificationManager.canUseFullScreenIntent() }.getOrDefault(false)
-            if (canUseFullScreen) {
-                builder.setFullScreenIntent(contentPendingIntent, true)
-            }
             builder.setTimeoutAfter(60_000)
 
             builder.addAction(0, "Tắt chuông", stopAlarmPendingIntent)
@@ -198,54 +257,6 @@ class TaskReminderReceiver : BroadcastReceiver() {
             notificationManager.notify(taskId.toInt(), notification)
         } catch (_: SecurityException) {
             // Notification permission may have been revoked after scheduling
-        }
-    }
-
-    private fun createChannels(notificationManager: NotificationManager) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // Notification Channel
-            val notifChannel = NotificationChannel(
-                CHANNEL_NOTIFICATION,
-                "Nhắc nhở công việc (Notification)",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Thông báo nhắc nhở nhẹ nhàng về các nhiệm vụ cần thực hiện"
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 250, 150, 250)
-                setShowBadge(true)
-                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-            }
-            notificationManager.createNotificationChannel(notifChannel)
-
-            // Delete legacy alarm channels
-            runCatching { notificationManager.deleteNotificationChannel("snaptask_channel_alarm") }
-            runCatching { notificationManager.deleteNotificationChannel("snaptask_channel_alarm_v2") }
-
-            // Alarm Channel V3: System-managed loud alarm audio with USAGE_ALARM
-            val alarmSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            val audioAttributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-
-            val alarmChannel = NotificationChannel(
-                CHANNEL_ALARM,
-                "Chuông báo thức công việc (Alarm)",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Chuông báo thức lớn nhắc nhở nhiệm vụ khẩn cấp"
-                if (alarmSoundUri != null) {
-                    setSound(alarmSoundUri, audioAttributes)
-                }
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 1000)
-                setShowBadge(true)
-                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-                setBypassDnd(true)
-            }
-            notificationManager.createNotificationChannel(alarmChannel)
         }
     }
 }

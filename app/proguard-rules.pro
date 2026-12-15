@@ -1,4 +1,4 @@
-# SnapTask ProGuard & R8 Full-Mode Rules (Kotlin 2.0 + Compose + Glance 1.1.1 + CameraX 1.4.1 + Room v3)
+# SnapTask ProGuard & R8 Full-Mode Rules (Kotlin 2.0 + Compose + Glance 1.1.1 + CameraX 1.4.1 + Room v4)
 
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
@@ -9,7 +9,7 @@
     public static int d(...);
 }
 
-# Room Database v3 rules
+# Room Database v4 rules
 -keep class * extends androidx.room.RoomDatabase { *; }
 -keep class com.snaptask.app.data.local.Converters { *; }
 -keep class com.snaptask.app.data.local.** { *; }

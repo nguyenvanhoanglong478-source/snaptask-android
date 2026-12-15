@@ -67,7 +67,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -586,9 +586,10 @@ class CameraXSessionController internal constructor(
                 // Keeps LED steadily lit across the full shutter exposure so Xiaomi/OEM HAL strobe
                 // desync can never produce a dark photo, while converging AE after LED turn-on to
                 // prevent close-range whiteout glare.
-                if (useTorchSync && cam != null) {
+                val torchCam = if (useTorchSync) cam else null
+                if (torchCam != null) {
                     val torchTurnedOn = try {
-                        val future = cam.cameraControl.enableTorch(true)
+                        val future = torchCam.cameraControl.enableTorch(true)
                         withTimeoutOrNull(350L) {
                             suspendCancellableCoroutine<Boolean> { cont ->
                                 future.addListener(

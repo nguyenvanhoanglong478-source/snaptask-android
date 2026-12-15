@@ -1,6 +1,9 @@
 package com.snaptask.app.ui.screens.folders
 
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,11 +16,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -51,6 +56,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +84,9 @@ import com.snaptask.app.util.FileUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,11 +100,27 @@ fun FolderManagerScreen(
     onMoveFolder: (index: Int, delta: Int) -> Unit,
     onSaveFolder: (editingId: String?, name: String, iconKey: String, colorHex: Long, makeDefault: Boolean) -> Unit,
     onDeleteFolder: (id: String) -> Unit,
+    onExportBackup: ((Uri) -> Unit)? = null,
+    onImportBackup: ((Uri) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            onExportBackup?.invoke(uri)
+        }
+    }
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            onImportBackup?.invoke(uri)
+        }
+    }
     val nowMillis = rememberLifecycleTickerMillis(intervalMs = 30_000L)
     var cacheRefreshKey by remember { mutableIntStateOf(0) }
     var isClearingCache by remember { mutableStateOf(false) }
@@ -174,7 +200,9 @@ fun FolderManagerScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier
+                .widthIn(max = 680.dp)
                 .fillMaxSize()
+                .align(Alignment.TopCenter)
                 .statusBarsPadding(),
             contentPadding = PaddingValues(bottom = 136.dp)
         ) {
@@ -191,7 +219,8 @@ fun FolderManagerScreen(
                         color = colors.text,
                         fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.8).sp
+                        letterSpacing = (-0.8).sp,
+                        modifier = Modifier.semantics { heading() }
                     )
 
                     val createFolderInteraction = remember { MutableInteractionSource() }
@@ -460,7 +489,8 @@ fun FolderManagerScreen(
                             onClick = { onMoveFolder(idx, -1) },
                             size = 34.dp,
                             iconSize = 15.dp,
-                            enabled = idx > 0
+                            enabled = idx > 0,
+                            enforceMinTouchTarget = false
                         )
                         SquareIconButton(
                             icon = SnapTaskIcons.ChevronDown,
@@ -468,7 +498,8 @@ fun FolderManagerScreen(
                             onClick = { onMoveFolder(idx, 1) },
                             size = 34.dp,
                             iconSize = 15.dp,
-                            enabled = idx < folders.lastIndex
+                            enabled = idx < folders.lastIndex,
+                            enforceMinTouchTarget = false
                         )
                         val editFolderInteraction = remember { MutableInteractionSource() }
                         Box(
@@ -676,6 +707,132 @@ fun FolderManagerScreen(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (onExportBackup != null || onImportBackup != null) {
+                item(key = "backup_restore_section") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp)
+                    ) {
+                        Text(
+                            text = "SAO LƯU & KHÔI PHỤC CỤC BỘ (.ZIP)",
+                            color = colors.textMuted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.5.sp,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.border, RoundedCornerShape(24.dp))
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = "Đóng gói toàn bộ công việc, thư mục và ảnh Trước / Sau thành 1 tệp .zip lưu hoàn toàn trên máy của bạn.",
+                                color = colors.textSecondary,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                if (onExportBackup != null) {
+                                    val exportInteraction = remember { MutableInteractionSource() }
+                                    Row(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .liquidGlass(
+                                                shape = CircleShape,
+                                                tone = GlassTone.Accent,
+                                                interactionSource = exportInteraction,
+                                                pressedScale = 0.95f,
+                                                useBackdrop = false
+                                            )
+                                            .clickable(
+                                                interactionSource = exportInteraction,
+                                                indication = null,
+                                                role = Role.Button
+                                            ) {
+                                                val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+                                                exportBackupLauncher.launch("snaptask_backup_$stamp.zip")
+                                            }
+                                            .padding(horizontal = 12.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = SnapTaskIcons.ShareUp,
+                                            contentDescription = null,
+                                            tint = colors.onFlash,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "Sao lưu (.zip)",
+                                            color = colors.onFlash,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+
+                                if (onImportBackup != null) {
+                                    val importInteraction = remember { MutableInteractionSource() }
+                                    Row(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .liquidGlass(
+                                                shape = CircleShape,
+                                                tone = GlassTone.Neutral,
+                                                interactionSource = importInteraction,
+                                                pressedScale = 0.95f,
+                                                useBackdrop = false
+                                            )
+                                            .clickable(
+                                                interactionSource = importInteraction,
+                                                indication = null,
+                                                role = Role.Button
+                                            ) {
+                                                importBackupLauncher.launch(
+                                                    arrayOf("application/zip", "application/octet-stream", "*/*")
+                                                )
+                                            }
+                                            .padding(horizontal = 12.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = SnapTaskIcons.Download,
+                                            contentDescription = null,
+                                            tint = colors.text,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "Khôi phục",
+                                            color = colors.text,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

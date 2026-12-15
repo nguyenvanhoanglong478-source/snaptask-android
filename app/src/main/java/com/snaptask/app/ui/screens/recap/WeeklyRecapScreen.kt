@@ -26,6 +26,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +54,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun WeeklyRecapScreen(
@@ -112,25 +116,34 @@ fun WeeklyRecapScreen(
         }
     }
 
-    val bestProofTask = remember(weekDoneTasks, tasks) {
-        val inWeek = weekDoneTasks.firstOrNull { t ->
-            t.hasProof && File(t.beforeImageUri).exists() && !t.afterImageUri.isNullOrBlank() && File(t.afterImageUri).exists()
-        }
-        inWeek ?: tasks.filter { it.isCompleted }.firstOrNull { t ->
-            t.hasProof && File(t.beforeImageUri).exists() && !t.afterImageUri.isNullOrBlank() && File(t.afterImageUri).exists()
+    val bestProofTask by produceState<Task?>(initialValue = null, key1 = weekDoneTasks, key2 = tasks) {
+        value = withContext(Dispatchers.IO) {
+            fun hasBothFiles(t: Task): Boolean {
+                if (!t.hasProof || t.beforeImageUri.isBlank() || t.afterImageUri.isNullOrBlank()) return false
+                return runCatching {
+                    File(t.beforeImageUri).exists() && File(t.afterImageUri).exists()
+                }.getOrDefault(false)
+            }
+            weekDoneTasks.firstOrNull(::hasBothFiles)
+                ?: tasks.filter { it.isCompleted }.firstOrNull(::hasBothFiles)
         }
     }
 
-    val weekPhotoItems = remember(weekDoneTasks) {
-        val cal = Calendar.getInstance()
-        weekDoneTasks.mapNotNull { t ->
-            val path = if (!t.afterImageUri.isNullOrBlank()) t.afterImageUri else t.beforeImageUri
-            val f = if (!path.isNullOrBlank()) File(path) else null
-            if (f != null && f.exists()) {
-                cal.timeInMillis = t.completedAt ?: t.createdAt
-                Triple(t, f, SnapDateHelper.vietnameseWeekdayShort(cal.get(Calendar.DAY_OF_WEEK)))
-            } else {
-                null
+    val weekPhotoItems by produceState<List<Triple<Task, File, String>>>(
+        initialValue = emptyList(),
+        key1 = weekDoneTasks
+    ) {
+        value = withContext(Dispatchers.IO) {
+            val cal = Calendar.getInstance()
+            weekDoneTasks.mapNotNull { t ->
+                val path = if (!t.afterImageUri.isNullOrBlank()) t.afterImageUri else t.beforeImageUri
+                val f = if (!path.isNullOrBlank()) File(path) else null
+                if (f != null && runCatching { f.exists() }.getOrDefault(false)) {
+                    cal.timeInMillis = t.completedAt ?: t.createdAt
+                    Triple(t, f, SnapDateHelper.vietnameseWeekdayShort(cal.get(Calendar.DAY_OF_WEEK)))
+                } else {
+                    null
+                }
             }
         }
     }

@@ -7,14 +7,14 @@ plugins {
 
 android {
     namespace = "com.snaptask.app"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.snaptask.app"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 18
-        versionName = "3.2.9"
+        targetSdk = 35
+        versionCode = 19
+        versionName = "3.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -22,19 +22,44 @@ android {
         }
     }
 
-    // CI/CD Safeguard: Do not abort build on Lint warnings/errors during APK generation
+    // CI enforces 0 Fatal / 0 Error strictly in build_apk.yml; enable release lint checks too.
     lint {
         abortOnError = false
-        checkReleaseBuilds = false
+        checkReleaseBuilds = true
     }
 
-    // ABI splits for Low-End optimization (reducing APK size to ~10MB)
+    // ABI splits for per-ABI lightweight APK builds; disabled automatically when building AAB bundles.
+    val isBuildingBundle = gradle.startParameter.taskNames.any {
+        it.contains("bundle", ignoreCase = true)
+    }
     splits {
         abi {
-            isEnable = true
+            isEnable = !isBuildingBundle
             reset()
             include("armeabi-v7a", "arm64-v8a")
             isUniversalApk = true
+        }
+    }
+
+    signingConfigs {
+        val storeFilePath = System.getenv("RELEASE_STORE_FILE")?.takeIf { it.isNotBlank() }
+        val storePasswordEnv = System.getenv("RELEASE_STORE_PASSWORD")
+        val keyAliasEnv = System.getenv("RELEASE_KEY_ALIAS")
+        val keyPasswordEnv = System.getenv("RELEASE_KEY_PASSWORD")
+
+        if (storeFilePath != null &&
+            !storePasswordEnv.isNullOrBlank() &&
+            !keyAliasEnv.isNullOrBlank() &&
+            !keyPasswordEnv.isNullOrBlank()
+        ) {
+            create("release") {
+                storeFile = file(storeFilePath)
+                storePassword = storePasswordEnv
+                keyAlias = keyAliasEnv
+                keyPassword = keyPasswordEnv
+                enableV1Signing = true
+                enableV2Signing = true
+            }
         }
     }
 
@@ -46,7 +71,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug").also {
+                    logger.warn(
+                        "RELEASE_STORE_FILE/PASSWORD/ALIAS env vars not set; " +
+                            "falling back to debug signing for local/CI verification builds."
+                    )
+                }
         }
         debug {
             applicationIdSuffix = ".debug"
@@ -83,7 +114,10 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.exifinterface)
     
     // Compose
     implementation(platform(libs.androidx.compose.bom))

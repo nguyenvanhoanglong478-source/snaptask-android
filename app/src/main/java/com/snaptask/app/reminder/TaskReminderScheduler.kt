@@ -20,6 +20,10 @@ object TaskReminderScheduler {
 
     fun getActionForTask(taskId: Long): String = "$ACTION_TRIGGER_REMINDER_PREFIX$taskId"
 
+    fun shouldUseAlarmClock(reminderType: String?): Boolean {
+        return reminderType?.trim().equals("ALARM", ignoreCase = true)
+    }
+
     fun shouldScheduleReminder(
         reminderTime: Long?,
         isCompleted: Boolean,
@@ -75,16 +79,29 @@ object TaskReminderScheduler {
 
         val canScheduleExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             runCatching { alarmManager.canScheduleExactAlarms() }.getOrDefault(false)
+        val useAlarmClock = shouldUseAlarmClock(task.reminderType)
 
         if (canScheduleExact) {
             val scheduledExact = try {
-                // Priority #1: setAlarmClock (bypasses Doze mode, power saving, and manufacturer task killers)
-                alarmManager.setAlarmClock(alarmClockInfo, receiverPendingIntent)
+                if (useAlarmClock) {
+                    // Urgent Alarm mode: setAlarmClock bypasses Doze & OEM task killers
+                    alarmManager.setAlarmClock(alarmClockInfo, receiverPendingIntent)
+                } else {
+                    // Gentle Notification mode: exact idle-aware trigger without cluttering status-bar alarm icon
+                    alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerTime,
+                        receiverPendingIntent
+                    )
+                }
                 true
             } catch (_: SecurityException) {
                 try {
-                    // Priority #2 Fallback: setExactAndAllowWhileIdle (minSdk 24 >= API 23)
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, receiverPendingIntent)
+                    alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerTime,
+                        receiverPendingIntent
+                    )
                     true
                 } catch (_: SecurityException) {
                     false

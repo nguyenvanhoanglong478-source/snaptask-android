@@ -1,10 +1,19 @@
 package com.snaptask.app.data.local
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.snaptask.app.domain.model.Task
 
-@Entity(tableName = "tasks")
+@Entity(
+    tableName = "tasks",
+    indices = [
+        Index(value = ["isCompleted"]),
+        Index(value = ["folderName"]),
+        Index(value = ["createdAt"]),
+        Index(value = ["isCompleted", "reminderTime"])
+    ]
+)
 data class TaskEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,

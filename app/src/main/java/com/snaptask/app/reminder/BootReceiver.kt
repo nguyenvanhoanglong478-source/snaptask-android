@@ -13,9 +13,17 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 class BootReceiver : BroadcastReceiver() {
 
+    companion object {
+        private const val ACTION_EXACT_ALARM_STATE_CHANGED =
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
-        if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+        if (action == Intent.ACTION_BOOT_COMPLETED ||
+            action == Intent.ACTION_MY_PACKAGE_REPLACED ||
+            action == ACTION_EXACT_ALARM_STATE_CHANGED
+        ) {
             val appContext = context.applicationContext
             val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {

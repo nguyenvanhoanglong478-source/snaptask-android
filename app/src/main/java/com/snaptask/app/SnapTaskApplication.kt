@@ -10,6 +10,7 @@ import com.snaptask.app.data.local.AppDatabase
 import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.data.repository.TaskRepository
 import com.snaptask.app.data.repository.TaskRepositoryImpl
+import com.snaptask.app.reminder.TaskReminderReceiver
 import com.snaptask.app.util.FileUtils
 import com.snaptask.app.widget.SnapTaskWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
@@ -39,8 +40,13 @@ class SnapTaskApplication : Application() {
             context = this,
             taskDao = database.taskDao(),
             onTasksChanged = { SnapTaskWidgetUpdater.requestUpdate(this) },
-            onTaskDeleted = { id -> folderPreferences.removeTaskRepeat(id) }
+            onTaskDeleted = { id -> folderPreferences.removeTaskRepeat(id) },
+            getTaskRepeat = { id -> folderPreferences.getTaskRepeat(id) },
+            onTaskRepeatAssigned = { id, cadence -> folderPreferences.setTaskRepeat(id, cadence) }
         )
+
+        // Ensure Notification & Alarm channels exist right at app startup so users can customize them in OS Settings.
+        TaskReminderReceiver.ensureNotificationChannels(this)
 
         val isLowRamDevice = (getSystemService(ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
 
@@ -63,10 +69,20 @@ class SnapTaskApplication : Application() {
             .build()
         Coil.setImageLoader(imageLoader)
 
-        // Background cleanup of leftover capture temp files and stale cache on IO thread
+        // Background cleanup of leftover capture temp files, stale cache, and orphan snap photos on IO thread
         applicationScope.launch {
             FileUtils.clearTempCache(this@SnapTaskApplication)
             FileUtils.clearOldTempFiles(this@SnapTaskApplication)
+            runCatching {
+                val allTasks = database.taskDao().getAllTasksOnce()
+                val referencedPaths = buildSet {
+                    for (entity in allTasks) {
+                        if (entity.beforeImageUri.isNotBlank()) add(entity.beforeImageUri)
+                        entity.afterImageUri?.takeIf { it.isNotBlank() }?.let { add(it) }
+                    }
+                }
+                FileUtils.pruneOrphanSnaps(this@SnapTaskApplication, referencedPaths)
+            }
         }
     }
 

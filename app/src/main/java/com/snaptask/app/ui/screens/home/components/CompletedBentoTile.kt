@@ -43,6 +43,7 @@ import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.pressScale
+import com.snaptask.app.ui.components.rememberFileExists
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import java.io.File
@@ -66,8 +67,8 @@ fun CompletedBentoTile(
     val afterFile = remember(task.afterImageUri) {
         if (!task.afterImageUri.isNullOrBlank()) File(task.afterImageUri) else null
     }
-    val hasBefore = remember(beforeFile) { beforeFile != null && runCatching { beforeFile.exists() }.getOrDefault(false) }
-    val hasAfter = remember(afterFile) { afterFile != null && runCatching { afterFile.exists() }.getOrDefault(false) }
+    val hasBefore = rememberFileExists(task.beforeImageUri)
+    val hasAfter = rememberFileExists(task.afterImageUri)
     val mins = SnapDateHelper.durationMinutes(task)
     val tileShape = RoundedCornerShape(18.dp)
 

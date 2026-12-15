@@ -20,16 +20,19 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,8 +50,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +61,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.theme.SnapTaskIcons
@@ -118,6 +123,7 @@ fun FloatingBottomDock(
     ) {
         BoxWithConstraints(
             modifier = Modifier
+                .widthIn(max = 460.dp)
                 .fillMaxWidth()
                 .height(64.dp)
                 .shadow(
@@ -297,6 +303,7 @@ private fun DockRailTab(
     Column(
         modifier = modifier
             .fillMaxHeight()
+            .semantics(mergeDescendants = true) { this.selected = selected }
             .pressScale(interaction, pressedScale = 0.93f)
             .clip(RoundedCornerShape(24.dp))
             .clickable(
@@ -380,14 +387,15 @@ fun SnapSegmentedControl(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(38.dp)
+                    .heightIn(min = 42.dp)
+                    .semantics { this.selected = selected }
                     .then(segmentModifier)
                     .clickable(
                         interactionSource = interaction,
                         indication = null,
                         role = Role.Tab
                     ) { onSelect(idx) }
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -415,7 +423,8 @@ fun RoundIconButton(
     containerColor: Color = Color.Unspecified,
     contentColor: Color = MaterialTheme.snapColors.text,
     tone: GlassTone = GlassTone.Neutral,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    enforceMinTouchTarget: Boolean = true
 ) {
     val colors = MaterialTheme.snapColors
     val interaction = remember { MutableInteractionSource() }
@@ -428,29 +437,36 @@ fun RoundIconButton(
 
     Box(
         modifier = modifier
-            .size(size)
-            .liquidGlass(
-                shape = CircleShape,
-                tone = resolvedTone,
-                interactionSource = interaction,
-                pressedScale = 0.92f,
-                enabled = enabled
-            )
+            .then(if (enforceMinTouchTarget) Modifier.minimumInteractiveComponentSize() else Modifier)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
+                onClickLabel = contentDescription,
                 onClick = onClick
             ),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = contentColor,
-            modifier = Modifier.size(iconSize)
-        )
+        Box(
+            modifier = Modifier
+                .size(size)
+                .liquidGlass(
+                    shape = CircleShape,
+                    tone = resolvedTone,
+                    interactionSource = interaction,
+                    pressedScale = 0.92f,
+                    enabled = enabled
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = contentColor,
+                modifier = Modifier.size(iconSize)
+            )
+        }
     }
 }
 
@@ -465,7 +481,8 @@ fun SquareIconButton(
     containerColor: Color = Color.Unspecified,
     contentColor: Color = MaterialTheme.snapColors.text,
     tone: GlassTone = GlassTone.Neutral,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    enforceMinTouchTarget: Boolean = true
 ) {
     val colors = MaterialTheme.snapColors
     val interaction = remember { MutableInteractionSource() }
@@ -479,29 +496,36 @@ fun SquareIconButton(
 
     Box(
         modifier = modifier
-            .size(size)
-            .liquidGlass(
-                shape = shape,
-                tone = resolvedTone,
-                interactionSource = interaction,
-                pressedScale = 0.92f,
-                enabled = enabled
-            )
+            .then(if (enforceMinTouchTarget) Modifier.minimumInteractiveComponentSize() else Modifier)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
+                onClickLabel = contentDescription,
                 onClick = onClick
             ),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = contentColor,
-            modifier = Modifier.size(iconSize)
-        )
+        Box(
+            modifier = Modifier
+                .size(size)
+                .liquidGlass(
+                    shape = shape,
+                    tone = resolvedTone,
+                    interactionSource = interaction,
+                    pressedScale = 0.92f,
+                    enabled = enabled
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = contentColor,
+                modifier = Modifier.size(iconSize)
+            )
+        }
     }
 }
 
@@ -530,15 +554,7 @@ fun SnapSwitch(
 
     Box(
         modifier = modifier
-            .width(46.dp)
-            .height(28.dp)
-            .liquidGlass(
-                shape = CircleShape,
-                tone = if (checked) GlassTone.Accent else GlassTone.Neutral,
-                interactionSource = interaction,
-                pressedScale = 0.94f,
-                useBackdrop = false
-            )
+            .minimumInteractiveComponentSize()
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -546,15 +562,29 @@ fun SnapSwitch(
                 onClickLabel = contentDescription,
                 onClick = { onCheckedChange(!checked) }
             ),
-        contentAlignment = Alignment.CenterStart
+        contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .offset { IntOffset(thumbOffset.roundToPx(), 0) }
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(thumbColor)
-        )
+                .width(46.dp)
+                .height(28.dp)
+                .liquidGlass(
+                    shape = CircleShape,
+                    tone = if (checked) GlassTone.Accent else GlassTone.Neutral,
+                    interactionSource = interaction,
+                    pressedScale = 0.94f,
+                    useBackdrop = false
+                ),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(thumbOffset.roundToPx(), 0) }
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(thumbColor)
+            )
+        }
     }
 }
 

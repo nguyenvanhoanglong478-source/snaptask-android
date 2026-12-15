@@ -4,9 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
+import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -125,7 +125,7 @@ object ImageCompressor {
         if (srcHeight > reqHeight || srcWidth > reqWidth) {
             val halfHeight = srcHeight / 2
             val halfWidth = srcWidth / 2
-            while ((halfHeight / inSampleSize) >= reqHeight && (halfWidth / inSampleSize) >= reqWidth) {
+            while ((halfHeight / inSampleSize) >= reqHeight || (halfWidth / inSampleSize) >= reqWidth) {
                 inSampleSize *= 2
             }
         }
@@ -141,12 +141,20 @@ object ImageCompressor {
             return null
         }
 
-        // Calculate inSampleSize (power of 2)
-        options.inSampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
-        options.inJustDecodeBounds = false
-        options.inPreferredConfig = Bitmap.Config.ARGB_8888
-
-        return BitmapFactory.decodeFile(filePath, options)
+        var sampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
+        for (attempt in 0 until 3) {
+            val decodeOptions = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inJustDecodeBounds = false
+                inPreferredConfig = if (attempt == 0) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565
+            }
+            try {
+                return BitmapFactory.decodeFile(filePath, decodeOptions)
+            } catch (_: OutOfMemoryError) {
+                sampleSize *= 2
+            }
+        }
+        return null
     }
 
     private fun decodeSampledBitmap(
@@ -166,15 +174,22 @@ object ImageCompressor {
             return null
         }
 
-        val decodeOptions = BitmapFactory.Options().apply {
-            inSampleSize = calculateInSampleSize(boundsOptions, reqWidth, reqHeight)
-            inJustDecodeBounds = false
-            inPreferredConfig = Bitmap.Config.ARGB_8888
+        var sampleSize = calculateInSampleSize(boundsOptions, reqWidth, reqHeight)
+        for (attempt in 0 until 3) {
+            val decodeOptions = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inJustDecodeBounds = false
+                inPreferredConfig = if (attempt == 0) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565
+            }
+            try {
+                return context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, decodeOptions)
+                }
+            } catch (_: OutOfMemoryError) {
+                sampleSize *= 2
+            }
         }
-
-        return context.contentResolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, decodeOptions)
-        }
+        return null
     }
 
     private fun calculateInSampleSize(

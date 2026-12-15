@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -44,6 +45,7 @@ import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.pressScale
+import com.snaptask.app.ui.components.rememberFileExists
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import com.snaptask.app.util.DateTimeUtils
@@ -79,18 +81,18 @@ fun PhotoFeedTaskCard(
     val cardInteraction = remember { MutableInteractionSource() }
     val checkInteraction = remember { MutableInteractionSource() }
     val imageFile = remember(task.beforeImageUri) { File(task.beforeImageUri) }
-    val fileExists = remember(imageFile) { runCatching { imageFile.exists() }.getOrDefault(false) }
+    val fileExists = rememberFileExists(task.beforeImageUri)
     val validReminder = task.reminderTime?.takeIf { it > 0L }
     val validDue = task.dueDate?.takeIf { it > 0L }
     val isHighPriority = task.priorityEnum == TaskPriority.HIGH
-    val isReminderOverdue = validReminder != null && validReminder < nowMillis
+    val overdueReminderMs = validReminder?.takeIf { it < nowMillis }
     val isDueOverdue = DateTimeUtils.isOverdue(validDue, task.isCompleted, nowMillis)
-    val isOverdue = isReminderOverdue || isDueOverdue
+    val isOverdue = overdueReminderMs != null || isDueOverdue
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
     val cardShape = RoundedCornerShape(20.dp)
 
     val urgentBadgeText = when {
-        isReminderOverdue && validReminder != null -> "Trễ ${formatOverdueDuration(nowMillis - validReminder)}"
+        overdueReminderMs != null -> "Trễ ${formatOverdueDuration(nowMillis - overdueReminderMs)}"
         isDueOverdue -> "Quá hạn"
         isHighPriority -> "Gấp"
         repeatCadence != RepeatCadence.NONE -> repeatCadence.badgeLabel
@@ -288,14 +290,7 @@ fun PhotoFeedTaskCard(
 
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .liquidGlass(
-                        shape = CircleShape,
-                        tone = GlassTone.CameraOverlay,
-                        interactionSource = checkInteraction,
-                        pressedScale = 0.90f,
-                        useBackdrop = false
-                    )
+                    .minimumInteractiveComponentSize()
                     .clickable(
                         interactionSource = checkInteraction,
                         indication = null,
@@ -305,12 +300,25 @@ fun PhotoFeedTaskCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = SnapTaskIcons.Check,
-                    contentDescription = "Hoàn thành",
-                    tint = PHOTO_PILL_TEXT,
-                    modifier = Modifier.size(18.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.CameraOverlay,
+                            interactionSource = checkInteraction,
+                            pressedScale = 0.90f,
+                            useBackdrop = false
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = SnapTaskIcons.Check,
+                        contentDescription = "Hoàn thành",
+                        tint = PHOTO_PILL_TEXT,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
 

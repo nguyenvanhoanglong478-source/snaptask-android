@@ -37,14 +37,17 @@ import com.snaptask.app.ui.theme.snapColors
 fun FeedEmptyCard(
     isFirstRun: Boolean,
     filterKey: String,
+    searchQuery: String = "",
     onClearFilter: () -> Unit,
     onOpenCamera: () -> Unit,
     onOpenQuickNote: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
-    val isFilteredEmpty = !isFirstRun && filterKey != "all"
+    val hasSearch = searchQuery.isNotBlank()
+    val isFilteredEmpty = hasSearch || (!isFirstRun && filterKey != "all")
     val emptyIcon = when {
+        hasSearch -> SnapTaskIcons.Search
         filterKey == "done" -> SnapTaskIcons.Check
         filterKey == "urgent" -> SnapTaskIcons.Clock
         filterKey == "proof" -> SnapTaskIcons.CompareArrows
@@ -52,6 +55,10 @@ fun FeedEmptyCard(
         else -> SnapTaskIcons.Camera
     }
     val (headline, body) = when {
+        hasSearch -> Pair(
+            "Không tìm thấy kết quả",
+            "Không có việc nào khớp với “${searchQuery.trim()}”. Thử từ khóa khác hoặc xóa bộ lọc."
+        )
         isFirstRun -> Pair(
             "Chưa có việc nào",
             "Chụp nhanh góc cần làm hoặc tạo một ghi chú ngắn để bắt đầu ngày mới."

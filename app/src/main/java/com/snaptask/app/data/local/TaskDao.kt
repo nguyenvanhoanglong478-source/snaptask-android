@@ -14,6 +14,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks ORDER BY isPinnedToWidget DESC, createdAt DESC")
     fun getAllTasksFlow(): Flow<List<TaskEntity>>
 
+    @Query("SELECT * FROM tasks ORDER BY createdAt ASC")
+    suspend fun getAllTasksOnce(): List<TaskEntity>
+
     @Query("SELECT * FROM tasks WHERE id = :id LIMIT 1")
     suspend fun getTaskById(id: Long): TaskEntity?
 

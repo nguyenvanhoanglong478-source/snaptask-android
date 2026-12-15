@@ -155,4 +155,29 @@ class VermilionThemeTest {
             }
         }
     }
+
+    @Test
+    fun allMaterial3TypographySlots_useBeVietnamProFontFamily() {
+        val allStyles = listOf(
+            SnapTaskTypography.displayLarge,
+            SnapTaskTypography.displayMedium,
+            SnapTaskTypography.displaySmall,
+            SnapTaskTypography.headlineLarge,
+            SnapTaskTypography.headlineMedium,
+            SnapTaskTypography.headlineSmall,
+            SnapTaskTypography.titleLarge,
+            SnapTaskTypography.titleMedium,
+            SnapTaskTypography.titleSmall,
+            SnapTaskTypography.bodyLarge,
+            SnapTaskTypography.bodyMedium,
+            SnapTaskTypography.bodySmall,
+            SnapTaskTypography.labelLarge,
+            SnapTaskTypography.labelMedium,
+            SnapTaskTypography.labelSmall
+        )
+        assertEquals(15, allStyles.size)
+        for (style in allStyles) {
+            assertEquals(BeVietnamPro, style.fontFamily)
+        }
+    }
 }

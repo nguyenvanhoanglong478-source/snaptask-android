@@ -41,6 +41,7 @@ import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.RoundIconButton
 import com.snaptask.app.ui.components.liquidGlass
+import com.snaptask.app.ui.components.rememberFileExists
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import java.io.File
@@ -101,8 +102,9 @@ fun CompletionProofBottomSheet(
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val beforeFile = File(task.beforeImageUri)
-                if (beforeFile.exists()) {
+                val beforeFile = remember(task.beforeImageUri) { File(task.beforeImageUri) }
+                val hasBefore = rememberFileExists(task.beforeImageUri)
+                if (hasBefore) {
                     AsyncImage(
                         model = ImageRequest.Builder(LocalContext.current)
                             .data(beforeFile)

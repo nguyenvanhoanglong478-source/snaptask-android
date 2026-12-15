@@ -491,6 +491,18 @@ object SnapTaskIcons {
         moveTo(5f, 12f); lineTo(19f, 12f)
     }
 
+    val Search = createIcon("Search") {
+        addCircle(10.8f, 10.8f, 6.4f)
+        moveTo(15.6f, 15.6f)
+        lineTo(20.2f, 20.2f)
+    }
+
+    val Sort = createIcon("Sort") {
+        moveTo(4f, 6.5f); lineTo(20f, 6.5f)
+        moveTo(7f, 12f); lineTo(17f, 12f)
+        moveTo(10f, 17.5f); lineTo(14f, 17.5f)
+    }
+
     fun folderIconByKey(key: String): ImageVector = when (key) {
         "home", "i-home" -> Home
         "brief", "i-brief" -> Briefcase

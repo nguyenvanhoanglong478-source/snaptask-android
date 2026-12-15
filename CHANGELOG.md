@@ -2,6 +2,29 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.3.0] - 2026-12-15
+### Hoàn thiện toàn diện 10 hạng mục ưu tiên phát hành, an toàn dữ liệu, UX & hiệu năng
+- **Sẵn sàng Google Play & Bảo mật (`app/build.gradle.kts`, `AndroidManifest.xml`, `file_paths.xml`, `PRIVACY_POLICY.md`, `build_apk.yml`):**
+  - Nâng cấp `compileSdk` / `targetSdk` lên **35**, AGP `8.7.3`, Gradle `8.9`, `lifecycle 2.8.7`, `core-ktx 1.15.0`, `activity-compose 1.9.3` và `androidx.exifinterface 1.3.7`.
+  - Hỗ trợ ký Release qua biến môi trường/GitHub Secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`) và bổ sung đóng gói Google Play App Bundle (`bundleRelease` -> `SnapTask-Release-AAB`).
+  - Gỡ bỏ các quyền bị Google Play kiểm duyệt/thừa (`USE_EXACT_ALARM`, `USE_FULL_SCREEN_INTENT`, `WAKE_LOCK`), thu hẹp `FileProvider` xuống `snaps/`, tắt cloud backup (`allowBackup="false"`, giữ chuyển máy trực tiếp có đủ ảnh) và bổ sung `PRIVACY_POLICY.md`.
+- **An toàn dữ liệu, Migration Room v4 & Sao lưu cục bộ `.zip` (`AppDatabase.kt`, `TaskEntity.kt`, `BackupManager.kt`, `FileUtils.kt`, `FolderManagerScreen.kt`):**
+  - Thêm 4 chỉ mục Room (`isCompleted`, `folderName`, `createdAt`, `(isCompleted, reminderTime)`) và migration tường minh `MIGRATION_1_4`, `MIGRATION_2_4`, `MIGRATION_3_4` (loại bỏ hoàn toàn `fallbackToDestructiveMigrationFrom`).
+  - Bổ sung dọn ảnh mồ côi (`pruneOrphanSnaps`) trên luồng nền khi khởi động ứng dụng.
+  - Bổ sung tính năng **Sao lưu (.zip)** và **Khôi phục (.zip)** trong mục Thư mục (chống zip-slip & decompression bomb, khôi phục đủ công việc, thư mục, lặp lại và ảnh Trước/Sau).
+- **Typography, Quyền riêng tư thông báo & Báo thức (`Type.kt`, `TaskReminderScheduler.kt`, `TaskReminderReceiver.kt`, `BootReceiver.kt`):**
+  - Gán `BeVietnamPro` đầy đủ cho cả **15/15 style Material 3** (khắc phục fallback Roboto ở `bodyLarge`).
+  - Chỉ dùng `setAlarmClock` cho chế độ **Báo thức (`ALARM`)**; chế độ **Thông báo (`NOTIFICATION`)** dùng `setExactAndAllowWhileIdle`.
+  - Chuyển màu thông báo sang Đỏ son `#CC321B`, bật `VISIBILITY_PRIVATE` kèm bản công khai che nội dung/ảnh ngoài màn hình khóa, khởi tạo channel ngay khi mở app và khôi phục lịch khi người dùng cấp quyền exact alarm (`BootReceiver`).
+- **Tính năng UX cốt lõi & Kiến trúc `ViewModel` (`SnapTaskViewModel.kt`, `HomeScreen.kt`, `TaskDetailScreen.kt`, `TaskDetailDialogs.kt`, `TaskRepositoryImpl.kt`):**
+  - Trích xuất `SnapTaskViewModel` với `SnackbarHost` toàn cục, xử lý lỗi tập trung cho mọi thao tác DB/lưu trữ và hỗ trợ đổi giao diện 3 chế độ (**Theo hệ thống / Sáng / Tối**).
+  - Bổ sung **Tìm kiếm trực tiếp**, **Sắp xếp** (`Ưu tiên`, `Mới nhất`, `Hạn chót`), hộp thoại **Xác nhận xóa** kèm **Hoàn tác (Undo)** giữ nguyên ảnh cho tới khi đóng thông báo, và kích hoạt cơ chế **Lặp lại thực sự** (tự tạo kỳ tiếp theo khi hoàn thành).
+  - Chuyển trạng thái nháp camera sang `rememberSaveable` (giữ ảnh và ghi chú khi xoay máy).
+- **Hiệu năng, Accessibility & Tối ưu mã nguồn (`ImageCompressor.kt`, `SnapFileHelpers.kt`, `SnapPopComponents.kt`, `SharePosterRenderer.kt`):**
+  - Sửa lỗi `&& -> ||` gây OOM trên ảnh siêu dài/panorama trong `ImageCompressor.calculateInSampleSize` kèm retry `OutOfMemoryError`.
+  - Loại bỏ toàn bộ lời gọi `File.exists()` trên Main Thread UI, giảm nhịp lấy khung hình nền camera xuống ~11fps, dọn sạch 7 cảnh báo Kotlin và tách `TaskDetailDialogs.kt` + `SharePosterRenderer.kt`.
+  - Bổ sung vùng chạm `>= 48dp`, TalkBack semantics (`heading`, `selected`), chống cắt chữ cỡ lớn và giới hạn chiều rộng tối ưu cho tablet (`460dp` dock / `680dp` feed).
+
 ## [3.2.9] - 2026-12-15
 ### Sửa đè khung màn Hôm nay, rút gọn dải nút lọc, kích hoạt Liquid Glass + loang sáng cho nút cam thanh Dock & nảy giọt nước toàn ứng dụng
 - **Sửa triệt để lỗi đè khung `Chưa có việc nào` (`HomeScreen.kt`):** Đặt `.onSizeChanged` trước `.statusBarsPadding()` trên header nổi cố định để đo đủ chiều cao gồm thanh trạng thái (`+ 6dp` khoảng đệm), bảo đảm nội dung `LazyColumn` luôn bắt đầu sạch sẽ dưới dải nút lọc trên mọi độ phân giải/tai thỏ.

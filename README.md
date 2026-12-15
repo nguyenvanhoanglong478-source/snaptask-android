@@ -1,4 +1,4 @@
-# SnapTask Android (v3.2.9)
+# SnapTask Android (v3.3.0)
 
 Ứng dụng quản lý công việc bằng hình ảnh kết hợp trải nghiệm chụp tức thì kiểu **Locket** với cấu trúc tổ chức theo thư mục, bảng Kanban, lịch tháng và bản đồ nhiệt kiểu **Notion**. Thiết kế theo ngôn ngữ **Vermilion Paper** (Sáng / Tối) kèm hiệu ứng quang học **Liquid Glass**, tối ưu cho cả máy Android RAM thấp (1GB đến 3GB).
 
@@ -11,11 +11,11 @@
   - Chế độ **Flash Bật (Torch-Synced AE)** bật đèn liên tục rồi tự động đo sáng `AE/AWB/AF` ngay dưới ánh đèn trước khi bấm màn trập, giúp ảnh luôn sáng rõ ánh flash và không bị chói trắng trên các máy Xiaomi/HyperOS.
   - Chụp ảnh kết quả (`CameraAfterProofScreen`) có lớp ảnh Trước mờ để gióng góc, so sánh trực quan 3 chế độ (**Tách đôi**, **Cạnh nhau**, **Lật 3D**) và xuất **Thẻ chia sẻ (Share Card)** 9:16 / 1:1.
 - **Tổ chức công việc đa góc nhìn (10 màn hình):**
-  - `HomeScreen`: Header nổi có nền chuyển mờ mượt, dòng việc ảnh tràn viền (`PhotoFeedTaskCard`), bộ lọc Liquid Glass (`Cần làm`, `Đã xong`, `Gấp & Trễ`, `Trước / Sau`, thư mục tùy chỉnh) và lưới hoàn thành 2 cột (`CompletedBentoTile`).
+  - `HomeScreen`: Header nổi có nền chuyển mờ mượt, thanh **Tìm kiếm trực tiếp** và **Sắp xếp** (`Ưu tiên`, `Mới nhất`, `Hạn chót`), dòng việc ảnh tràn viền (`PhotoFeedTaskCard`), bộ lọc Liquid Glass (`Cần làm`, `Đã xong`, `Gấp & Trễ`, `Trước / Sau`, thư mục tùy chỉnh) và lưới hoàn thành 2 cột (`CompletedBentoTile`).
   - `CalendarScreen` & `HeatmapScreen`: Lịch tháng (chế độ ảnh kỷ niệm / chấm tiến độ) và bản đồ nhiệt 12 tuần / cả năm cùng biểu đồ khung giờ hoàn thành.
   - `BoardScreen`: Bảng tiến độ Kanban theo trạng thái hoặc theo thư mục.
-  - `FolderManagerScreen`: Tạo, đổi màu/biểu tượng, sắp xếp thư mục tùy chỉnh, bật/tắt thư mục thông minh và xem/dọn bộ nhớ đệm ảnh.
-  - `TaskDetailScreen`, `WeeklyRecapScreen`, `ShareCardScreen`: Chỉnh sửa chi tiết, bước nhỏ (subtasks), hạn chót, tổng kết tuần và chia sẻ.
+  - `FolderManagerScreen`: Tạo, đổi màu/biểu tượng, sắp xếp thư mục tùy chỉnh, bật/tắt thư mục thông minh, quản lý bộ nhớ đệm và **Sao lưu / Khôi phục cục bộ `.zip`** (đóng gói đầy đủ công việc, thư mục và ảnh Trước/Sau).
+  - `TaskDetailScreen`, `WeeklyRecapScreen`, `ShareCardScreen`: Chỉnh sửa chi tiết, chu kỳ **Lặp lại tự sinh kỳ mới** (`Hằng ngày`, `3 ngày`, `Hằng tuần`), xác nhận xóa kèm **Hoàn tác (Undo)**, bước nhỏ (subtasks), hạn chót, tổng kết tuần và chia sẻ.
 - **3 Tiện ích màn hình chính (Jetpack Glance 1.1.1):**
   - **SnapTask Focus (2×2)**, **Locket Focus (2×2)** và **Notion Stack (4×2)** tự đồng bộ tức thì theo Room `Flow`, đánh dấu hoàn thành hoặc chuyển việc ngay ngoài màn hình chính, mở thẳng chi tiết công việc theo chuẩn Android 12+ và có giao diện dự phòng an toàn.
 - **Nhắc nhở & Chuông báo thức chính xác:**
@@ -27,14 +27,14 @@
 
 | Thành phần | Phiên bản / Cấu hình |
 | :--- | :--- |
-| Ngôn ngữ & Build | Kotlin `2.0.21`, KSP `2.0.21-1.0.26`, AGP `8.3.1`, Gradle `8.5` |
-| Giao diện | Jetpack Compose (BOM `2024.10.01`), Material 3, AGSL `RuntimeShader` (API 33+) |
-| Máy ảnh | CameraX `1.4.1` (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-view`) |
-| Lưu trữ cục bộ | Room `2.6.1` (schema `version = 3` bảo toàn dữ liệu nâng cấp), `SharedPreferences` |
+| Ngôn ngữ & Build | Kotlin `2.0.21`, KSP `2.0.21-1.0.26`, AGP `8.7.3`, Gradle `8.9` |
+| Giao diện | Jetpack Compose (BOM `2024.10.01`), Material 3 (`BeVietnamPro` đủ 15 style), AGSL `RuntimeShader` (API 33+) |
+| Máy ảnh | CameraX `1.4.1`, `androidx.exifinterface 1.3.7` |
+| Lưu trữ cục bộ | Room `2.6.1` (schema `version = 4` với 4 chỉ mục & migration `v1/v2/v3 -> v4` bảo toàn dữ liệu), `SharedPreferences`, sao lưu `.zip` cục bộ |
 | Widget | Jetpack Glance `1.1.1` (`glance-appwidget`, `glance-material3`) |
-| Ảnh & Bộ nhớ | Coil `2.6.0` (`RGB_565`, RAM cache tối đa 15%, disk cache 50MB), WebP 1280px (chất lượng 78%) |
-| Đóng gói | R8 Full Mode + Resource Shrinking + ABI Splits (`arm64-v8a` ~3.96 MB, `armeabi-v7a` ~3.96 MB) |
-| Hỗ trợ thiết bị | `minSdk = 24` (Android 7.0), `targetSdk = 34`, `compileSdk = 34`, `largeHeap = false` |
+| Ảnh & Bộ nhớ | Coil `2.6.0` (`RGB_565`, RAM cache tối đa 15%, disk cache 50MB), WebP 1280px (chất lượng 78%), dọn ảnh mồ côi khi khởi động |
+| Đóng gói | R8 Full Mode + Resource Shrinking + ABI Splits (`< 12 MiB` per-ABI) + Play Bundle `.aab` (`bundleRelease`) |
+| Hỗ trợ thiết bị | `minSdk = 24` (Android 7.0), `targetSdk = 35`, `compileSdk = 35`, `largeHeap = false` |
 
 ---
 
@@ -82,12 +82,12 @@ snaptask-android/
 1. Mỗi khi push lên nhánh `main` (hoặc chạy tay `workflow_dispatch`), workflow [`.github/workflows/build_apk.yml`](.github/workflows/build_apk.yml) tự động chạy:
    - `./gradlew testDebugUnitTest`
    - `./gradlew lintDebug` (chặn build nếu có bất kỳ lỗi `Fatal` hoặc `Error` nào)
-   - `./gradlew assembleDebug assembleRelease`
-   - Kiểm tra dung lượng từng gói Release per-ABI bắt buộc `< 12 MiB`.
+   - `./gradlew assembleDebug assembleRelease bundleRelease`
+   - Kiểm tra dung lượng từng gói Release per-ABI bắt buộc `< 12 MiB` và xuất thêm `SnapTask-Release-AAB` cho Google Play.
 2. Mở tab **Actions** trên GitHub -> chọn lượt chạy xanh mới nhất -> tải **`SnapTask-Release-APK`** và giải nén cài file **`app-arm64-v8a-release.apk`** (điện thoại Android 64-bit phổ thông) hoặc `app-armeabi-v7a-release.apk` (máy 32-bit cũ).
 
 ### Cách 2: Build cục bộ bằng Android Studio hoặc PowerShell
-Yêu cầu **JDK 17** và **Android SDK (API 34)**:
+Yêu cầu **JDK 17** và **Android SDK (API 35)**:
 ```powershell
 .\build_apk.ps1
 ```

@@ -22,8 +22,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -32,30 +41,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.unit.dp
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.snaptask.app.SnapTaskApplication
-import com.snaptask.app.data.preferences.FolderPreferencesRepository
-import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.reminder.TaskReminderScheduler
 import com.snaptask.app.ui.components.DockTab
+import com.snaptask.app.ui.components.SnapMotion
 import com.snaptask.app.ui.components.SnapTaskNavHost
 import com.snaptask.app.ui.theme.SnapTaskTheme
 import com.snaptask.app.ui.theme.snapColors
-import com.snaptask.app.util.DateTimeUtils
-import com.snaptask.app.widget.SnapTaskWidgetUpdater
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 enum class ScreenState {
@@ -75,7 +84,7 @@ class MainActivity : ComponentActivity() {
 
     private val pendingTaskIdState = mutableStateOf<Long?>(null)
 
-    override fun onNewIntent(intent: Intent?) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         extractTaskId(intent)
@@ -94,6 +103,7 @@ class MainActivity : ComponentActivity() {
         i.removeExtra(TaskReminderScheduler.EXTRA_TASK_ID)
     }
 
+    @Suppress("DEPRECATION")
     private fun applyEdgeToEdgeBars(darkBars: Boolean) {
         runCatching {
             enableEdgeToEdge(
@@ -118,8 +128,10 @@ class MainActivity : ComponentActivity() {
                     layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 }
             }
-            window.statusBarColor = AndroidColor.TRANSPARENT
-            window.navigationBarColor = AndroidColor.TRANSPARENT
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                window.statusBarColor = AndroidColor.TRANSPARENT
+                window.navigationBarColor = AndroidColor.TRANSPARENT
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 window.isStatusBarContrastEnforced = false
                 window.isNavigationBarContrastEnforced = false
@@ -131,11 +143,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun buildReminderNotice(task: Task): String {
-        val offset = DateTimeUtils.formatReminderOffsetLabel(task.reminderTime, task.hasReminder)
-        return if (offset.isNotEmpty()) "\nĐã đặt nhắc nhở $offset" else ""
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -145,17 +152,19 @@ class MainActivity : ComponentActivity() {
             pendingTaskIdState.value = savedInstanceState.getLong(STATE_PENDING_TASK_ID)
         }
 
-        val prefs = getSharedPreferences(THEME_PREFS_NAME, Context.MODE_PRIVATE)
-        val initialThemeMode = prefs.getString(KEY_THEME_MODE, "LIGHT") ?: "LIGHT"
+        val prefs = getSharedPreferences(SnapTaskViewModel.THEME_PREFS_NAME, Context.MODE_PRIVATE)
+        val initialThemeMode = prefs.getString(
+            SnapTaskViewModel.KEY_THEME_MODE,
+            SnapTaskViewModel.THEME_SYSTEM
+        ) ?: SnapTaskViewModel.THEME_SYSTEM
         val initialSystemDark =
             (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val initialIsDark = when (initialThemeMode) {
-            "LIGHT" -> false
-            "DARK" -> true
+            SnapTaskViewModel.THEME_LIGHT -> false
+            SnapTaskViewModel.THEME_DARK -> true
             else -> initialSystemDark
         }
-        val initialDarkBars = initialIsDark
-        applyEdgeToEdgeBars(darkBars = initialDarkBars)
+        applyEdgeToEdgeBars(darkBars = initialIsDark)
 
         var keepSplashScreen = true
         splashScreen.setKeepOnScreenCondition { keepSplashScreen }
@@ -190,18 +199,19 @@ class MainActivity : ComponentActivity() {
         }
 
         val app = application as SnapTaskApplication
-        val repository = app.taskRepository
-        val folderPrefs = app.folderPreferences
 
         setContent {
-            val themePrefs = remember { getSharedPreferences(THEME_PREFS_NAME, Context.MODE_PRIVATE) }
-            var themeMode by rememberSaveable {
-                mutableStateOf(themePrefs.getString(KEY_THEME_MODE, "LIGHT") ?: "LIGHT")
+            val viewModel: SnapTaskViewModel = viewModel(
+                factory = remember(app) { SnapTaskViewModel.factory(app) }
+            )
+            val themePrefs = remember {
+                getSharedPreferences(SnapTaskViewModel.THEME_PREFS_NAME, Context.MODE_PRIVATE)
             }
+            val themeMode by viewModel.themeMode.collectAsState()
             val systemDark = isSystemInDarkTheme()
             val isDark = when (themeMode) {
-                "LIGHT" -> false
-                "DARK" -> true
+                SnapTaskViewModel.THEME_LIGHT -> false
+                SnapTaskViewModel.THEME_DARK -> true
                 else -> systemDark
             }
 
@@ -217,39 +227,56 @@ class MainActivity : ComponentActivity() {
             }
             var hasPromptedOnReminderThisSession by rememberSaveable { mutableStateOf(false) }
 
-            val effectiveDarkBars = isDark
-
-            DisposableEffect(effectiveDarkBars) {
-                applyEdgeToEdgeBars(darkBars = effectiveDarkBars)
+            DisposableEffect(isDark) {
+                applyEdgeToEdgeBars(darkBars = isDark)
                 onDispose {}
             }
 
             SnapTaskTheme(
                 darkTheme = isDark,
-                darkSystemBars = effectiveDarkBars,
+                darkSystemBars = isDark,
                 manageSystemBars = false
             ) {
-                val onToggleTheme: () -> Unit = {
-                    val nextMode = if (isDark) "LIGHT" else "DARK"
-                    themeMode = nextMode
-                    themePrefs.edit().putString(KEY_THEME_MODE, nextMode).apply()
-                    val modeName = if (nextMode == "LIGHT") "Sáng (Vermilion Paper)" else "Tối (Vermilion Paper)"
-                    Toast.makeText(this@MainActivity, "Giao diện: $modeName", Toast.LENGTH_SHORT).show()
+                val colors = MaterialTheme.snapColors
+                val snackbarHostState = remember { SnackbarHostState() }
+
+                LaunchedEffect(viewModel) {
+                    viewModel.feedback.collectLatest { item ->
+                        var handledAction = false
+                        try {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            val result = snackbarHostState.showSnackbar(
+                                message = item.message,
+                                actionLabel = item.actionLabel,
+                                withDismissAction = item.actionLabel != null,
+                                duration = if (item.actionLabel != null) {
+                                    SnackbarDuration.Long
+                                } else {
+                                    SnackbarDuration.Short
+                                }
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                handledAction = true
+                                item.onAction?.invoke()
+                            }
+                        } finally {
+                            if (!handledAction) {
+                                item.onDismissWithoutAction?.invoke()
+                            }
+                        }
+                    }
                 }
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.snapColors.bg
+                    color = colors.bg
                 ) {
-                    val tasksFlow = remember { repository.getAllTasks() }
-                    val tasksState = tasksFlow.collectAsState(initial = null)
-                    val tasks = tasksState.value
+                    val tasks by viewModel.tasksState.collectAsState()
                     val isLoadingTasks = tasks == null
                     val displayTasks = tasks ?: emptyList()
                     val selectedTask = displayTasks.find { it.id == selectedTaskId }
 
-                    val folderConfig by folderPrefs.configFlow.collectAsState()
-                    val scope = rememberCoroutineScope()
+                    val folderConfig by viewModel.folderConfig.collectAsState()
                     val lifecycleOwner = LocalLifecycleOwner.current
 
                     LaunchedEffect(isLoadingTasks) {
@@ -282,9 +309,7 @@ class MainActivity : ComponentActivity() {
 
                     LaunchedEffect(tasks?.size) {
                         val loaded = tasks ?: return@LaunchedEffect
-                        if (loaded.isNotEmpty()) {
-                            folderPrefs.syncDiscoveredFolders(loaded.map { it.folderName })
-                        }
+                        viewModel.syncDiscoveredFolders(loaded)
                     }
 
                     LaunchedEffect(currentScreen) {
@@ -302,12 +327,8 @@ class MainActivity : ComponentActivity() {
                     BackHandler(enabled = currentScreen != ScreenState.HOME) {
                         when (currentScreen) {
                             ScreenState.SHARE_CARD -> currentScreen = ScreenState.DETAIL
-                            ScreenState.CAMERA_AFTER_PROOF -> {
-                                currentScreen = afterProofOriginScreen
-                            }
-                            ScreenState.DETAIL -> {
-                                currentScreen = detailOriginScreen
-                            }
+                            ScreenState.CAMERA_AFTER_PROOF -> currentScreen = afterProofOriginScreen
+                            ScreenState.DETAIL -> currentScreen = detailOriginScreen
                             ScreenState.HEATMAP -> currentScreen = ScreenState.CALENDAR
                             else -> {
                                 currentScreen = ScreenState.HOME
@@ -424,196 +445,119 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    SnapTaskNavHost(
-                        currentScreen = currentScreen,
-                        isResolvingDeepLink = pendingTaskIdState.value != null,
-                        tasks = displayTasks,
-                        isLoadingTasks = isLoadingTasks,
-                        selectedTask = selectedTask,
-                        folderConfig = folderConfig,
-                        hasCameraPermission = hasCameraPermission,
-                        isDarkTheme = isDark,
-                        calendarFocusMillis = calendarFocusMillis,
-                        onRequestCameraPermission = {
-                            pendingCameraTarget = ScreenState.CAMERA_CREATOR
-                            permissionLauncher.launch(Manifest.permission.CAMERA)
-                        },
-                        onSaveCameraTask = { newTask, cadence ->
-                            if (newTask.hasReminder) {
-                                requestNotificationPermissionIfNeeded(fromReminder = true)
-                            }
-                            scope.launch {
-                                val createdId = repository.createTask(newTask)
-                                if (cadence != RepeatCadence.NONE) {
-                                    folderPrefs.setTaskRepeat(createdId, cadence)
-                                    SnapTaskWidgetUpdater.requestUpdate(this@MainActivity)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        SnapTaskNavHost(
+                            currentScreen = currentScreen,
+                            isResolvingDeepLink = pendingTaskIdState.value != null,
+                            tasks = displayTasks,
+                            isLoadingTasks = isLoadingTasks,
+                            selectedTask = selectedTask,
+                            folderConfig = folderConfig,
+                            hasCameraPermission = hasCameraPermission,
+                            isDarkTheme = isDark,
+                            calendarFocusMillis = calendarFocusMillis,
+                            onRequestCameraPermission = {
+                                pendingCameraTarget = ScreenState.CAMERA_CREATOR
+                                permissionLauncher.launch(Manifest.permission.CAMERA)
+                            },
+                            onSaveCameraTask = { newTask, cadence ->
+                                if (newTask.hasReminder) {
+                                    requestNotificationPermissionIfNeeded(fromReminder = true)
                                 }
+                                viewModel.saveCameraTask(newTask, cadence) {
+                                    currentScreen = ScreenState.HOME
+                                }
+                            },
+                            onSaveQuickNote = { noteTask ->
+                                if (noteTask.hasReminder) {
+                                    requestNotificationPermissionIfNeeded(fromReminder = true)
+                                }
+                                viewModel.saveQuickNote(noteTask) {
+                                    currentScreen = ScreenState.HOME
+                                }
+                            },
+                            onQuickComplete = viewModel::quickCompleteTask,
+                            onToggleTaskStatus = viewModel::toggleTaskStatus,
+                            onSaveTaskDetail = { updated, repeat ->
+                                if (updated.hasReminder) {
+                                    requestNotificationPermissionIfNeeded(fromReminder = true)
+                                }
+                                viewModel.saveTaskDetail(updated, repeat)
+                            },
+                            onDeleteTask = { toDelete ->
+                                viewModel.deleteTaskWithUndo(toDelete) {
+                                    currentScreen = detailOriginScreen
+                                    selectedTaskId = null
+                                }
+                            },
+                            onProofCaptured = { targetTask, afterUri, caption ->
+                                viewModel.saveAfterProof(targetTask, afterUri, caption) {
+                                    selectedTaskId = targetTask.id
+                                    currentScreen = ScreenState.DETAIL
+                                }
+                            },
+                            onOpenTaskDetail = ::openTaskDetail,
+                            onOpenAfterProof = ::openAfterProofWithCheck,
+                            onOpenShareCard = { latestSnapshot ->
+                                viewModel.prepareShareCard(latestSnapshot, selectedTask) { id ->
+                                    selectedTaskId = id
+                                    currentScreen = ScreenState.SHARE_CARD
+                                }
+                            },
+                            onOpenCamera = { currentScreen = ScreenState.CAMERA_CREATOR },
+                            onOpenCalendar = { focusDate ->
+                                calendarFocusMillis = focusDate
+                                currentScreen = ScreenState.CALENDAR
+                            },
+                            onOpenHeatmap = { currentScreen = ScreenState.HEATMAP },
+                            onOpenRecap = { currentScreen = ScreenState.WEEKLY_RECAP },
+                            onOpenFolders = { currentScreen = ScreenState.FOLDERS },
+                            onGoHome = { currentScreen = ScreenState.HOME },
+                            onBackFromDetail = { currentScreen = detailOriginScreen },
+                            onBackFromAfterProof = { currentScreen = afterProofOriginScreen },
+                            onCloseShareCard = { currentScreen = ScreenState.DETAIL },
+                            onInvalidTaskFallback = {
                                 currentScreen = ScreenState.HOME
-                                val reminderNotice = buildReminderNotice(newTask)
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    "Đã lưu việc cần làm!$reminderNotice",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        },
-                        onSaveQuickNote = { noteTask ->
-                            if (noteTask.hasReminder) {
-                                requestNotificationPermissionIfNeeded(fromReminder = true)
-                            }
-                            scope.launch {
-                                repository.createTask(noteTask)
-                                currentScreen = ScreenState.HOME
-                                val reminderNotice = buildReminderNotice(noteTask)
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    "Đã lưu ghi chú!$reminderNotice",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        },
-                        onQuickComplete = { task ->
-                            scope.launch {
-                                repository.completeTaskWithProof(
-                                    taskId = task.id,
-                                    afterImageUri = null,
-                                    completionCaption = null,
-                                    completedAt = System.currentTimeMillis()
-                                )
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    "Đã hoàn thành!",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
-                        onToggleTaskStatus = { task ->
-                            scope.launch {
-                                repository.toggleTaskStatus(task.id)
-                            }
-                        },
-                        onSaveTaskDetail = { updated ->
-                            if (updated.hasReminder) {
-                                requestNotificationPermissionIfNeeded(fromReminder = true)
-                            }
-                            scope.launch {
-                                repository.updateTask(updated)
-                                val reminderNotice = buildReminderNotice(updated)
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    "Đã cập nhật việc cần làm!$reminderNotice",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
-                        onDeleteTask = { toDelete ->
-                            scope.launch {
-                                repository.deleteTask(toDelete)
-                                currentScreen = detailOriginScreen
                                 selectedTaskId = null
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    "Đã xóa việc cần làm!",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
-                        onProofCaptured = { targetTask, afterUri, caption ->
-                            scope.launch {
-                                repository.completeTaskWithProof(
-                                    taskId = targetTask.id,
-                                    afterImageUri = afterUri,
-                                    completionCaption = caption.ifBlank { null },
-                                    completedAt = System.currentTimeMillis()
+                            },
+                            onSelectDockTab = ::handleDockSelect,
+                            onToggleTheme = viewModel::cycleThemeMode,
+                            onToggleSmartUrgent = viewModel::toggleSmartUrgent,
+                            onToggleSmartProof = viewModel::toggleSmartProof,
+                            onMoveFolder = viewModel::moveFolder,
+                            onSaveFolder = viewModel::saveFolder,
+                            onDeleteFolder = viewModel::deleteFolder,
+                            onExportBackup = viewModel::exportBackup,
+                            onImportBackup = viewModel::importBackup
+                        )
+
+                        val hasDockVisible = SnapMotion.dockTabForScreen(currentScreen) != null
+                        SnackbarHost(
+                            hostState = snackbarHostState,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    bottom = if (hasDockVisible) 98.dp else 18.dp
                                 )
-                                selectedTaskId = targetTask.id
-                                currentScreen = ScreenState.DETAIL
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    "Đã lưu ảnh kết quả Trước / Sau!",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
-                        onOpenTaskDetail = ::openTaskDetail,
-                        onOpenAfterProof = ::openAfterProofWithCheck,
-                        onOpenShareCard = { latestSnapshot ->
-                            scope.launch {
-                                if (latestSnapshot != selectedTask) {
-                                    repository.updateTask(latestSnapshot)
-                                }
-                                selectedTaskId = latestSnapshot.id
-                                currentScreen = ScreenState.SHARE_CARD
-                            }
-                        },
-                        onOpenCamera = { currentScreen = ScreenState.CAMERA_CREATOR },
-                        onOpenCalendar = { focusDate ->
-                            calendarFocusMillis = focusDate
-                            currentScreen = ScreenState.CALENDAR
-                        },
-                        onOpenHeatmap = { currentScreen = ScreenState.HEATMAP },
-                        onOpenRecap = { currentScreen = ScreenState.WEEKLY_RECAP },
-                        onOpenFolders = { currentScreen = ScreenState.FOLDERS },
-                        onGoHome = { currentScreen = ScreenState.HOME },
-                        onBackFromDetail = { currentScreen = detailOriginScreen },
-                        onBackFromAfterProof = { currentScreen = afterProofOriginScreen },
-                        onCloseShareCard = { currentScreen = ScreenState.DETAIL },
-                        onInvalidTaskFallback = {
-                            currentScreen = ScreenState.HOME
-                            selectedTaskId = null
-                        },
-                        onSelectDockTab = ::handleDockSelect,
-                        onToggleTheme = onToggleTheme,
-                        onToggleSmartUrgent = {
-                            folderPrefs.setSmartUrgentEnabled(it)
-                            SnapTaskWidgetUpdater.requestUpdate(this@MainActivity)
-                        },
-                        onToggleSmartProof = {
-                            folderPrefs.setSmartProofEnabled(it)
-                            SnapTaskWidgetUpdater.requestUpdate(this@MainActivity)
-                        },
-                        onMoveFolder = { idx, delta ->
-                            folderPrefs.moveFolder(idx, delta)
-                            SnapTaskWidgetUpdater.requestUpdate(this@MainActivity)
-                        },
-                        onSaveFolder = { editingId, name, iconKey, colorHex, makeDefault ->
-                            val (oldName, newName) = folderPrefs.saveFolder(
-                                editingId = editingId,
-                                rawName = name,
-                                iconKey = iconKey,
-                                colorHex = colorHex,
-                                makeDefault = makeDefault
+                        ) { data ->
+                            Snackbar(
+                                snackbarData = data,
+                                shape = RoundedCornerShape(18.dp),
+                                containerColor = if (colors.isDark) colors.elevated else colors.text,
+                                contentColor = if (colors.isDark) colors.text else colors.surface,
+                                actionColor = if (colors.isDark) colors.flash else colors.flash
                             )
-                            if (oldName != null) {
-                                scope.launch {
-                                    repository.renameFolderTasks(oldName, newName)
-                                }
-                            } else {
-                                SnapTaskWidgetUpdater.requestUpdate(this@MainActivity)
-                            }
-                        },
-                        onDeleteFolder = { id ->
-                            val removedName = folderPrefs.deleteFolder(id)
-                            if (removedName != null) {
-                                scope.launch {
-                                    repository.renameFolderTasks(
-                                        removedName,
-                                        FolderPreferencesRepository.UNASSIGNED_FOLDER_NAME
-                                    )
-                                }
-                            } else {
-                                SnapTaskWidgetUpdater.requestUpdate(this@MainActivity)
-                            }
                         }
-                    )
+                    }
                 }
             }
         }
     }
 
     private companion object {
-        private const val THEME_PREFS_NAME = "snaptask_theme_prefs"
-        private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_NOTIF_PROMPTED = "notif_permission_prompted"
         private const val STATE_PENDING_TASK_ID = "state_pending_task_id"
     }

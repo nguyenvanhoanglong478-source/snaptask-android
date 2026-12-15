@@ -206,12 +206,12 @@ fun FocusContent2x2(
     val validReminder = reminderTime?.takeIf { it > 0L }
     val validDue = dueDate?.takeIf { it > 0L }
     val isHighPriority = runCatching { TaskPriority.valueOf(priority) == TaskPriority.HIGH }.getOrDefault(false)
-    val isReminderOverdue = validReminder != null && validReminder < now
+    val overdueReminderMs = validReminder?.takeIf { it < now }
     val isDueOverdue = DateTimeUtils.isOverdue(validDue, isCompleted = false, nowMillis = now)
-    val isOverdue = isReminderOverdue || isDueOverdue
+    val isOverdue = overdueReminderMs != null || isDueOverdue
 
     val statusText: String? = when {
-        isReminderOverdue && validReminder != null -> "Trễ ${formatShortOverdue(now - validReminder)}"
+        overdueReminderMs != null -> "Trễ ${formatShortOverdue(now - overdueReminderMs)}"
         isDueOverdue -> "Quá hạn"
         validReminder != null -> DateTimeUtils.formatTime(validReminder)
         validDue != null -> DateTimeUtils.formatDueLabel(validDue, now)

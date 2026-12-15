@@ -59,6 +59,8 @@ import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.SnapSegmentedControl
 import com.snaptask.app.ui.components.SquareIconButton
+import com.snaptask.app.ui.components.rememberExistingFiles
+import com.snaptask.app.ui.components.rememberFileExists
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -367,15 +369,17 @@ private fun CalendarDayCell(
     val doneCount = dayTasks.count { it.isCompleted }
     val openCount = dayTasks.size - doneCount
 
-    val bestPhotoFile = remember(dayTasks, photoMode) {
-        if (!photoMode) null
-        else {
-            val candidatePaths = dayTasks.flatMap {
+    val candidatePhotoPaths = remember(dayTasks, photoMode) {
+        if (!photoMode) {
+            emptyList()
+        } else {
+            dayTasks.flatMap {
                 listOfNotNull(it.afterImageUri, it.beforeImageUri)
-            }.filter { it.isNotBlank() }
-            candidatePaths.map { File(it) }.firstOrNull { it.exists() }
+            }.filter { it.isNotBlank() }.take(4)
         }
     }
+    val existingDayPhotos = rememberExistingFiles(candidatePhotoPaths, maxCount = 1)
+    val bestPhotoFile = existingDayPhotos.firstOrNull()
 
     val shape = RoundedCornerShape(14.dp)
     val borderWidth = when {
@@ -632,9 +636,12 @@ private fun SelectedDayAgendaCard(
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 dayTasks.forEach { task ->
-                    val photoFile = remember(task.beforeImageUri, task.afterImageUri) {
-                        val path = if (!task.afterImageUri.isNullOrBlank()) task.afterImageUri else task.beforeImageUri
-                        if (!path.isNullOrBlank()) File(path) else null
+                    val photoPath = remember(task.beforeImageUri, task.afterImageUri) {
+                        if (!task.afterImageUri.isNullOrBlank()) task.afterImageUri else task.beforeImageUri
+                    }
+                    val photoExists = rememberFileExists(photoPath)
+                    val photoFile = remember(photoPath, photoExists) {
+                        if (photoExists && !photoPath.isNullOrBlank()) File(photoPath) else null
                     }
                     val validDue = task.dueDate?.takeIf { it > 0L }
                     val isDueOverdue = DateTimeUtils.isOverdue(validDue, task.isCompleted, nowMillis)
@@ -662,7 +669,7 @@ private fun SelectedDayAgendaCard(
                             .padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (photoFile != null && photoFile.exists()) {
+                        if (photoFile != null) {
                             AsyncImage(
                                 model = ImageRequest.Builder(context)
                                     .data(photoFile)

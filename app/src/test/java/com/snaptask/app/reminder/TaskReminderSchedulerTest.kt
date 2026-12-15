@@ -131,4 +131,14 @@ class TaskReminderSchedulerTest {
             )
         )
     }
+
+    @Test
+    fun `shouldUseAlarmClock returns true strictly for ALARM mode only`() {
+        assertTrue(TaskReminderScheduler.shouldUseAlarmClock("ALARM"))
+        assertTrue(TaskReminderScheduler.shouldUseAlarmClock(" alarm "))
+        assertFalse(TaskReminderScheduler.shouldUseAlarmClock("NOTIFICATION"))
+        assertFalse(TaskReminderScheduler.shouldUseAlarmClock("NONE"))
+        assertFalse(TaskReminderScheduler.shouldUseAlarmClock(null))
+        assertFalse(TaskReminderScheduler.shouldUseAlarmClock(""))
+    }
 }

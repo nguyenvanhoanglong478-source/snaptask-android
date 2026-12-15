@@ -6,9 +6,6 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Camera hardware declaration: Not strictly required so app can install on devices without back camera -->
@@ -26,7 +23,7 @@
 
     <application
         android:name=".SnapTaskApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -36,7 +33,7 @@
         android:theme="@style/Theme.SnapTask"
         android:hardwareAccelerated="true"
         android:largeHeap="false"
-        tools:targetApi="34">
+        tools:targetApi="35">
 
         <!-- Full-screen notch/cutout support on Xiaomi MIUI/HyperOS and wide-aspect devices -->
         <meta-data
@@ -109,7 +106,7 @@
                 android:resource="@xml/notion_stack_widget_info" />
         </receiver>
 
-        <!-- Boot Receiver: Restores pending reminders after reboot or package update -->
+        <!-- Boot Receiver: Restores pending reminders after reboot, package update, or exact-alarm grant -->
         <receiver
             android:name=".reminder.BootReceiver"
             android:enabled="true"
@@ -117,6 +114,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 

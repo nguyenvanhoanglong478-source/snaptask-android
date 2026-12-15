@@ -2,6 +2,7 @@ package com.snaptask.app.data.repository
 
 import com.snaptask.app.data.local.TaskDao
 import com.snaptask.app.data.local.TaskEntity
+import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.Task
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -378,6 +379,85 @@ class TaskRepositoryImplTest {
         assertEquals(1, onTasksChangedCount.get())
     }
 
+    @Test
+    fun `deleteTask with deleteImagesNow false keeps images intact and restoreTask brings task back`() = runTest {
+        val futureRem = futureMillis
+        val id = repository.createTask(
+            Task(
+                title = "Chụp hóa đơn điện",
+                beforeImageUri = "/snaps/bill_before.webp",
+                afterImageUri = "/snaps/bill_after.webp",
+                reminderTime = futureRem,
+                reminderType = "NOTIFICATION",
+                createdAt = 1_000L
+            )
+        )
+        scheduledReminders.clear()
+        cancelledReminders.clear()
+        deletedImages.clear()
+
+        val original = fakeDao.getTaskById(id)!!.toDomain()
+        repository.deleteTask(original, deleteImagesNow = false)
+
+        assertNull(fakeDao.getTaskById(id))
+        assertTrue("Deferred delete must not remove files immediately", deletedImages.isEmpty())
+        assertEquals(listOf(id), cancelledReminders)
+
+        val restoredId = repository.restoreTask(original)
+        assertEquals(id, restoredId)
+        val restored = fakeDao.getTaskById(id)
+        assertNotNull(restored)
+        assertEquals("Chụp hóa đơn điện", restored!!.title)
+        assertEquals(1, scheduledReminders.size)
+    }
+
+    @Test
+    fun `completing recurring task spawns next pending occurrence with shifted due and reminder`() = runTest {
+        val repeatMap = mutableMapOf<Long, RepeatCadence>()
+        val fixedNow = 1_750_000_000_000L
+        val recurringRepo = TaskRepositoryImpl(
+            taskDao = fakeDao,
+            scheduleReminder = { scheduledReminders.add(it) },
+            cancelReminder = { cancelledReminders.add(it) },
+            deleteImages = { paths -> paths.filterNotNull().forEach { deletedImages.add(it) } },
+            onTasksChanged = { onTasksChangedCount.incrementAndGet() },
+            onTaskDeleted = { deletedTaskIds.add(it) },
+            getTaskRepeat = { id -> repeatMap[id] ?: RepeatCadence.NONE },
+            onTaskRepeatAssigned = { id, c -> repeatMap[id] = c },
+            clockMillis = { fixedNow }
+        )
+
+        val taskId = recurringRepo.createTask(
+            Task(
+                title = "Tưới cây ban công",
+                folderName = "Nhà",
+                tag = RepeatCadence.DAILY.toTaskTag(),
+                dueDate = fixedNow + 3_600_000L,
+                reminderTime = fixedNow + 3_600_000L,
+                reminderType = "NOTIFICATION",
+                createdAt = fixedNow - 10_000L
+            )
+        )
+        repeatMap[taskId] = RepeatCadence.DAILY
+        scheduledReminders.clear()
+
+        recurringRepo.toggleTaskStatus(taskId)
+
+        val all = fakeDao.getAllTasksOnce()
+        assertEquals(2, all.size)
+        val completed = all.first { it.id == taskId }
+        val nextOccurrence = all.first { it.id != taskId }
+        assertTrue(completed.isCompleted)
+        assertFalse(nextOccurrence.isCompleted)
+        assertEquals("Tưới cây ban công", nextOccurrence.title)
+        assertEquals("Nhà", nextOccurrence.folderName)
+        assertEquals(RepeatCadence.DAILY, repeatMap[nextOccurrence.id])
+        assertTrue(nextOccurrence.dueDate!! > fixedNow + 3_600_000L)
+        assertTrue(nextOccurrence.reminderTime!! > fixedNow + 3_600_000L)
+        assertEquals(1, scheduledReminders.size)
+        assertEquals(nextOccurrence.id, scheduledReminders.single().id)
+    }
+
     private class FakeTaskDao : TaskDao {
         private val lock = Any()
         private val tasks = linkedMapOf<Long, TaskEntity>()
@@ -392,6 +472,10 @@ class TaskRepositoryImplTest {
         }
 
         override fun getAllTasksFlow(): Flow<List<TaskEntity>> = flow
+
+        override suspend fun getAllTasksOnce(): List<TaskEntity> = synchronized(lock) {
+            tasks.values.sortedBy { it.createdAt }
+        }
 
         override suspend fun getTaskById(id: Long): TaskEntity? = synchronized(lock) {
             tasks[id]

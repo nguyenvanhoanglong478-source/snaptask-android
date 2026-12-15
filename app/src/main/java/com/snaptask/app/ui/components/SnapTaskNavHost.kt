@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.components
 
+import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -54,7 +55,7 @@ fun SnapTaskNavHost(
     onSaveQuickNote: (Task) -> Unit,
     onQuickComplete: (Task) -> Unit,
     onToggleTaskStatus: (Task) -> Unit,
-    onSaveTaskDetail: (Task) -> Unit,
+    onSaveTaskDetail: (Task, RepeatCadence?) -> Unit,
     onDeleteTask: (Task) -> Unit,
     onProofCaptured: (Task, String, String) -> Unit,
     onOpenTaskDetail: (Task, ScreenState) -> Unit,
@@ -76,7 +77,9 @@ fun SnapTaskNavHost(
     onToggleSmartProof: (Boolean) -> Unit,
     onMoveFolder: (Int, Int) -> Unit,
     onSaveFolder: (String?, String, String, Long, Boolean) -> Unit,
-    onDeleteFolder: (String) -> Unit
+    onDeleteFolder: (String) -> Unit,
+    onExportBackup: (Uri) -> Unit,
+    onImportBackup: (Uri) -> Unit
 ) {
     val colors = MaterialTheme.snapColors
     if (isResolvingDeepLink) {
@@ -175,7 +178,9 @@ fun SnapTaskNavHost(
                                     onToggleSmartProof = onToggleSmartProof,
                                     onMoveFolder = onMoveFolder,
                                     onSaveFolder = onSaveFolder,
-                                    onDeleteFolder = onDeleteFolder
+                                    onDeleteFolder = onDeleteFolder,
+                                    onExportBackup = onExportBackup,
+                                    onImportBackup = onImportBackup
                                 )
                             }
 
@@ -264,9 +269,12 @@ fun SnapTaskNavHost(
                                 isLoadingTasks -> Box(modifier = Modifier.fillMaxSize())
                                 selectedTask != null -> {
                                     key(selectedTask.id) {
+                                        val taskRepeat = folderConfig.repeatByTaskId[selectedTask.id]
+                                            ?: RepeatCadence.fromKeyOrTag(selectedTask.tag)
                                         TaskDetailScreen(
                                             task = selectedTask,
                                             folders = folderConfig.folders,
+                                            repeatCadence = taskRepeat,
                                             onBack = onBackFromDetail,
                                             onSaveTask = onSaveTaskDetail,
                                             onDeleteTask = onDeleteTask,

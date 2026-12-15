@@ -1,7 +1,9 @@
 package com.snaptask.app.util
 
+import com.snaptask.app.data.preferences.RepeatCadence
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
@@ -124,5 +126,31 @@ class DateTimeUtilsTest {
             "sau 2 ngày (17/06/2026 09:30)",
             DateTimeUtils.formatReminderOffsetLabel(twoDaysTarget, hasReminder = true, nowMillis = twoDaysBase)
         )
+    }
+
+    @Test
+    fun `computeNextRepeatMillis advances daily 3-day and weekly schedules past now`() {
+        val base = localMillis(2026, Calendar.JUNE, 15, 8, 30)
+        val nowSame = localMillis(2026, Calendar.JUNE, 15, 8, 30)
+
+        assertNull(DateTimeUtils.computeNextRepeatMillis(base, RepeatCadence.NONE, nowSame))
+        assertEquals(
+            localMillis(2026, Calendar.JUNE, 16, 8, 30),
+            DateTimeUtils.computeNextRepeatMillis(base, RepeatCadence.DAILY, nowSame)
+        )
+        assertEquals(
+            localMillis(2026, Calendar.JUNE, 18, 8, 30),
+            DateTimeUtils.computeNextRepeatMillis(base, RepeatCadence.EVERY_3_DAYS, nowSame)
+        )
+        assertEquals(
+            localMillis(2026, Calendar.JUNE, 22, 8, 30),
+            DateTimeUtils.computeNextRepeatMillis(base, RepeatCadence.WEEKLY, nowSame)
+        )
+
+        // Past base time jumps forward strictly past nowMillis
+        val tenDaysLater = localMillis(2026, Calendar.JUNE, 25, 9, 0)
+        val nextWeekly = DateTimeUtils.computeNextRepeatMillis(base, RepeatCadence.WEEKLY, tenDaysLater)!!
+        assertTrue(nextWeekly > tenDaysLater)
+        assertEquals(localMillis(2026, Calendar.JUNE, 29, 8, 30), nextWeekly)
     }
 }

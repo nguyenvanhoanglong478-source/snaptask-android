@@ -5,10 +5,12 @@ import kotlinx.coroutines.flow.Flow
 
 interface TaskRepository {
     fun getAllTasks(): Flow<List<Task>>
+    suspend fun getAllTasksOnce(): List<Task>
     suspend fun createTask(task: Task): Long
     suspend fun updateTask(task: Task)
     suspend fun toggleTaskStatus(id: Long)
     suspend fun completeTaskWithProof(taskId: Long, afterImageUri: String?, completionCaption: String?, completedAt: Long = System.currentTimeMillis())
     suspend fun renameFolderTasks(oldName: String, newName: String)
-    suspend fun deleteTask(task: Task)
+    suspend fun deleteTask(task: Task, deleteImagesNow: Boolean = true)
+    suspend fun restoreTask(task: Task): Long
 }

@@ -1,6 +1,6 @@
 # Tiến độ phát triển dự án (Project Progress)
 
-Cập nhật lần cuối: **2026-12-15** · Phiên bản hiện tại: **`v3.2.9` (`versionCode = 18`)** · Nhánh chính: **`main`**
+Cập nhật lần cuối: **2026-12-15** · Phiên bản hiện tại: **`v3.3.0` (`versionCode = 19`)** · Nhánh chính: **`main`**
 
 ---
 
@@ -8,31 +8,27 @@ Cập nhật lần cuối: **2026-12-15** · Phiên bản hiện tại: **`v3.2.
 
 | Phân hệ | Trạng thái | Ghi chú kỹ thuật |
 | :--- | :---: | :--- |
-| **Giao diện Vermilion Paper & Liquid Glass** | Hoàn thành | Đồng bộ 1:1 theo bản Preview đã duyệt (Giấy son `#F7F3EC` / Mực đêm `#11100E`, WCAG AA); thẻ ảnh tràn viền + header nổi + gợn sóng Dock khi đổi tab; shader AGSL `30px` / `28%`, chuyển động giọt nước `Êm (0.62)`. |
-| **CameraX Capture, Lấy nét & Flash** | Hoàn thành | CameraX `1.4.1`, lấy nét chạm/chụm zoom/chỉnh EV, Flash **Torch-Synced AE** hoạt động ổn định trên Xiaomi/HyperOS, Liquid Glass trực tiếp độ nét cao (`440px` + `FilterQuality.High`, mờ `2.0dp`) chống vỡ nhòe trên các nút nhỏ. |
-| **Quy trình Trước / Sau & Chia sẻ** | Hoàn thành | Lớp ảnh Trước gióng góc khi chụp Sau, so sánh 3 chế độ (Tách đôi, Cạnh nhau, Lật 3D), phóng to toàn màn hình và xuất thẻ chia sẻ 9:16 / 1:1. |
-| **Quản lý công việc (Home, Lịch, Heat map, Bảng, Thư mục)** | Hoàn thành | 10 màn hình hoàn chỉnh, bộ lọc thông minh, thư mục tùy chỉnh lưu ngoài DB để bảo toàn Room v3, quản lý & dọn bộ nhớ đệm ảnh. |
-| **3 Widget màn hình chính (Glance 1.1.1)** | Hoàn thành | `SnapTaskWidget`, `LocketFocusWidget`, `NotionStackWidget` kế thừa cấu trúc gọn, lắng nghe `Flow` thời gian thực, mở task chuẩn BAL Android 12+, đầy đủ luật R8 & layout dự phòng. |
-| **Nhắc nhở & Báo thức** | Hoàn thành | `AlarmManager` có fallback khi thiếu quyền báo thức chính xác, hướng dẫn cấp quyền trong hộp hẹn giờ, khôi phục sau khởi động lại (`BootReceiver`). |
-| **Ổn định, Kiểm thử & CI/CD** | Hoàn thành | 66 JVM Unit Tests pass 100%, Android Lint `0 Fatal / 0 Error`, Release APK ~3.96 MB per-ABI (`< 12 MiB` target), GitHub Actions tự động hóa đầy đủ. |
+| **Giao diện Vermilion Paper & Liquid Glass** | Hoàn thành | Bảng màu Giấy son `#F7F3EC` / Mực đêm `#11100E` đạt chuẩn WCAG AA; `BeVietnamPro` đủ 15/15 style Material 3; hỗ trợ 3 chế độ giao diện (**Hệ thống / Sáng / Tối**); tương thích tablet (`460dp` dock / `680dp` feed), vùng chạm `>= 48dp` & TalkBack semantics. |
+| **CameraX Capture, Lấy nét & Flash** | Hoàn thành | CameraX `1.4.1`, `androidx.exifinterface 1.3.7`, chống OOM trên ảnh siêu dài/panorama, lưu nháp `rememberSaveable` khi xoay máy, Flash **Torch-Synced AE**, live backdrop tối ưu ~11fps. |
+| **Quy trình Trước / Sau & Chia sẻ** | Hoàn thành | Lớp ảnh Trước gióng góc khi chụp Sau, so sánh 3 chế độ, phóng to toàn màn hình (`TaskDetailDialogs.kt`) và xuất thẻ chia sẻ 9:16 / 1:1 (`SharePosterRenderer.kt`). |
+| **Quản lý công việc & Kiến trúc** | Hoàn thành | 10 màn hình qua `SnapTaskViewModel` + `SnackbarHost` xử lý lỗi tập trung; **Tìm kiếm**, **Sắp xếp**, **Lặp lại tự sinh kỳ mới**, xác nhận xóa kèm **Hoàn tác (Undo)** và **Sao lưu / Khôi phục `.zip`** cục bộ. |
+| **Lưu trữ Room v4 & An toàn dữ liệu** | Hoàn thành | 4 chỉ mục truy vấn, migration tường minh `v1/v2/v3 -> v4` không mất dữ liệu, dọn ảnh mồ côi khi khởi động, loại bỏ disk I/O trên Main Thread UI. |
+| **3 Widget màn hình chính (Glance 1.1.1)** | Hoàn thành | `SnapTaskWidget`, `LocketFocusWidget`, `NotionStackWidget` lắng nghe `Flow` thời gian thực, mở task chuẩn BAL Android 12+, đầy đủ luật R8 & layout dự phòng. |
+| **Nhắc nhở, Báo thức & Quyền riêng tư** | Hoàn thành | Tách `setAlarmClock` cho Báo thức vs `setExactAndAllowWhileIdle` cho Thông báo, ẩn nội dung ngoài màn hình khóa (`VISIBILITY_PRIVATE`), gỡ quyền bị Play chặn, bổ sung `PRIVACY_POLICY.md`. |
+| **Ổn định, Kiểm thử & CI/CD** | Hoàn thành | AGP `8.7.3` + Gradle `8.9` + `targetSdk 35`, JVM Unit Tests pass 100%, Android Lint `0 Fatal / 0 Error`, Release APK `< 12 MiB` per-ABI và Play Bundle `.aab`. |
 
 ---
 
 ## 2. Chỉ số chất lượng hiện tại
 
-- **Cơ sở dữ liệu:** Room `version = 3` (giữ nguyên schema [`3.json`](app/schemas/com.snaptask.app.data.local.AppDatabase/3.json) để không mất dữ liệu người dùng khi cập nhật).
-- **Kiểm thử tự động:** `66` bài test JUnit4 trên 11 bộ kiểm thử (`Converters`, `TaskEntity`, `TaskRepositoryImpl`, `TaskReminderScheduler`, `CameraCaptureLogic`, `LiquidGlassSafety`, `VermilionTheme`, `DateTimeUtils`, `ImageCompressor`, `WidgetBitmapHelper`, `WidgetTaskSelector`).
-- **Kích thước gói phát hành (Release R8 + ABI Splits):**
-  - `app-arm64-v8a-release.apk`: ~`3.96 MB`
-  - `app-armeabi-v7a-release.apk`: ~`3.96 MB`
-  - `app-universal-release.apk`: ~`4.18 MB`
-- **Tối ưu cấu trúc Git:** Đã loại bỏ các tệp di sản v1/v2 (`preview/index.html`, `start_preview.bat`, `open_apk_folder.bat`), mở rộng `.gitignore` và chuẩn hóa bộ tài liệu `README.md`, `CHANGELOG.md`, `PROGRESS.md`.
+- **Cơ sở dữ liệu:** Room `version = 4` với 4 chỉ mục và migration bảo toàn dữ liệu từ các phiên bản `1`, `2`, `3`.
+- **Kiểm thử tự động:** 12 bộ kiểm thử JVM JUnit4 (`Converters`, `TaskEntity`, `TaskRepositoryImpl`, `TaskReminderScheduler`, `CameraCaptureLogic`, `LiquidGlassSafety`, `VermilionTheme`, `DateTimeUtils`, `ImageCompressor`, `BackupManager`, `WidgetBitmapHelper`, `WidgetTaskSelector`).
+- **Phát hành Google Play:** Hỗ trợ ký Release keystore qua biến môi trường/GitHub Secrets, xuất đồng thời per-ABI Release APK (`< 12 MiB`) và Release `.aab`.
 
 ---
 
 ## 3. Hạng mục mở rộng tùy chọn (Backlog tương lai)
 
-- [ ] Ký phát hành bằng Release Keystore riêng (hiện CI đang dùng debug signing key để cài thử nghiệm trực tiếp).
+- [ ] Thêm GitHub Secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`) để CI tự ký bằng khóa phát hành Google Play chính thức.
 - [ ] Tự động tạo GitHub Release khi gắn tag `v*.*.*`.
-- [ ] Dọn các nhánh phát triển cũ đã merge xong vào `main` (`design/*`, `fix/*`) khi không còn cần tra cứu lịch sử nhánh.
-- [ ] Nâng cấp thư viện `androidx.exifinterface` thay thế `android.media.ExifInterface` hệ thống nếu cần hỗ trợ ảnh định dạng đặc thù từ thiết bị cũ.
+- [ ] Bổ sung Instrumentation / Compose UI tests trên Android Emulator trong workflow riêng.

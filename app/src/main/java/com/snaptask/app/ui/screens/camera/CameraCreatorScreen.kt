@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.camera
 
+import android.app.Activity
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -47,6 +48,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,6 +86,7 @@ import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.liquidGlassBackdropSource
 import com.snaptask.app.ui.components.liquidGlassLiveBitmapHost
+import com.snaptask.app.ui.components.rememberExistingFiles
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.components.rememberLiquidGlassBackdropState
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
@@ -142,23 +145,23 @@ fun CameraCreatorScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val viewfinderBackdrop = rememberLiquidGlassBackdropState()
 
-    var capturedPhotoPath by remember { mutableStateOf<String?>(null) }
-    var isPhotoSaved by remember { mutableStateOf(false) }
-    var isFromGallery by remember { mutableStateOf(false) }
+    var capturedPhotoPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var isPhotoSaved by rememberSaveable { mutableStateOf(false) }
+    var isFromGallery by rememberSaveable { mutableStateOf(false) }
     var isCompressingGallery by remember { mutableStateOf(false) }
 
-    var title by remember { mutableStateOf("") }
-    var selectedPriority by remember { mutableStateOf(TaskPriority.MEDIUM) }
-    var repeatCadence by remember { mutableStateOf(RepeatCadence.NONE) }
-    var reminderTime by remember { mutableStateOf<Long?>(null) }
-    var reminderType by remember { mutableStateOf("NOTIFICATION") }
-    var showReminderPicker by remember { mutableStateOf(false) }
-    var showQuickNoteSheet by remember { mutableStateOf(false) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var selectedPriority by rememberSaveable { mutableStateOf(TaskPriority.MEDIUM) }
+    var repeatCadence by rememberSaveable { mutableStateOf(RepeatCadence.NONE) }
+    var reminderTime by rememberSaveable { mutableStateOf<Long?>(null) }
+    var reminderType by rememberSaveable { mutableStateOf("NOTIFICATION") }
+    var showReminderPicker by rememberSaveable { mutableStateOf(false) }
+    var showQuickNoteSheet by rememberSaveable { mutableStateOf(false) }
 
     val defaultFolderIdx = remember(folders) {
         folders.indexOfFirst { it.isDefault }.let { if (it >= 0) it else 0 }
     }
-    var selectedFolderIdx by remember(folders.size) { mutableIntStateOf(defaultFolderIdx) }
+    var selectedFolderIdx by rememberSaveable(folders.size) { mutableIntStateOf(defaultFolderIdx) }
     val activeFolder = folders.getOrNull(
         selectedFolderIdx.coerceIn(0, (folders.size - 1).coerceAtLeast(0))
     )
@@ -181,12 +184,13 @@ fun CameraCreatorScreen(
         onError = ::showCameraError
     )
 
-    // Feed crash-proof downsampled TextureView frames (~18fps) into the AGSL Liquid Glass HUD
-    // without ever wrapping AndroidView/PreviewView inside Compose GraphicsLayer.record().
-    LaunchedEffect(cameraState, hasCameraPermission) {
+    // Feed crash-proof downsampled TextureView frames (~11fps, paused during dialogs) into AGSL Liquid Glass HUD.
+    LaunchedEffect(cameraState, hasCameraPermission, showReminderPicker, showQuickNoteSheet) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             cameraState == CameraState.PREVIEWING &&
-            hasCameraPermission
+            hasCameraPermission &&
+            !showReminderPicker &&
+            !showQuickNoteSheet
         ) {
             delay(140L)
             while (isActive) {
@@ -194,7 +198,7 @@ fun CameraCreatorScreen(
                 if (frame != null) {
                     viewfinderBackdrop.updateLiveBitmap(frame.first, frame.second)
                 }
-                delay(48L)
+                delay(90L)
             }
         } else {
             viewfinderBackdrop.clearLiveBitmap()
@@ -217,11 +221,14 @@ fun CameraCreatorScreen(
     }
     val openCount = openTasks.size
     val totalToday = doneToday + openCount
-    val pendingThumbFiles = remember(openTasks) {
-        openTasks.mapNotNull { t ->
-            if (t.hasImage) File(t.beforeImageUri).takeIf { it.exists() } else null
-        }.take(2)
+    val pendingThumbCandidatePaths = remember(openTasks) {
+        openTasks.asSequence()
+            .filter { it.hasImage }
+            .map { it.beforeImageUri }
+            .take(6)
+            .toList()
     }
+    val pendingThumbFiles = rememberExistingFiles(pendingThumbCandidatePaths, maxCount = 2)
 
     fun discardUnsavedPhoto() {
         if (!isPhotoSaved) {
@@ -253,7 +260,8 @@ fun CameraCreatorScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            if (!isPhotoSaved) {
+            val isRotating = (context as? Activity)?.isChangingConfigurations == true
+            if (!isPhotoSaved && !isRotating) {
                 FileUtils.deleteTaskImages(capturedPhotoPath)
             }
         }

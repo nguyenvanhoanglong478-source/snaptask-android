@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -60,13 +61,14 @@ fun QuickNoteFeedCard(
     val validReminder = task.reminderTime?.takeIf { it > 0L }
     val validDue = task.dueDate?.takeIf { it > 0L }
     val isHighPriority = task.priorityEnum == TaskPriority.HIGH
-    val isReminderOverdue = validReminder != null && validReminder < nowMillis
-    val isDueOverdue = DateTimeUtils.isOverdue(validDue, task.isCompleted, nowMillis)
-    val isOverdue = isReminderOverdue || isDueOverdue
+    val overdueReminderMs = validReminder?.takeIf { it < nowMillis }
+    val overdueDueMs = validDue?.takeIf { DateTimeUtils.isOverdue(it, task.isCompleted, nowMillis) }
+    val isDueOverdue = overdueDueMs != null
+    val isOverdue = overdueReminderMs != null || isDueOverdue
 
     val statusChipLabel = when {
-        isReminderOverdue && validReminder != null -> "Trễ ${formatOverdueDuration(nowMillis - validReminder)}"
-        isDueOverdue && validDue != null -> "Quá hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}"
+        overdueReminderMs != null -> "Trễ ${formatOverdueDuration(nowMillis - overdueReminderMs)}"
+        overdueDueMs != null -> "Quá hạn ${DateTimeUtils.formatDueLabel(overdueDueMs, nowMillis)}"
         validReminder != null -> "Nhắc ${timeFormat.format(Date(validReminder))}"
         validDue != null -> "Hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}"
         isHighPriority -> "Gấp"
@@ -237,14 +239,7 @@ fun QuickNoteFeedCard(
 
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .liquidGlass(
-                        shape = CircleShape,
-                        tone = GlassTone.Neutral,
-                        interactionSource = checkInteraction,
-                        pressedScale = 0.88f,
-                        useBackdrop = false
-                    )
+                    .minimumInteractiveComponentSize()
                     .clickable(
                         interactionSource = checkInteraction,
                         indication = null,
@@ -254,12 +249,25 @@ fun QuickNoteFeedCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = SnapTaskIcons.Check,
-                    contentDescription = "Hoàn thành",
-                    tint = colors.text,
-                    modifier = Modifier.size(19.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tone = GlassTone.Neutral,
+                            interactionSource = checkInteraction,
+                            pressedScale = 0.88f,
+                            useBackdrop = false
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = SnapTaskIcons.Check,
+                        contentDescription = "Hoàn thành",
+                        tint = colors.text,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
             }
         }
     }

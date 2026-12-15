@@ -324,4 +324,39 @@ class FolderPreferencesRepository(context: Context) {
         persistRepeats(next)
         _configFlow.value = _configFlow.value.copy(repeatByTaskId = next)
     }
+
+    @Synchronized
+    fun getTaskRepeat(taskId: Long): RepeatCadence {
+        if (taskId <= 0L) return RepeatCadence.NONE
+        return _configFlow.value.repeatByTaskId[taskId] ?: RepeatCadence.NONE
+    }
+
+    @Synchronized
+    fun mergeImportedFolders(imported: List<CustomFolder>): Int {
+        if (imported.isEmpty()) return 0
+        val current = _configFlow.value.folders.toMutableList()
+        var added = 0
+        for (folder in imported) {
+            val cleanName = folder.name.trim()
+            if (cleanName.isBlank() || cleanName.equals(UNASSIGNED_FOLDER_NAME, ignoreCase = true)) continue
+            if (current.none { it.name.equals(cleanName, ignoreCase = true) }) {
+                current.add(
+                    CustomFolder(
+                        id = folder.id.ifBlank { "imp_${UUID.randomUUID().toString().take(8)}" },
+                        name = cleanName,
+                        iconKey = folder.iconKey.ifBlank { ICON_KEYS.first() },
+                        colorHex = folder.colorHex,
+                        isDefault = false
+                    )
+                )
+                added++
+            }
+        }
+        if (added > 0) {
+            val normalized = ensureSingleDefault(current)
+            persistFolders(normalized)
+            _configFlow.value = _configFlow.value.copy(folders = normalized)
+        }
+        return added
+    }
 }
