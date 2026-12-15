@@ -1,5 +1,8 @@
 package com.snaptask.app.ui.screens.folders
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -78,6 +81,7 @@ import com.snaptask.app.ui.components.SquareIconButton
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
+import com.snaptask.app.util.CrashLogStore
 import com.snaptask.app.util.DateTimeUtils
 import com.snaptask.app.util.FileUtils
 import kotlinx.coroutines.Dispatchers
@@ -123,6 +127,10 @@ fun FolderManagerScreen(
     val nowMillis = rememberLifecycleTickerMillis(intervalMs = 30_000L)
     var cacheRefreshKey by remember { mutableIntStateOf(0) }
     var isClearingCache by remember { mutableStateOf(false) }
+    var lastCrashReport by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        lastCrashReport = withContext(Dispatchers.IO) { CrashLogStore.readLastReport(context) }
+    }
 
     val imageFootprintKey = remember(tasks) {
         Triple(tasks.size, tasks.count { it.hasImage }, tasks.count { it.hasProof })
@@ -828,6 +836,115 @@ fun FolderManagerScreen(
                                             maxLines = 1
                                         )
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            val crashText = lastCrashReport
+            if (!crashText.isNullOrBlank()) {
+                item(key = "crash_diagnostic_section") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp)
+                    ) {
+                        Text(
+                            text = "NHẬT KÝ SỰ CỐ GẦN NHẤT",
+                            color = colors.urgent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.5.sp,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.urgent.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = crashText,
+                                color = colors.textSecondary,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
+                                maxLines = 8,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                val copyCrashInteraction = remember { MutableInteractionSource() }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 44.dp)
+                                        .liquidGlass(
+                                            shape = CircleShape,
+                                            tone = GlassTone.Urgent,
+                                            interactionSource = copyCrashInteraction,
+                                            pressedScale = 0.95f,
+                                            useBackdrop = false
+                                        )
+                                        .clickable(
+                                            interactionSource = copyCrashInteraction,
+                                            indication = null,
+                                            role = Role.Button
+                                        ) {
+                                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                            cm?.setPrimaryClip(ClipData.newPlainText("SnapTask Crash", crashText))
+                                            Toast.makeText(context, "Đã sao chép nhật ký lỗi", Toast.LENGTH_SHORT).show()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Sao chép lỗi",
+                                        color = colors.urgent,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+
+                                val clearCrashInteraction = remember { MutableInteractionSource() }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 44.dp)
+                                        .liquidGlass(
+                                            shape = CircleShape,
+                                            tone = GlassTone.Neutral,
+                                            interactionSource = clearCrashInteraction,
+                                            pressedScale = 0.95f,
+                                            useBackdrop = false
+                                        )
+                                        .clickable(
+                                            interactionSource = clearCrashInteraction,
+                                            indication = null,
+                                            role = Role.Button
+                                        ) {
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    CrashLogStore.clearLastReport(context)
+                                                }
+                                                lastCrashReport = null
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Xóa nhật ký",
+                                        color = colors.text,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                             }
                         }

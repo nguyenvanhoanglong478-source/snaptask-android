@@ -80,7 +80,10 @@ fun PhotoFeedTaskCard(
     val context = LocalContext.current
     val cardInteraction = remember { MutableInteractionSource() }
     val checkInteraction = remember { MutableInteractionSource() }
-    val imageFile = remember(task.beforeImageUri) { File(task.beforeImageUri) }
+    val imageFile = remember(task.beforeImageUri) {
+        val clean = task.beforeImageUri.trim().removePrefix("file://")
+        File(clean)
+    }
     val fileExists = rememberFileExists(task.beforeImageUri)
     val validReminder = task.reminderTime?.takeIf { it > 0L }
     val validDue = task.dueDate?.takeIf { it > 0L }

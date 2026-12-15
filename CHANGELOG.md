@@ -2,6 +2,20 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.3.2] - 2026-12-15
+### Sửa triệt để lỗi văng ứng dụng khi bấm mở công việc từ màn "Việc hôm nay"
+- **Gỡ bỏ lớp `GraphicsLayer` / AGSL lồng nhau trên thanh Dock (`SnapPopComponents.kt`, `LiquidGlass.kt`):**
+  - Tắt `useBackdrop = false` cho nút chụp tròn đỏ cam giữa thanh Dock (giữ nguyên hiệu ứng kính Vermilion, vệt sáng cong mép, phản xạ đáy và nảy giọt nước) để loại bỏ hoàn toàn tình trạng 2 `GraphicsLayer` + 2 `RuntimeShader` `RenderEffect` lồng nhau bên trong `FloatingBottomDock` (nguyên nhân thoái lui từ v3.2.9 gây văng HWUI/RenderThread khi chuyển từ `HomeScreen` sang `TaskDetailScreen`).
+  - Đổi giá trị mặc định của `Modifier.liquidGlass` sang `useBackdrop = false` (chỉ bật tường minh `useBackdrop = true` cho vỏ ngoài `FloatingBottomDock` và các nhãn HUD trực tiếp trên khung ngắm camera).
+- **Ổn định vòng đời `RenderEffect`, pha vẽ & chuyển màn hình (`LiquidGlass.kt`, `SnapTaskNavHost.kt`):**
+  - Gỡ `localSampleLayer.renderEffect = null` ngay lập tức khi không vẽ kính trực tiếp (`!drewLiveGlass`) và trong `DisposableEffect.onDispose` trước khi Compose giải phóng `GraphicsLayer`.
+  - Chuyển `recordedSize` và `isSourceAttached` trên `LiquidGlassBackdropState` sang biến `@Volatile` (không ghi Compose `MutableState` trong `drawWithContent`), đồng thời cập nhật kích thước an toàn ở pha bố cục (`onGloballyPositioned`).
+  - Rút gọn hiệu ứng ẩn thanh Dock về `fadeOut(80ms)` (kết thúc trước pha `fadeOut(130ms)` của `HomeScreen`, không còn lớp `slideOutVertically` chồng lên `localSampleLayer` khi mở chi tiết công việc).
+  - Bổ sung chặn `pow(max(..., 1e-4))` và vector pháp tuyến độ dài 0 trong shader AGSL để tránh `NaN` trên driver Adreno/Mali.
+- **Gia cố `TaskDetailScreen` & Nhật ký sự cố cục bộ (`TaskDetailScreen.kt`, `CompletedBentoTile.kt`, `PhotoFeedTaskCard.kt`, `CrashLogStore.kt`, `FolderManagerScreen.kt`):**
+  - Chuyển `SplitLeftClipShape`/`SplitRightClipShape` sang `Outline.Rectangle` có chặn biên hữu hạn, chuẩn hóa tiền tố `file://` đồng nhất và loại bỏ `!!` trên `reminderTime`.
+  - Bổ sung `CrashLogStore` 100% cục bộ (chỉ lưu tên ngoại lệ và stack trace kỹ thuật trong `cacheDir`, không ghi dữ liệu cá nhân, tự hiện nút sao chép trong mục Thư mục nếu xảy ra lỗi JVM).
+
 ## [3.3.1] - 2026-12-15
 ### Bỏ hiệu ứng lóe sáng khi bấm nút & làm mượt Liquid Glass màn chụp ảnh
 - **Loại bỏ hiệu ứng lóe sáng / chớp trắng khi nhấn (`LiquidGlass.kt`):** Gỡ bỏ vòng lóe `drawDropletTouchOverlay`, xung `glowAnim` và `touchHighlight` trong shader AGSL; giữ lại độ nảy giọt nước đàn hồi (`DropletPressSpring`), đường bẻ cong ánh sáng mép kính (`30px` / `28%`) và không còn biên dịch lại `RuntimeShader` khi bấm nút.

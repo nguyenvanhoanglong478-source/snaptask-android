@@ -208,7 +208,8 @@ fun FloatingBottomDock(
                     modifier = Modifier.weight(1f)
                 )
 
-                // Symmetrical centered Vermilion Liquid Glass Shutter (live AGSL rim refraction + light bloom!)
+                // Symmetrical centered Vermilion Liquid Glass Shutter (zero nested backdrop pass so
+                // FloatingBottomDock never nests a second GraphicsLayer/RuntimeShader inside the outer capsule).
                 Box(
                     modifier = Modifier
                         .width(shutterSlotWidth)
@@ -230,7 +231,7 @@ fun FloatingBottomDock(
                                 interactionSource = shutterInteraction,
                                 pressedScale = 0.91f,
                                 borderWidth = 0.85.dp,
-                                useBackdrop = true
+                                useBackdrop = false
                             )
                             .clickable(
                                 interactionSource = shutterInteraction,
@@ -456,7 +457,8 @@ fun RoundIconButton(
                     tone = resolvedTone,
                     interactionSource = interaction,
                     pressedScale = 0.92f,
-                    enabled = enabled
+                    enabled = enabled,
+                    useBackdrop = false
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -515,7 +517,8 @@ fun SquareIconButton(
                     tone = resolvedTone,
                     interactionSource = interaction,
                     pressedScale = 0.92f,
-                    enabled = enabled
+                    enabled = enabled,
+                    useBackdrop = false
                 ),
             contentAlignment = Alignment.Center
         ) {

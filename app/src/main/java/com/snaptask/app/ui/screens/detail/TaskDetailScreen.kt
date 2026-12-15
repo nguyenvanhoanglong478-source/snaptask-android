@@ -55,11 +55,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -113,27 +113,20 @@ import java.util.UUID
 
 private class SplitLeftClipShape(private val fraction: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val path = Path().apply {
-            moveTo(0f, 0f)
-            lineTo(size.width * fraction, 0f)
-            lineTo(size.width * fraction, size.height)
-            lineTo(0f, size.height)
-            close()
-        }
-        return Outline.Generic(path)
+        val safeFraction = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0.5f
+        val w = if (size.width.isFinite() && size.width > 0f) size.width * safeFraction else 0f
+        val h = if (size.height.isFinite() && size.height > 0f) size.height else 0f
+        return Outline.Rectangle(Rect(0f, 0f, w, h))
     }
 }
 
 private class SplitRightClipShape(private val fraction: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val path = Path().apply {
-            moveTo(size.width * fraction, 0f)
-            lineTo(size.width, 0f)
-            lineTo(size.width, size.height)
-            lineTo(size.width * fraction, size.height)
-            close()
-        }
-        return Outline.Generic(path)
+        val safeFraction = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0.5f
+        val left = if (size.width.isFinite() && size.width > 0f) size.width * safeFraction else 0f
+        val right = if (size.width.isFinite() && size.width > 0f) size.width else 0f
+        val h = if (size.height.isFinite() && size.height > 0f) size.height else 0f
+        return Outline.Rectangle(Rect(left, 0f, right, h))
     }
 }
 
@@ -202,10 +195,12 @@ fun TaskDetailScreen(
     var splitFraction by rememberSaveable { mutableFloatStateOf(0.52f) }
 
     val beforeFile = remember(task.beforeImageUri) {
-        if (task.beforeImageUri.isNotBlank()) File(task.beforeImageUri) else null
+        val clean = task.beforeImageUri.trim().removePrefix("file://")
+        if (clean.isNotEmpty()) File(clean) else null
     }
     val afterFile = remember(task.afterImageUri) {
-        if (!task.afterImageUri.isNullOrBlank()) File(task.afterImageUri) else null
+        val clean = task.afterImageUri?.trim()?.removePrefix("file://").orEmpty()
+        if (clean.isNotEmpty()) File(clean) else null
     }
     val hasBefore = rememberFileExists(task.beforeImageUri)
     val hasAfter = rememberFileExists(task.afterImageUri)
@@ -342,13 +337,15 @@ fun TaskDetailScreen(
 
     val subtitleText = remember(isCompleted, task.createdAt, task.completedAt, reminderTime, currentFolder) {
         val createdStr = timeFormat.format(Date(task.createdAt))
+        val completedAt = task.completedAt
+        val rem = reminderTime
         when {
-            isCompleted && task.completedAt != null -> {
-                val doneStr = timeFormat.format(Date(task.completedAt))
+            isCompleted && completedAt != null -> {
+                val doneStr = timeFormat.format(Date(completedAt))
                 "Chụp $createdStr · Xong $doneStr · $currentFolder"
             }
-            reminderTime != null -> {
-                "Nhắc ${dateTimeShortFormat.format(Date(reminderTime!!))} · $currentFolder"
+            rem != null -> {
+                "Nhắc ${dateTimeShortFormat.format(Date(rem))} · $currentFolder"
             }
             else -> "Tạo $createdStr · $currentFolder"
         }
@@ -393,7 +390,8 @@ fun TaskDetailScreen(
                                     shape = CircleShape,
                                     tone = GlassTone.Accent,
                                     interactionSource = statusInteraction,
-                                    pressedScale = 0.94f
+                                    pressedScale = 0.94f,
+                                    useBackdrop = false
                                 )
                                 .clickable(
                                     interactionSource = statusInteraction,
@@ -432,7 +430,8 @@ fun TaskDetailScreen(
                                     shape = CircleShape,
                                     tone = GlassTone.Neutral,
                                     interactionSource = statusInteraction,
-                                    pressedScale = 0.94f
+                                    pressedScale = 0.94f,
+                                    useBackdrop = false
                                 )
                                 .clickable(
                                     interactionSource = statusInteraction,

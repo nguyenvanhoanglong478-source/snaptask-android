@@ -482,7 +482,8 @@ fun CameraAfterProofScreen(
                                     shape = CircleShape,
                                     tone = GlassTone.CameraOverlay,
                                     interactionSource = flashBadgeInteraction,
-                                    pressedScale = 0.94f
+                                    pressedScale = 0.94f,
+                                    useBackdrop = true
                                 )
                                 .clickable(
                                     interactionSource = flashBadgeInteraction,
@@ -634,7 +635,7 @@ fun CameraAfterProofScreen(
                                 .align(Alignment.TopEnd)
                                 .padding(14.dp)
                                 .height(28.dp)
-                                .liquidGlass(shape = CircleShape, tone = GlassTone.Success)
+                                .liquidGlass(shape = CircleShape, tone = GlassTone.Success, useBackdrop = true)
                                 .padding(horizontal = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -653,7 +654,8 @@ fun CameraAfterProofScreen(
                                 .padding(horizontal = 14.dp, vertical = 14.dp)
                                 .liquidGlass(
                                     shape = RoundedCornerShape(22.dp),
-                                    tone = GlassTone.CameraOverlay
+                                    tone = GlassTone.CameraOverlay,
+                                    useBackdrop = true
                                 )
                                 .padding(horizontal = 16.dp, vertical = 13.dp)
                         ) {

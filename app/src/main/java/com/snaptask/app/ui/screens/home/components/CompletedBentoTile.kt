@@ -62,10 +62,12 @@ fun CompletedBentoTile(
     val context = LocalContext.current
     val interaction = remember { MutableInteractionSource() }
     val beforeFile = remember(task.beforeImageUri) {
-        if (task.beforeImageUri.isNotBlank()) File(task.beforeImageUri) else null
+        val clean = task.beforeImageUri.trim().removePrefix("file://")
+        if (clean.isNotEmpty()) File(clean) else null
     }
     val afterFile = remember(task.afterImageUri) {
-        if (!task.afterImageUri.isNullOrBlank()) File(task.afterImageUri) else null
+        val clean = task.afterImageUri?.trim()?.removePrefix("file://").orEmpty()
+        if (clean.isNotEmpty()) File(clean) else null
     }
     val hasBefore = rememberFileExists(task.beforeImageUri)
     val hasAfter = rememberFileExists(task.afterImageUri)

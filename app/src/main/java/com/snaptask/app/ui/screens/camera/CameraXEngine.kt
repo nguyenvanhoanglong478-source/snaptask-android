@@ -1168,7 +1168,8 @@ fun CameraLensControlPills(
                         shape = CircleShape,
                         tone = GlassTone.CameraOverlay,
                         interactionSource = zoomInteraction,
-                        pressedScale = 0.92f
+                        pressedScale = 0.92f,
+                        useBackdrop = true
                     )
                     .clickable(
                         interactionSource = zoomInteraction,
@@ -1201,7 +1202,8 @@ fun CameraLensControlPills(
                         shape = CircleShape,
                         tone = if (evActive) GlassTone.Accent else GlassTone.CameraOverlay,
                         interactionSource = evInteraction,
-                        pressedScale = 0.92f
+                        pressedScale = 0.92f,
+                        useBackdrop = true
                     )
                     .clickable(
                         interactionSource = evInteraction,

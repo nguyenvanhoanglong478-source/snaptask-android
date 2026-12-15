@@ -188,8 +188,18 @@ class LiquidGlassBackdropState internal constructor(
 ) {
     var rootOffset by mutableStateOf(Offset.Zero)
         internal set
-    var recordedSize by mutableStateOf(IntSize.Zero)
+
+    /**
+     * Latest recorded backdrop dimensions in pixels.
+     * Kept as a plain volatile field (not Compose MutableState) so drawWithContent never mutates
+     * snapshot state during the draw phase.
+     */
+    @Volatile
+    var recordedSize: IntSize = IntSize.Zero
         internal set
+
+    @Volatile
+    internal var hasValidRecording: Boolean = false
 
     /** Incremented when an external caller explicitly requests source re-recording. */
     var sourceTick by mutableLongStateOf(0L)
@@ -202,7 +212,8 @@ class LiquidGlassBackdropState internal constructor(
     var consumerTick by mutableLongStateOf(0L)
         internal set
 
-    var isSourceAttached by mutableStateOf(false)
+    @Volatile
+    var isSourceAttached: Boolean = false
         internal set
 
     /**
@@ -219,16 +230,21 @@ class LiquidGlassBackdropState internal constructor(
     val hasLiveBitmap: Boolean
         get() {
             val bmp = liveBitmap ?: return false
+            val size = recordedSize
             return bmp.width > 0 &&
                 bmp.height > 0 &&
-                LiquidGlassSafety.isSafeLayerDimensions(recordedSize.width, recordedSize.height)
+                LiquidGlassSafety.isSafeLayerDimensions(size.width, size.height)
         }
 
     val hasGraphicsLayerBackdrop: Boolean
-        get() = isSourceAttached &&
-            !isRecording &&
-            !graphicsLayer.isReleased &&
-            LiquidGlassSafety.isSafeLayerDimensions(recordedSize.width, recordedSize.height)
+        get() {
+            val size = recordedSize
+            return isSourceAttached &&
+                hasValidRecording &&
+                !isRecording &&
+                !graphicsLayer.isReleased &&
+                LiquidGlassSafety.isSafeLayerDimensions(size.width, size.height)
+        }
 
     val isReady: Boolean
         get() = hasLiveBitmap || hasGraphicsLayerBackdrop
@@ -321,11 +337,15 @@ fun Modifier.liquidGlassBackdropSource(
 
     DisposableEffect(state, active) {
         state.isSourceAttached = active
-        if (!active && !state.hasLiveBitmap) {
-            state.recordedSize = IntSize.Zero
+        if (!active) {
+            state.hasValidRecording = false
+            if (!state.hasLiveBitmap) {
+                state.recordedSize = IntSize.Zero
+            }
         }
         onDispose {
             state.isSourceAttached = false
+            state.hasValidRecording = false
             if (!state.hasLiveBitmap) {
                 state.recordedSize = IntSize.Zero
             }
@@ -341,11 +361,19 @@ fun Modifier.liquidGlassBackdropSource(
             .onGloballyPositioned { coords ->
                 if (currentActive && coords.isAttached) {
                     currentState.rootOffset = coords.positionInRoot()
+                    val newSize = coords.size
+                    if (newSize != currentState.recordedSize &&
+                        LiquidGlassSafety.isSafeLayerDimensions(newSize.width, newSize.height)
+                    ) {
+                        currentState.recordedSize = newSize
+                        currentState.consumerTick++
+                    }
                 }
             }
             .drawWithContent {
                 val st = currentState
                 if (!currentActive) {
+                    st.hasValidRecording = false
                     drawContent()
                     return@drawWithContent
                 }
@@ -368,24 +396,27 @@ fun Modifier.liquidGlassBackdropSource(
                         }
                         recordedOk = true
                     } catch (_: Throwable) {
+                        st.hasValidRecording = false
                         st.recordedSize = IntSize.Zero
                     } finally {
                         st.isRecording = false
                     }
 
                     if (recordedOk && !st.graphicsLayer.isReleased) {
-                        if (st.recordedSize != targetSize) {
-                            st.recordedSize = targetSize
-                        }
+                        st.recordedSize = targetSize
+                        st.hasValidRecording = true
                         val drawn = runCatching { drawLayer(st.graphicsLayer) }.isSuccess
                         if (!drawn) {
+                            st.hasValidRecording = false
                             st.recordedSize = IntSize.Zero
                             drawContent()
                         }
                     } else {
+                        st.hasValidRecording = false
                         drawContent()
                     }
                 } else {
+                    st.hasValidRecording = false
                     drawContent()
                 }
             }
@@ -689,13 +720,15 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         float eps = 1.25;
         float gx = sdRoundedBox(p + float2(eps, 0.0), halfBox, r) - sdRoundedBox(p - float2(eps, 0.0), halfBox, r);
         float gy = sdRoundedBox(p + float2(0.0, eps), halfBox, r) - sdRoundedBox(p - float2(0.0, eps), halfBox, r);
-        float2 normal = normalize(float2(gx, gy) + float2(1e-5, 0.0));
+        float2 g = float2(gx, gy);
+        float gLen = length(g);
+        float2 normal = gLen > 1e-4 ? (g / gLen) : float2(0.0, -1.0);
 
         // Rim-focused curved glass meniscus (28% band clamped cleanly by display density)
         float minDim = min(glassSize.x, glassSize.y);
         float rimBand = clamp(minDim * rimRatio, minRimPx, maxRimPx);
         float t = clamp(-d / max(rimBand, 1.0), 0.0, 1.0);
-        float domeAngle = 1.0 - t;
+        float domeAngle = max(1.0 - t, 1e-4);
         float rimCurve = pow(domeAngle, 2.25);
         float meniscusBend = rimCurve * (0.65 + 0.55 * sin(domeAngle * 1.5707));
 
@@ -728,8 +761,8 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         glassBody = mix(glassBody, glassBody * contourFactor, outerContour * edgeShadowStrength);
 
         // iPhone curved-edge Fresnel catchlight + soft inner caustic bounce (zero tap glare)
-        float topLeftLight = pow(max(dot(normal, normalize(float2(-0.56, -0.83))), 0.0), 1.9);
-        float botRightLight = pow(max(dot(normal, normalize(float2(0.52, 0.85))), 0.0), 2.2);
+        float topLeftLight = pow(max(dot(normal, normalize(float2(-0.56, -0.83))), 1e-4), 1.9);
+        float botRightLight = pow(max(dot(normal, normalize(float2(0.52, 0.85))), 1e-4), 2.2);
         float edgeBand = (1.0 - smoothstep(0.30, 1.95, innerDist)) * smoothstep(0.0, 0.45, innerDist);
         float causticOuter = max(rimBand * 0.85, 2.5);
         float innerCaustic = (1.0 - smoothstep(1.6, causticOuter, innerDist)) * smoothstep(0.4, 2.4, innerDist);
@@ -737,7 +770,7 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         float rimGlow = edgeBand * (0.16 + 0.66 * topLeftLight + 0.44 * botRightLight)
             + innerCaustic * (0.06 + 0.18 * topLeftLight + 0.14 * botRightLight);
 
-        float topMeniscus = pow(max(0.0, 1.0 - (localPos.y / max(glassSize.y * 0.45, 1.0))), 2.8) * 0.085;
+        float topMeniscus = pow(max(1e-4, 1.0 - (localPos.y / max(glassSize.y * 0.45, 1.0))), 2.8) * 0.085;
 
         float3 finalRgb = clamp(
             glassBody
@@ -885,7 +918,7 @@ fun Modifier.liquidGlass(
     pressedScale: Float = 0.95f,
     enabled: Boolean = true,
     borderWidth: Dp = 0.75.dp,
-    useBackdrop: Boolean = true,
+    useBackdrop: Boolean = false,
     backdrop: LiquidGlassBackdropState? = null,
     rippleTrigger: Int = 0,
     rippleOriginX: Float = 0.5f
@@ -915,6 +948,20 @@ fun Modifier.liquidGlass(
     val localSampleLayer = if (allowSamplingLayer) rememberGraphicsLayer() else null
     val effectHolder = remember(allowSamplingLayer) {
         if (allowSamplingLayer) CachedRenderEffectHolder() else null
+    }
+
+    // Deterministically detach native AGSL/Blur RenderEffects BEFORE Compose releases the GraphicsLayer
+    // so HyperOS/MIUI HWUI RenderThread never tears down an active RuntimeShader mid-exit transition.
+    DisposableEffect(localSampleLayer, effectHolder) {
+        onDispose {
+            if (localSampleLayer != null && !localSampleLayer.isReleased) {
+                runCatching { localSampleLayer.renderEffect = null }
+            }
+            effectHolder?.agslEffect = null
+            effectHolder?.agslKey = null
+            effectHolder?.blurEffect = null
+            effectHolder?.blurPxCached = -1f
+        }
     }
 
     var ownRootOffset by remember { mutableStateOf(Offset.Zero) }
@@ -1201,6 +1248,9 @@ fun Modifier.liquidGlass(
                 }
 
                 if (!drewLiveGlass) {
+                    if (localSampleLayer != null && !localSampleLayer.isReleased && localSampleLayer.renderEffect != null) {
+                        runCatching { localSampleLayer.renderEffect = null }
+                    }
                     drawFallbackCrystalGlass(
                         outline = outline,
                         clipOutlinePath = clipOutlinePath,

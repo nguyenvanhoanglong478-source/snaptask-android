@@ -11,6 +11,7 @@ import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.data.repository.TaskRepository
 import com.snaptask.app.data.repository.TaskRepositoryImpl
 import com.snaptask.app.reminder.TaskReminderReceiver
+import com.snaptask.app.util.CrashLogStore
 import com.snaptask.app.util.FileUtils
 import com.snaptask.app.widget.SnapTaskWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +34,12 @@ class SnapTaskApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+
+        @Suppress("DEPRECATION")
+        val appVersion = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull().orEmpty().ifBlank { "3.3.2" }
+        CrashLogStore.install(this, appVersion)
 
         database = AppDatabase.getInstance(this)
         folderPreferences = FolderPreferencesRepository(this)

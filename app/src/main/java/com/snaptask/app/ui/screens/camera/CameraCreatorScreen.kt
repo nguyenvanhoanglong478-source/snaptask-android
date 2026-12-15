@@ -628,7 +628,8 @@ fun CameraCreatorScreen(
                                             shape = CircleShape,
                                             tone = GlassTone.CameraOverlay,
                                             interactionSource = flashBadgeInteraction,
-                                            pressedScale = 0.94f
+                                            pressedScale = 0.94f,
+                                            useBackdrop = true
                                         )
                                         .clickable(
                                             interactionSource = flashBadgeInteraction,
@@ -668,7 +669,8 @@ fun CameraCreatorScreen(
                                     .padding(horizontal = 12.dp, vertical = 12.dp)
                                     .liquidGlass(
                                         shape = RoundedCornerShape(22.dp),
-                                        tone = GlassTone.CameraOverlay
+                                        tone = GlassTone.CameraOverlay,
+                                        useBackdrop = true
                                     )
                                     .padding(horizontal = 15.dp, vertical = 12.dp)
                             ) {
@@ -804,7 +806,7 @@ fun CameraCreatorScreen(
                                 .align(Alignment.TopStart)
                                 .padding(14.dp)
                                 .height(28.dp)
-                                .liquidGlass(shape = CircleShape, tone = GlassTone.CameraOverlay)
+                                .liquidGlass(shape = CircleShape, tone = GlassTone.CameraOverlay, useBackdrop = true)
                                 .padding(horizontal = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -824,7 +826,8 @@ fun CameraCreatorScreen(
                                 .padding(horizontal = 12.dp, vertical = 12.dp)
                                 .liquidGlass(
                                     shape = RoundedCornerShape(22.dp),
-                                    tone = GlassTone.CameraOverlay
+                                    tone = GlassTone.CameraOverlay,
+                                    useBackdrop = true
                                 )
                                 .padding(horizontal = 15.dp, vertical = 12.dp)
                         ) {

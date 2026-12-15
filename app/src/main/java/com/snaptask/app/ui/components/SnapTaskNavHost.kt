@@ -6,8 +6,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -317,13 +315,13 @@ fun SnapTaskNavHost(
             }
         }
 
-        // Stationary single-pass Liquid Glass dock with smooth spring-gliding active lens.
+        // Stationary single-pass Liquid Glass dock with pure fast fade so exiting HOME -> DETAIL
+        // completes cleanly before AnimatedContent tears down the dock backdrop source and never
+        // introduces a nested slide/transform GraphicsLayer on HyperOS/MIUI HWUI.
         AnimatedVisibility(
             visible = activeDockTab != null,
-            enter = fadeIn(tween(150, easing = SnapMotion.EmphasizedDecelerate)) +
-                slideInVertically(tween(170, easing = SnapMotion.EmphasizedDecelerate)) { it / 2 },
-            exit = fadeOut(tween(120, easing = SnapMotion.StandardEasing)) +
-                slideOutVertically(tween(140, easing = SnapMotion.StandardEasing)) { it / 2 },
+            enter = fadeIn(tween(140, easing = SnapMotion.EmphasizedDecelerate)),
+            exit = fadeOut(tween(80, easing = SnapMotion.StandardEasing)),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             CompositionLocalProvider(
