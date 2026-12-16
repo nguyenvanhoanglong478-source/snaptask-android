@@ -213,7 +213,7 @@ fun CameraAfterProofScreen(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 showCameraError("Không thể chọn ảnh kết quả từ thư viện.")
             } finally {
                 isCompressingGallery = false

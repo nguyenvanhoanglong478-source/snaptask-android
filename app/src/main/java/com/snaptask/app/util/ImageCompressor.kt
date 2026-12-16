@@ -166,9 +166,9 @@ object ImageCompressor {
         val boundsOptions = BitmapFactory.Options().apply {
             inJustDecodeBounds = true
         }
-        context.contentResolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, boundsOptions)
-        } ?: return null
+        // decodeStream always returns null with inJustDecodeBounds, so only a failed open may bail out here.
+        val boundsStream = context.contentResolver.openInputStream(uri) ?: return null
+        boundsStream.use { BitmapFactory.decodeStream(it, null, boundsOptions) }
 
         if (boundsOptions.outWidth <= 0 || boundsOptions.outHeight <= 0) {
             return null

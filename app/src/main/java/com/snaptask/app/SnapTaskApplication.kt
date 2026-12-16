@@ -38,7 +38,7 @@ class SnapTaskApplication : Application() {
         @Suppress("DEPRECATION")
         val appVersion = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
-        }.getOrNull().orEmpty().ifBlank { "3.3.2" }
+        }.getOrNull().orEmpty().ifBlank { "3.3.4" }
         CrashLogStore.install(this, appVersion)
 
         database = AppDatabase.getInstance(this)
@@ -88,7 +88,8 @@ class SnapTaskApplication : Application() {
                         entity.afterImageUri?.takeIf { it.isNotBlank() }?.let { add(it) }
                     }
                 }
-                FileUtils.pruneOrphanSnaps(this@SnapTaskApplication, referencedPaths)
+                // One day of grace so an unsaved draft survives the app being killed in the background.
+                FileUtils.pruneOrphanSnaps(this@SnapTaskApplication, referencedPaths, minAgeMs = 24L * 60L * 60L * 1000L)
             }
         }
     }

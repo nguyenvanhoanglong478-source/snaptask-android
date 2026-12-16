@@ -58,7 +58,7 @@ class SnapTaskViewModel(
     )
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
-    private val _feedback = MutableSharedFlow<SnapTaskFeedback>(extraBufferCapacity = 8)
+    private val _feedback = MutableSharedFlow<SnapTaskFeedback>(extraBufferCapacity = 64)
     val feedback: SharedFlow<SnapTaskFeedback> = _feedback.asSharedFlow()
 
     fun cycleThemeMode() {
@@ -125,7 +125,11 @@ class SnapTaskViewModel(
                 SnapTaskFeedback(
                     message = "Đã hoàn thành \"$titlePreview\"",
                     actionLabel = "Hoàn tác",
-                    onAction = { toggleTaskStatus(task) }
+                    onAction = {
+                        launchSafely("Không thể cập nhật trạng thái công việc.") {
+                            repository.reopenTask(task.id)
+                        }
+                    }
                 )
             )
         }

@@ -41,7 +41,7 @@ jobs:
             echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "Release keystore decoded for production signing."
           else
-            echo "No RELEASE_KEYSTORE_BASE64 secret configured; using debug fallback signing."
+            echo "::warning::No RELEASE_KEYSTORE_BASE64 secret: the release APK is signed with a throwaway debug key and cannot update an installed app."
           fi
 
       - name: Run JVM Unit Tests
@@ -175,6 +175,19 @@ jobs:
           fi
 
           exit "$failed"
+
+      - name: Verify Room schemas are committed
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain app/schemas)" ]; then
+            git status --porcelain app/schemas
+            git ls-files --others --exclude-standard app/schemas | while read -r f; do
+              echo "=== BEGIN $f"; cat "$f"; echo; echo "=== END $f"
+            done
+            git diff app/schemas
+            echo "::error::Room schema JSON is out of date. Commit the files under app/schemas."
+            exit 1
+          fi
 
       - name: Upload Unit Test & Lint Reports
         if: ${{ !cancelled() }}

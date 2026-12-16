@@ -35,7 +35,7 @@ object BackupManager {
     private const val BACKUP_FORMAT_VERSION = 1
     private const val MANIFEST_ENTRY = "backup.json"
     private const val SNAPS_PREFIX = "snaps/"
-    private const val MAX_ZIP_ENTRIES = 2000
+    private const val MAX_ZIP_ENTRIES = 20_000
     private const val MAX_MANIFEST_BYTES = 10 * 1024 * 1024
     private const val MAX_SINGLE_PHOTO_BYTES = 15 * 1024 * 1024
 

@@ -292,7 +292,7 @@ fun CameraCreatorScreen(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 showCameraError("Không thể đọc ảnh đã chọn. Vui lòng thử ảnh khác.")
             } finally {
                 isCompressingGallery = false

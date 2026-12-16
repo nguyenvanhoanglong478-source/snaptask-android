@@ -87,6 +87,24 @@ class BackupManagerTest {
     }
 
     @Test
+    fun `a backup with more than 2000 photos can be restored`() {
+        val source = kotlin.io.path.createTempDirectory("snaps_src").toFile()
+        val target = kotlin.io.path.createTempDirectory("snaps_dst").toFile()
+        val tasks = (1..2100).map { i ->
+            val photo = java.io.File(source, "p$i.webp").apply { writeText("x") }
+            com.snaptask.app.domain.model.Task(title = "t$i", beforeImageUri = photo.absolutePath, createdAt = i.toLong())
+        }
+        val out = java.io.ByteArrayOutputStream()
+        BackupManager.exportToZipStream(tasks, emptyList(), emptyMap(), out)
+
+        val payload = BackupManager.importFromZipStream(out.toByteArray().inputStream(), target)
+
+        org.junit.Assert.assertEquals(2100, payload.photoCount)
+        source.deleteRecursively()
+        target.deleteRecursively()
+    }
+
+    @Test
     fun `importFromZipStream blocks zip-slip traversal paths`() {
         val targetSnaps = tempFolder.newFolder("target_zip_slip")
         val maliciousZip = ByteArrayOutputStream()

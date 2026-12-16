@@ -458,6 +458,90 @@ class TaskRepositoryImplTest {
         assertEquals(nextOccurrence.id, scheduledReminders.single().id)
     }
 
+    private val fixedNow = 1_750_000_000_000L
+
+    private fun recurringRepository(repeats: MutableMap<Long, RepeatCadence>) = TaskRepositoryImpl(
+        taskDao = fakeDao,
+        cancelReminder = { cancelledReminders.add(it) },
+        onTaskDeleted = { repeats.remove(it) },
+        getTaskRepeat = { repeats[it] ?: RepeatCadence.NONE },
+        onTaskRepeatAssigned = { id, cadence -> repeats[id] = cadence },
+        clockMillis = { fixedNow }
+    )
+
+    private fun dailyTask() = Task(
+        title = "Uống thuốc",
+        tag = RepeatCadence.DAILY.toTaskTag(),
+        dueDate = fixedNow + 3_600_000L,
+        createdAt = fixedNow - 10_000L
+    )
+
+    @Test
+    fun `reopening a recurring task removes the untouched next occurrence`() = runTest {
+        val repeats = mutableMapOf<Long, RepeatCadence>()
+        val repo = recurringRepository(repeats)
+        val id = repo.createTask(dailyTask())
+
+        repo.completeTaskWithProof(id, null, null, fixedNow)
+        assertEquals(2, fakeDao.getAllTasksOnce().size)
+        repo.reopenTask(id)
+
+        assertEquals(listOf(id), fakeDao.getAllTasksOnce().map { it.id })
+        assertFalse(fakeDao.getTaskById(id)!!.isCompleted)
+        assertFalse(repeats.keys.any { it != id })
+    }
+
+    @Test
+    fun `reopening keeps a next occurrence the user has edited`() = runTest {
+        val repo = recurringRepository(mutableMapOf())
+        val id = repo.createTask(dailyTask())
+        repo.toggleTaskStatus(id)
+        val next = fakeDao.getAllTasksOnce().first { it.id != id }
+        repo.updateTask(next.toDomain().copy(description = "đã sửa"))
+
+        repo.toggleTaskStatus(id)
+
+        assertEquals(2, fakeDao.getAllTasksOnce().size)
+    }
+
+    @Test
+    fun `completing and reopening through updateTask spawns and removes the next occurrence`() = runTest {
+        val repo = recurringRepository(mutableMapOf())
+        val id = repo.createTask(dailyTask())
+        val open = fakeDao.getTaskById(id)!!.toDomain()
+
+        repo.updateTask(open.copy(isCompleted = true, completedAt = fixedNow))
+        assertEquals(2, fakeDao.getAllTasksOnce().size)
+
+        repo.updateTask(open)
+        assertEquals(1, fakeDao.getAllTasksOnce().size)
+    }
+
+    @Test
+    fun `completeIfOpen never reopens and spawns only once`() = runTest {
+        val repo = recurringRepository(mutableMapOf())
+        val id = repo.createTask(dailyTask())
+
+        repo.completeIfOpen(id)
+        repo.completeIfOpen(id)
+
+        assertTrue(fakeDao.getTaskById(id)!!.isCompleted)
+        assertEquals(2, fakeDao.getAllTasksOnce().size)
+    }
+
+    @Test
+    fun `completing without a new photo keeps the earlier proof`() = runTest {
+        val id = repository.createTask(
+            Task(title = "Dọn bàn", afterImageUri = "/snaps/after.webp", completionCaption = "xong", createdAt = 1_000L)
+        )
+
+        repository.completeTaskWithProof(id, null, null, 2_000L)
+
+        assertEquals("/snaps/after.webp", fakeDao.getTaskById(id)!!.afterImageUri)
+        assertEquals("xong", fakeDao.getTaskById(id)!!.completionCaption)
+        assertTrue(deletedImages.isEmpty())
+    }
+
     private class FakeTaskDao : TaskDao {
         private val lock = Any()
         private val tasks = linkedMapOf<Long, TaskEntity>()

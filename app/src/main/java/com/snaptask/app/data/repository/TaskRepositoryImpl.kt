@@ -71,7 +71,20 @@ class TaskRepositoryImpl internal constructor(
     override suspend fun updateTask(task: Task): Unit = withContext(Dispatchers.IO) {
         val oldPathsToDelete = writeMutex.withLock {
             val existing = taskDao.getTaskById(task.id)
-            taskDao.updateTask(TaskEntity.fromDomain(task))
+            val entity = TaskEntity.fromDomain(task).let { incoming ->
+                when {
+                    !incoming.isCompleted -> incoming
+                    // Keep the original completion time: it links a recurring task to its next occurrence.
+                    existing?.isCompleted == true -> incoming.copy(completedAt = existing.completedAt ?: incoming.completedAt)
+                    else -> incoming.copy(completedAt = incoming.completedAt ?: clockMillis())
+                }
+            }
+            taskDao.updateTask(entity)
+            if (existing != null && !existing.isCompleted && entity.isCompleted) {
+                spawnNextRepeatIfNeeded(entity, entity.completedAt ?: clockMillis(), RepeatCadence.fromKeyOrTag(entity.tag))
+            } else if (existing != null && existing.isCompleted && !entity.isCompleted) {
+                removeUntouchedNextRepeat(existing)
+            }
             val replaced = if (existing != null) {
                 buildList {
                     val oldBefore = existing.beforeImageUri
@@ -99,10 +112,18 @@ class TaskRepositoryImpl internal constructor(
         onTasksChanged()
     }
 
-    override suspend fun toggleTaskStatus(id: Long): Unit = withContext(Dispatchers.IO) {
+    override suspend fun toggleTaskStatus(id: Long): Unit = changeCompletion(id, target = null)
+
+    override suspend fun completeIfOpen(id: Long): Unit = changeCompletion(id, target = true)
+
+    override suspend fun reopenTask(id: Long): Unit = changeCompletion(id, target = false)
+
+    /** [target] null flips the current state; otherwise the call is a no-op when already in that state. */
+    private suspend fun changeCompletion(id: Long, target: Boolean?): Unit = withContext(Dispatchers.IO) {
         val changed = writeMutex.withLock {
             val task = taskDao.getTaskById(id) ?: return@withLock false
-            val next = !task.isCompleted
+            val next = target ?: !task.isCompleted
+            if (next == task.isCompleted) return@withLock false
             val now = clockMillis()
             val completedAt = if (next) now else null
             taskDao.toggleCompleted(id, next, completedAt)
@@ -110,6 +131,7 @@ class TaskRepositoryImpl internal constructor(
                 cancelReminder(id)
                 spawnNextRepeatIfNeeded(task, now)
             } else {
+                removeUntouchedNextRepeat(task)
                 val reopened = task.toDomain().copy(isCompleted = false, completedAt = null)
                 if (reopened.hasReminder) {
                     scheduleReminder(reopened)
@@ -131,9 +153,13 @@ class TaskRepositoryImpl internal constructor(
         var oldAfterToDelete: String? = null
         writeMutex.withLock {
             val existing = taskDao.getTaskById(taskId)
-            taskDao.completeTask(taskId, true, afterImageUri, completionCaption, completedAt)
+            // Completing without a new photo must not wipe the proof captured earlier.
+            val newAfter = afterImageUri ?: existing?.afterImageUri
+            val newCaption = completionCaption ?: existing?.completionCaption?.takeIf { afterImageUri == null }
+            val newCompletedAt = existing?.completedAt?.takeIf { existing.isCompleted } ?: completedAt
+            taskDao.completeTask(taskId, true, newAfter, newCaption, newCompletedAt)
             val oldAfter = existing?.afterImageUri
-            if (!oldAfter.isNullOrBlank() && oldAfter != afterImageUri && oldAfter != existing.beforeImageUri) {
+            if (!oldAfter.isNullOrBlank() && oldAfter != newAfter && oldAfter != existing.beforeImageUri) {
                 oldAfterToDelete = oldAfter
             }
             cancelReminder(taskId)
@@ -193,12 +219,17 @@ class TaskRepositoryImpl internal constructor(
         restoredId
     }
 
-    private suspend fun spawnNextRepeatIfNeeded(completedEntity: TaskEntity, nowMillis: Long) {
-        val cadence = getTaskRepeat(completedEntity.id)
+    private fun repeatCadenceOf(entity: TaskEntity): RepeatCadence =
+        getTaskRepeat(entity.id)
             .takeIf { it != RepeatCadence.NONE }
-            ?: RepeatCadence.fromKeyOrTag(completedEntity.tag)
-        if (cadence == RepeatCadence.NONE) return
+            ?: RepeatCadence.fromKeyOrTag(entity.tag)
 
+    private suspend fun spawnNextRepeatIfNeeded(
+        completedEntity: TaskEntity,
+        nowMillis: Long,
+        cadence: RepeatCadence = repeatCadenceOf(completedEntity)
+    ) {
+        if (cadence == RepeatCadence.NONE) return
         // Avoid spawning duplicate pending occurrence if the user already toggled this recurring item once.
         val allExisting = taskDao.getAllTasksOnce()
         val hasDuplicatePending = allExisting.any { other ->
@@ -210,6 +241,33 @@ class TaskRepositoryImpl internal constructor(
         }
         if (hasDuplicatePending) return
 
+        val nextEntity = buildNextOccurrence(completedEntity, cadence, nowMillis)
+        val nextId = taskDao.insertTask(nextEntity)
+        onTaskRepeatAssigned(nextId, cadence)
+        if (nextEntity.reminderTime != null) {
+            scheduleReminder(nextEntity.copy(id = nextId).toDomain())
+        }
+    }
+
+    /** Undo of a completion: drop the occurrence it spawned, but only while the user has not edited it. */
+    private suspend fun removeUntouchedNextRepeat(completedEntity: TaskEntity) {
+        val completedAt = completedEntity.completedAt ?: return
+        val cadence = repeatCadenceOf(completedEntity)
+        if (cadence == RepeatCadence.NONE) return
+        val expected = buildNextOccurrence(completedEntity, cadence, completedAt)
+        val spawned = taskDao.getAllTasksOnce().firstOrNull { other ->
+            other.id != completedEntity.id && other.copy(id = 0L) == expected
+        } ?: return
+        taskDao.deleteTask(spawned)
+        cancelReminder(spawned.id)
+        onTaskDeleted(spawned.id)
+    }
+
+    private fun buildNextOccurrence(
+        completedEntity: TaskEntity,
+        cadence: RepeatCadence,
+        nowMillis: Long
+    ): TaskEntity {
         val nextDue = completedEntity.dueDate?.takeIf { it > 0L }?.let { baseDue ->
             DateTimeUtils.computeNextRepeatMillis(baseDue, cadence, nowMillis)
         } ?: DateTimeUtils.computeNextRepeatMillis(nowMillis, cadence, nowMillis)
@@ -227,7 +285,7 @@ class TaskRepositoryImpl internal constructor(
             .map { it.copy(isDone = false) }
         val resetSubTasksJson = if (resetSubTasks.isEmpty()) "[]" else Converters.encodeSubTaskList(resetSubTasks)
 
-        val nextEntity = TaskEntity(
+        return TaskEntity(
             id = 0L,
             title = completedEntity.title,
             description = completedEntity.description,
@@ -247,11 +305,5 @@ class TaskRepositoryImpl internal constructor(
             reminderTime = nextReminder,
             reminderType = if (nextReminder != null) completedEntity.reminderType else "NONE"
         )
-
-        val nextId = taskDao.insertTask(nextEntity)
-        onTaskRepeatAssigned(nextId, cadence)
-        if (nextReminder != null) {
-            scheduleReminder(nextEntity.copy(id = nextId).toDomain())
-        }
     }
 }

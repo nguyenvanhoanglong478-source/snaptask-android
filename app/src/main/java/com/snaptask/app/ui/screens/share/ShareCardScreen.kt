@@ -1,8 +1,13 @@
 package com.snaptask.app.ui.screens.share
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.liquidGlass
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -187,6 +193,27 @@ fun ShareCardScreen(
                 }
                 isExporting = false
             }
+        }
+    }
+
+    val storagePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            exportAndDispatch(ShareTarget.SAVE_GALLERY)
+        } else {
+            Toast.makeText(context, "Cần quyền bộ nhớ để lưu ảnh vào thư viện.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun saveToGallery() {
+        val needsPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else {
+            exportAndDispatch(ShareTarget.SAVE_GALLERY)
         }
     }
 
@@ -439,7 +466,7 @@ fun ShareCardScreen(
                     icon = SnapTaskIcons.Download,
                     label = "Lưu ảnh",
                     enabled = !isExporting,
-                    onClick = { exportAndDispatch(ShareTarget.SAVE_GALLERY) }
+                    onClick = { saveToGallery() }
                 )
                 ShareActionColumn(
                     icon = SnapTaskIcons.MoreHorizontal,

@@ -9,6 +9,10 @@ interface TaskRepository {
     suspend fun createTask(task: Task): Long
     suspend fun updateTask(task: Task)
     suspend fun toggleTaskStatus(id: Long)
+    /** Completes the task only if it is still open, so repeated taps cannot reopen it. */
+    suspend fun completeIfOpen(id: Long)
+    /** Reopens the task only if it is completed (used by Undo). */
+    suspend fun reopenTask(id: Long)
     suspend fun completeTaskWithProof(taskId: Long, afterImageUri: String?, completionCaption: String?, completedAt: Long = System.currentTimeMillis())
     suspend fun renameFolderTasks(oldName: String, newName: String)
     suspend fun deleteTask(task: Task, deleteImagesNow: Boolean = true)

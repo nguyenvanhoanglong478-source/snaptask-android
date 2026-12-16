@@ -2,6 +2,16 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.3.4] - 2026-12-16
+### Sửa lỗi và giảm rủi ro mất dữ liệu (không đổi giao diện)
+- Chọn ảnh từ thư viện luôn thất bại (`ImageCompressor.compressUri`).
+- Việc lặp lại: hoàn tác/bỏ đánh dấu không còn để lại kỳ mới bị nhân đôi; hoàn thành từ màn chi tiết và widget nay tạo kỳ tiếp theo.
+- Nút "Hoàn tác" không còn bị thông báo khác chiếm mất.
+- Hoàn thành nhanh không còn xoá ảnh "Sau" đã chụp trước đó.
+- Lưu thẻ vào thư viện trên Android 7–9; khôi phục bản sao lưu trên 2000 mục; xoá thư mục trùng tên không cuốn theo việc; ảnh nháp được giữ 24 giờ.
+- Migration từ database v1 giữ đúng trạng thái, mức ưu tiên và bước nhỏ.
+- Thêm test (Robolectric) và bước CI kiểm tra file schema Room.
+
 ## [3.3.3] - 2026-12-15
 ### Sửa dứt điểm lỗi `java.lang.VerifyError` trên ART Android 17 / API 37 (HyperOS 4) khi mở chi tiết công việc
 - **Khắc phục nguyên nhân gốc `Verifier rejected class TaskDetailScreen` (`TaskDetailScreen.kt`, `TaskDetailSections.kt`):**

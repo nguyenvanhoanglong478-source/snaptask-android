@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import java.util.Locale
 
 @Database(entities = [TaskEntity::class], version = 4, exportSchema = true)
 @TypeConverters(Converters::class)
@@ -33,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
                     val nameIdx = cursor.getColumnIndex("name")
                     while (cursor.moveToNext()) {
                         if (nameIdx >= 0) {
-                            add(cursor.getString(nameIdx))
+                            add(cursor.getString(nameIdx).lowercase(Locale.ROOT))
                         }
                     }
                 }
@@ -66,17 +67,30 @@ abstract class AppDatabase : RoomDatabase() {
 
             if (existingColumns.isNotEmpty()) {
                 fun colOr(col: String, fallbackSql: String): String {
-                    return if (col in existingColumns) "COALESCE(`$col`, $fallbackSql)" else fallbackSql
+                    return if (col.lowercase(Locale.ROOT) in existingColumns) "COALESCE(`$col`, $fallbackSql)" else fallbackSql
                 }
 
                 fun nullableCol(col: String): String {
-                    return if (col in existingColumns) "`$col`" else "NULL"
+                    return if (col.lowercase(Locale.ROOT) in existingColumns) "`$col`" else "NULL"
                 }
 
                 val beforeExpr = when {
-                    "beforeImageUri" in existingColumns -> "COALESCE(`beforeImageUri`, '')"
-                    "imagePath" in existingColumns -> "COALESCE(`imagePath`, '')"
+                    "beforeimageuri" in existingColumns -> "COALESCE(`beforeImageUri`, '')"
+                    "imagepath" in existingColumns -> "COALESCE(`imagePath`, '')"
                     else -> "''"
+                }
+
+                // v1 stored a text status and a numeric priority (1 = low, 2 = medium, 3 = high).
+                val isV1 = "status" in existingColumns
+                val completedExpr = if (isV1) {
+                    "CASE WHEN `status` = 'DONE' THEN 1 ELSE 0 END"
+                } else {
+                    colOr("isCompleted", "0")
+                }
+                val priorityExpr = if (isV1) {
+                    "CASE `priority` WHEN 1 THEN 'LOW' WHEN 3 THEN 'HIGH' ELSE 'MEDIUM' END"
+                } else {
+                    colOr("priority", "'MEDIUM'")
                 }
 
                 db.execSQL(
@@ -88,17 +102,17 @@ abstract class AppDatabase : RoomDatabase() {
                         `dueDate`, `completedAt`, `reminderTime`, `reminderType`
                     )
                     SELECT
-                        ${if ("id" in existingColumns) "`id`" else "NULL"},
+                        ${nullableCol("id")},
                         ${colOr("title", "''")},
                         ${colOr("description", "''")},
                         $beforeExpr,
                         ${nullableCol("afterImageUri")},
                         ${nullableCol("completionCaption")},
-                        ${colOr("isCompleted", "0")},
+                        $completedExpr,
                         ${colOr("isPinnedToWidget", "0")},
                         ${colOr("isFavorite", "0")},
                         ${colOr("folderName", "'Cá nhân'")},
-                        ${colOr("priority", "'MEDIUM'")},
+                        $priorityExpr,
                         ${colOr("tag", "'PERSONAL'")},
                         ${colOr("subTasksJson", "'[]'")},
                         ${colOr("createdAt", "0")},

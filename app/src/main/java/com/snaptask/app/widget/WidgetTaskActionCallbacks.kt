@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
+import com.snaptask.app.SnapTaskApplication
 import com.snaptask.app.data.local.AppDatabase
-import com.snaptask.app.reminder.TaskReminderScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -41,9 +41,7 @@ class CompleteTaskActionCallback : ActionCallback {
 
         withContext(Dispatchers.IO) {
             try {
-                val database = AppDatabase.getInstance(appContext)
-                database.taskDao().toggleCompleted(taskId, true, System.currentTimeMillis())
-                TaskReminderScheduler.cancelReminder(appContext, taskId)
+                (appContext as SnapTaskApplication).taskRepository.completeIfOpen(taskId)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {

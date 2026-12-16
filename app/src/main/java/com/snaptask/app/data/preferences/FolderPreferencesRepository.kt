@@ -270,7 +270,8 @@ class FolderPreferencesRepository(context: Context) {
         val remaining = ensureSingleDefault(current.filterNot { it.id == id })
         persistFolders(remaining)
         _configFlow.value = _configFlow.value.copy(folders = remaining)
-        return target.name
+        // Tasks belong to folders by name: if another folder still has this name, leave them there.
+        return target.name.takeIf { name -> remaining.none { it.name.equals(name, ignoreCase = true) } }
     }
 
     @Synchronized

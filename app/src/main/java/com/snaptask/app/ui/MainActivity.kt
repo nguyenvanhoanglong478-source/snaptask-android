@@ -64,7 +64,6 @@ import com.snaptask.app.ui.components.SnapTaskNavHost
 import com.snaptask.app.ui.theme.SnapTaskTheme
 import com.snaptask.app.ui.theme.snapColors
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 enum class ScreenState {
@@ -241,7 +240,7 @@ class MainActivity : ComponentActivity() {
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 LaunchedEffect(viewModel) {
-                    viewModel.feedback.collectLatest { item ->
+                    viewModel.feedback.presentInOrder { item ->
                         var handledAction = false
                         try {
                             snackbarHostState.currentSnackbarData?.dismiss()
