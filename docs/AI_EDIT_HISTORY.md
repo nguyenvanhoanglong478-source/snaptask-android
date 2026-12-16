@@ -7,7 +7,7 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ## 2026-12-16 · Claude (Claude Code) · v3.3.4 (`versionCode = 23`)
 
-- **Nhánh:** `fix/gallery-undo-migration`, tách từ `main` tại `c84107a` (v3.3.3).
+- **Nhánh:** `fix/gallery-undo-migration`, tách từ `main` tại `c84107a` (v3.3.3). **Đã gộp vào `main` ngày 2026-12-16.**
 - **Commit:** `3259454` (sửa lỗi và test), `17d39a8` (schema v4, số phiên bản trong tài liệu), cùng commit thêm file này.
 - **Kiểm tra:** [CI xanh tại `17d39a8`](https://github.com/nguyenvanhoanglong478-source/snaptask-android/actions/runs/49714652062) (test, lint, build APK/AAB). **Chưa chạy thử trên máy thật.**
 - **Yêu cầu của chủ dự án:** sửa các lỗi đã đánh giá và rà thêm rủi ro, **không đụng đến giao diện** (bố cục, màu sắc giữ nguyên).
