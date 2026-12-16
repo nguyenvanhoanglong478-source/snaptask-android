@@ -1,0 +1,60 @@
+# Lịch sử chỉnh sửa bởi trợ lý AI
+
+Ghi lại những gì trợ lý AI đã sửa, để người (hoặc AI khác) làm tiếp biết lý do và không vô tình làm ngược lại.
+Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở [CHANGELOG.md](../CHANGELOG.md).
+
+---
+
+## 2026-12-16 · Claude (Claude Code) · v3.3.4 (`versionCode = 23`)
+
+- **Nhánh:** `fix/gallery-undo-migration`, tách từ `main` tại `c84107a` (v3.3.3).
+- **Commit:** `3259454` (sửa lỗi và test), `17d39a8` (schema v4, số phiên bản trong tài liệu), cùng commit thêm file này.
+- **Kiểm tra:** [CI xanh tại `17d39a8`](https://github.com/nguyenvanhoanglong478-source/snaptask-android/actions/runs/49714652062) (test, lint, build APK/AAB). **Chưa chạy thử trên máy thật.**
+- **Yêu cầu của chủ dự án:** sửa các lỗi đã đánh giá và rà thêm rủi ro, **không đụng đến giao diện** (bố cục, màu sắc giữ nguyên).
+
+Đường dẫn bên dưới tính từ `app/src/main/java/com/snaptask/app/`.
+
+### 1. Lỗi đã sửa
+
+| # | Triệu chứng | Nguyên nhân | Cách sửa | File |
+|---|---|---|---|---|
+| 1 | Chọn ảnh từ thư viện luôn báo lỗi | `decodeStream` với `inJustDecodeBounds` luôn trả `null`, bị `?: return null` bắt nhầm | Chỉ kiểm tra việc mở stream. Hai callback thư viện bắt thêm `Throwable` | `util/ImageCompressor.kt`, `ui/screens/camera/Camera*Screen.kt` |
+| 2 | Hoàn tác việc lặp làm kỳ mới bị nhân đôi | Mở lại việc không xoá kỳ đã sinh | Xoá kỳ kế tiếp nếu người dùng chưa sửa gì trên đó | `data/repository/TaskRepositoryImpl.kt` |
+| 3 | Đánh dấu xong từ màn chi tiết không sinh kỳ mới | Đi qua `updateTask`, không có bước sinh kỳ | `updateTask` xử lý khi trạng thái hoàn thành thay đổi | như trên |
+| 4 | Đánh dấu xong từ widget không sinh kỳ mới | Widget ghi thẳng vào DAO | Widget gọi `taskRepository.completeIfOpen` | `widget/WidgetTaskActionCallbacks.kt` |
+| 5 | "Hoàn tác" xoá biến mất, ảnh bị xoá hẳn | `collectLatest` huỷ snackbar khi có thông báo mới | Thông báo có nút hành động được giữ, thông báo sau chờ | `ui/FeedbackPresenter.kt`, `ui/MainActivity.kt` |
+| 6 | "Hoàn thành nhanh" xoá mất ảnh "Sau" cũ | Truyền `null` ghi đè ảnh và ghi chú | Không có ảnh mới thì giữ ảnh và ghi chú cũ | `TaskRepositoryImpl.kt` |
+| 7 | Không lưu được thẻ vào thư viện trên Android 7–9 | Thiếu quyền ghi bộ nhớ | Thêm `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion=28`) và xin quyền khi lưu | `AndroidManifest.xml`, `ui/screens/share/ShareCardScreen.kt` |
+| 8 | Sao lưu lớn xuất được nhưng không khôi phục được | Giới hạn nhập 2000 mục, xuất không giới hạn | Nâng lên 20.000 | `util/BackupManager.kt` |
+| 9 | Xoá thư mục trùng tên cuốn theo việc của thư mục kia | Việc gắn với thư mục theo tên | Còn thư mục cùng tên thì không chuyển việc | `data/preferences/FolderPreferencesRepository.kt` |
+| 10 | Ảnh nháp bị dọn khi app bị hệ thống đóng | Dọn ảnh mồ côi sau 10 phút | Giữ 24 giờ | `SnapTaskApplication.kt` |
+| 11 | Nâng cấp từ database v1 mất trạng thái, ưu tiên, bước nhỏ | v1 dùng `status`, `priority` dạng số, tên cột khác hoa/thường | Ánh xạ đúng trong migration | `data/local/AppDatabase.kt` |
+
+### 2. Quy tắc cần giữ (sửa ngược lại là lỗi quay lại)
+
+- **Đổi trạng thái hoàn thành phải qua `TaskRepository`** (`toggleTaskStatus`, `completeIfOpen`, `reopenTask`, `completeTaskWithProof`, `updateTask`). Không gọi `taskDao.toggleCompleted` từ UI hay widget. Ngoại lệ còn lại là nhánh dự phòng trong `NotificationActionReceiver`, chỉ chạy khi không lấy được repository.
+- **Liên kết giữa việc lặp và kỳ kế tiếp là `kỳ_mới.createdAt == việc_cũ.completedAt`.** Đừng ghi đè `completedAt` của việc đã xong. `buildNextOccurrence` phải cho cùng kết quả với cùng đầu vào, vì hoàn tác so sánh toàn bộ bản ghi.
+- Thu thập `feedback` bằng `presentInOrder`, không dùng `collectLatest`.
+- Với `inJustDecodeBounds = true`, không dựa vào giá trị trả về của `decodeStream`/`decodeFile`.
+- Tăng version Room thì phải: viết migration, thêm test trong `AppDatabaseMigrationTest`, và commit file JSON mới trong `app/schemas/`. CI sẽ đỏ nếu thiếu file schema.
+
+### 3. Test và CI
+
+- Thêm Robolectric `4.14.1` và `androidx.test:core` (chỉ dùng cho test). Tổng cộng 90 test.
+- Test mới: `AppDatabaseMigrationTest`, `ImageCompressorGalleryTest`, `FeedbackPresenterTest`, `FolderDeleteTest`, thêm ca trong `TaskRepositoryImplTest` và `BackupManagerTest`.
+- `build_apk.yml`: thêm bước "Verify Room schemas are committed" và cảnh báo khi chưa có keystore.
+
+### 4. Thay đổi hành vi cần biết
+
+- Khi đang hiện "Hoàn tác", thông báo tiếp theo chờ nó tắt (khoảng 10 giây).
+- Thêm ảnh "Sau" cho việc đã xong không còn đổi giờ hoàn thành.
+- Android 9 trở xuống sẽ hỏi quyền bộ nhớ khi lưu thẻ vào thư viện.
+
+### 5. Chưa làm
+
+- [ ] **Keystore phát hành** (chủ dự án tự làm): thêm secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`. Sao lưu `.zip` trong app trước khi chuyển sang bản ký khoá mới.
+- [ ] Nhắc việc đến giờ lúc máy tắt bị bỏ qua.
+- [ ] Chưa có quyền báo thức chính xác thì nhắc việc có thể trễ.
+- [ ] File sao lưu `.zip` không mã hoá.
+- [ ] Vẫn đổi được tên thư mục trùng với thư mục khác.
+- [ ] Tách các file màn hình lớn, chuyển chữ sang `strings.xml` (hoãn vì đụng đến giao diện).
