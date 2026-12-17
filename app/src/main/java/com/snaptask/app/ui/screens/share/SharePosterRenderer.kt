@@ -147,7 +147,9 @@ private fun renderSharePosterAtScale(
             textSize = 48f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
-        val clippedTitle = if (task.title.length > 34) task.title.take(33) + "…" else task.title
+        // Chừa chỗ cho con dấu tròn bên phải (đường kính 68 + khoảng hở 16).
+        val titleMaxWidth = width - pad * 2f - 68f - 16f
+        val clippedTitle = ellipsizeToWidth(task.title, titleMaxWidth) { titlePaint.measureText(it) }
         canvas.drawText(clippedTitle, pad, height - 58f, titlePaint)
 
         val badgeCx = width - pad - 34f
@@ -257,28 +259,67 @@ private fun decodeSampledFile(path: String?, maxDim: Int): Bitmap? {
     }
 }
 
-internal fun saveBitmapToGallery(context: Context, bitmap: Bitmap, fileName: String): Boolean {
-    return runCatching {
-        val resolver = context.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/SnapTask")
-                put(MediaStore.Images.Media.IS_PENDING, 1)
-            }
-        }
-        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
-        resolver.openOutputStream(uri)?.use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        } ?: return false
+/**
+ * Cắt [text] cho vừa [maxWidthPx] theo bề rộng đo thật, thêm "…" khi phải cắt.
+ * Thuần JVM: [measureWidth] do người gọi cung cấp (vd. `Paint.measureText`) nên dễ test.
+ */
+internal fun ellipsizeToWidth(
+    text: String,
+    maxWidthPx: Float,
+    measureWidth: (String) -> Float
+): String {
+    if (text.isEmpty() || measureWidth(text) <= maxWidthPx) return text
+    val ellipsis = "…"
+    if (measureWidth(ellipsis) > maxWidthPx) return ""
+    var low = 0
+    var high = text.length
+    while (low < high) {
+        val mid = (low + high + 1) / 2
+        if (measureWidth(text.substring(0, mid).trimEnd() + ellipsis) <= maxWidthPx) low = mid else high = mid - 1
+    }
+    var end = low
+    // Không cắt giữa cặp surrogate (emoji).
+    if (end in 1 until text.length && Character.isHighSurrogate(text[end - 1])) end--
+    return text.substring(0, end).trimEnd() + ellipsis
+}
 
+internal fun saveBitmapToGallery(context: Context, bitmap: Bitmap, fileName: String): Boolean {
+    val resolver = context.contentResolver
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val doneValues = ContentValues().apply {
-                put(MediaStore.Images.Media.IS_PENDING, 0)
-            }
-            resolver.update(uri, doneValues, null, null)
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/SnapTask")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
         }
-        true
+    }
+    val uri = runCatching { resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) }
+        .getOrNull() ?: return false
+
+    val written = runCatching {
+        val out = resolver.openOutputStream(uri)
+        if (out == null) {
+            false
+        } else {
+            out.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }.getOrDefault(false)
+
+    if (!written) {
+        // Xoá bản ghi dở dang để Thư viện không còn mục ảnh rỗng/lỗi.
+        runCatching { resolver.delete(uri, null, null) }
+        return false
+    }
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val doneValues = ContentValues().apply {
+            put(MediaStore.Images.Media.IS_PENDING, 0)
+        }
+        val updated = runCatching { resolver.update(uri, doneValues, null, null) }.getOrDefault(0)
+        if (updated <= 0) {
+            runCatching { resolver.delete(uri, null, null) }
+            return false
+        }
+    }
+    return true
 }

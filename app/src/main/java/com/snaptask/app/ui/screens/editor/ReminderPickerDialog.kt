@@ -26,6 +26,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +44,9 @@ import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import com.snaptask.app.util.DateTimeUtils
 import com.snaptask.app.util.NotificationPermissionHelper
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,14 +61,29 @@ fun ReminderPickerDialog(
     val context = LocalContext.current
     var selectedTime by remember { mutableStateOf(initialReminderTime) }
     var selectedType by remember { mutableStateOf(if (initialReminderType == "NONE") "NOTIFICATION" else initialReminderType) }
-    val notificationsEnabled = remember { NotificationPermissionHelper.areNotificationsEnabled(context) }
-    val exactAlarmsEnabled = remember { NotificationPermissionHelper.canScheduleExactAlarms(context) }
+    var notificationsEnabled by remember { mutableStateOf(NotificationPermissionHelper.areNotificationsEnabled(context)) }
+    var exactAlarmsEnabled by remember { mutableStateOf(NotificationPermissionHelper.canScheduleExactAlarms(context)) }
 
-    fun setQuickTime(offsetMinutes: Int) {
-        selectedTime = System.currentTimeMillis() + offsetMinutes * 60 * 1000L
+    // Quay lại từ Cài đặt hệ thống thì cập nhật lại quyền ngay.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsEnabled = NotificationPermissionHelper.areNotificationsEnabled(context)
+                exactAlarmsEnabled = NotificationPermissionHelper.canScheduleExactAlarms(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    fun setTargetTime(hour: Int, minute: Int, nextDayIfPast: Boolean) {
+    val setQuickTime: (Int) -> Unit = { offsetMinutes ->
+        selectedTime = ReminderTimeRules.truncateToMinute(
+            System.currentTimeMillis() + offsetMinutes * 60 * 1000L
+        )
+    }
+
+    val setTargetTime: (Int, Int, Boolean) -> Unit = { hour, minute, nextDayIfPast ->
         val cal = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, hour)
             set(Calendar.MINUTE, minute)
@@ -77,7 +96,7 @@ fun ReminderPickerDialog(
         selectedTime = cal.timeInMillis
     }
 
-    fun openDateTimePicker() {
+    val openDateTimePicker: () -> Unit = {
         val currentCal = Calendar.getInstance().apply {
             selectedTime?.let { timeInMillis = it }
         }
@@ -88,15 +107,12 @@ fun ReminderPickerDialog(
                 TimePickerDialog(
                     context,
                     { _, hourOfDay, minute ->
-                        val picked = Calendar.getInstance().apply {
-                            set(Calendar.YEAR, year)
-                            set(Calendar.MONTH, month)
-                            set(Calendar.DAY_OF_MONTH, dayOfMonth)
-                            set(Calendar.HOUR_OF_DAY, hourOfDay)
-                            set(Calendar.MINUTE, minute)
-                            set(Calendar.SECOND, 0)
+                        val picked = ReminderTimeRules.buildMillis(year, month, dayOfMonth, hourOfDay, minute)
+                        if (ReminderTimeRules.isInPast(picked, System.currentTimeMillis())) {
+                            Toast.makeText(context, ReminderTimeRules.PAST_TIME_MESSAGE, Toast.LENGTH_LONG).show()
+                        } else {
+                            selectedTime = picked
                         }
-                        selectedTime = picked.timeInMillis
                     },
                     currentCal.get(Calendar.HOUR_OF_DAY),
                     currentCal.get(Calendar.MINUTE),
@@ -395,7 +411,7 @@ fun ReminderPickerDialog(
                                 interactionSource = tonightInteraction,
                                 indication = null,
                                 role = Role.Button
-                            ) { setTargetTime(20, 0, nextDayIfPast = true) }
+                            ) { setTargetTime(20, 0, true) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -417,7 +433,7 @@ fun ReminderPickerDialog(
                                 interactionSource = tomorrowInteraction,
                                 indication = null,
                                 role = Role.Button
-                            ) { setTargetTime(8, 0, nextDayIfPast = true) }
+                            ) { setTargetTime(8, 0, true) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -489,6 +505,11 @@ fun ReminderPickerDialog(
                         enabled = canConfirm,
                         role = Role.Button
                     ) {
+                        val chosen = selectedTime
+                        if (chosen != null && ReminderTimeRules.isInPast(chosen, System.currentTimeMillis())) {
+                            Toast.makeText(context, ReminderTimeRules.PAST_TIME_MESSAGE, Toast.LENGTH_LONG).show()
+                            return@clickable
+                        }
                         if (!NotificationPermissionHelper.areNotificationsEnabled(context)) {
                             Toast.makeText(context, "Cần bật quyền thông báo để chuông hoạt động!", Toast.LENGTH_LONG).show()
                             NotificationPermissionHelper.openNotificationSettings(context)

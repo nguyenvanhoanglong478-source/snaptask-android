@@ -153,4 +153,54 @@ class DateTimeUtilsTest {
         assertTrue(nextWeekly > tenDaysLater)
         assertEquals(localMillis(2026, Calendar.JUNE, 29, 8, 30), nextWeekly)
     }
+
+    @Test
+    fun `formatCreatedLabel covers today yesterday same year and other year`() {
+        val now = localMillis(2026, Calendar.JUNE, 15, 10, 0)
+        assertEquals("Hôm nay", DateTimeUtils.formatCreatedLabel(localMillis(2026, Calendar.JUNE, 15, 0, 5), now))
+        assertEquals("Hôm qua", DateTimeUtils.formatCreatedLabel(localMillis(2026, Calendar.JUNE, 14, 23, 59), now))
+        assertEquals("03/02", DateTimeUtils.formatCreatedLabel(localMillis(2026, Calendar.FEBRUARY, 3, 9, 0), now))
+        assertEquals("31/12/2025", DateTimeUtils.formatCreatedLabel(localMillis(2025, Calendar.DECEMBER, 31, 9, 0), now))
+    }
+
+    @Test
+    fun `formatCreatedLabel treats first day of year yesterday across year boundary`() {
+        val now = localMillis(2026, Calendar.JANUARY, 1, 8, 0)
+        assertEquals("Hôm qua", DateTimeUtils.formatCreatedLabel(localMillis(2025, Calendar.DECEMBER, 31, 20, 0), now))
+    }
+
+    @Test
+    fun `computeNextRepeatMillis handles bases ten years in the past for every cadence`() {
+        val base = localMillis(2016, Calendar.MARCH, 5, 7, 45)
+        val now = localMillis(2026, Calendar.MARCH, 20, 12, 0)
+        val start = System.nanoTime()
+        for (cadence in listOf(RepeatCadence.DAILY, RepeatCadence.EVERY_3_DAYS, RepeatCadence.WEEKLY)) {
+            val next = DateTimeUtils.computeNextRepeatMillis(base, cadence, now)!!
+            assertTrue("$cadence must be after now", next > now)
+            val cal = Calendar.getInstance().apply { timeInMillis = next }
+            assertEquals("$cadence keeps local hour", 7, cal.get(Calendar.HOUR_OF_DAY))
+            assertEquals("$cadence keeps local minute", 45, cal.get(Calendar.MINUTE))
+            val step = when (cadence) {
+                RepeatCadence.DAILY -> 1
+                RepeatCadence.EVERY_3_DAYS -> 3
+                else -> 7
+            }
+            val prev = Calendar.getInstance().apply {
+                timeInMillis = next
+                add(Calendar.DAY_OF_YEAR, -step)
+            }.timeInMillis
+            assertTrue("$cadence is the first occurrence after now", prev <= now)
+        }
+        assertTrue("must be near-instant", (System.nanoTime() - start) < 2_000_000_000L)
+    }
+
+    @Test
+    fun `computeNextRepeatMillis with future base returns exactly one step`() {
+        val base = localMillis(2026, Calendar.JUNE, 20, 9, 0)
+        val now = localMillis(2026, Calendar.JUNE, 15, 9, 0)
+        assertEquals(
+            localMillis(2026, Calendar.JUNE, 21, 9, 0),
+            DateTimeUtils.computeNextRepeatMillis(base, RepeatCadence.DAILY, now)
+        )
+    }
 }

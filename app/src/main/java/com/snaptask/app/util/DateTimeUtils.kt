@@ -8,6 +8,10 @@ import java.util.Locale
 
 object DateTimeUtils {
 
+    private const val MILLIS_PER_DAY = 86_400_000L
+    private const val MAX_JUMP_PERIODS = 200_000L
+    private const val MAX_CATCH_UP_STEPS = 8
+
     fun computeNextRepeatMillis(
         baseMillis: Long,
         cadence: RepeatCadence,
@@ -20,12 +24,44 @@ object DateTimeUtils {
             RepeatCadence.WEEKLY -> 7
         }
         val cal = Calendar.getInstance().apply { timeInMillis = baseMillis }
+        // Nhảy thẳng gần tới mốc "bây giờ" thay vì cộng từng kỳ (mốc gốc có thể cách nhiều năm).
+        // Calendar.add(DAY_OF_YEAR) giữ nguyên giờ/phút địa phương qua DST; trừ 1 kỳ để không vượt quá.
+        val stepMs = stepDays * MILLIS_PER_DAY
+        val periodsBehind = if (nowMillis > baseMillis) (nowMillis - baseMillis) / stepMs else 0L
+        val jump = (periodsBehind - 1L).coerceIn(0L, MAX_JUMP_PERIODS)
+        if (jump > 0L) {
+            cal.add(Calendar.DAY_OF_YEAR, (jump * stepDays).toInt())
+        }
+        // Sau cú nhảy chỉ còn lệch vài kỳ; vòng chặn phòng đồng hồ/múi giờ bất thường.
         var guard = 0
         do {
             cal.add(Calendar.DAY_OF_YEAR, stepDays)
             guard++
-        } while (cal.timeInMillis <= nowMillis && guard < 1000)
+        } while (cal.timeInMillis <= nowMillis && guard < MAX_CATCH_UP_STEPS)
         return cal.timeInMillis
+    }
+
+    /**
+     * Nhãn ngày tạo: "Hôm nay", "Hôm qua", "dd/MM" (cùng năm) hoặc "dd/MM/yyyy" (khác năm).
+     */
+    fun formatCreatedLabel(
+        createdAtMillis: Long,
+        nowMillis: Long = System.currentTimeMillis()
+    ): String {
+        if (isSameDay(createdAtMillis, nowMillis)) return "Hôm nay"
+
+        val yesterdayCal = Calendar.getInstance().apply {
+            timeInMillis = nowMillis
+            add(Calendar.DAY_OF_YEAR, -1)
+        }
+        if (isSameDay(createdAtMillis, yesterdayCal.timeInMillis)) return "Hôm qua"
+
+        val createdCal = Calendar.getInstance().apply { timeInMillis = createdAtMillis }
+        val nowCal = Calendar.getInstance().apply { timeInMillis = nowMillis }
+        val sameYear = createdCal.get(Calendar.ERA) == nowCal.get(Calendar.ERA) &&
+            createdCal.get(Calendar.YEAR) == nowCal.get(Calendar.YEAR)
+        val pattern = if (sameYear) "dd/MM" else "dd/MM/yyyy"
+        return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(createdAtMillis))
     }
 
     fun formatTime(timestamp: Long): String {

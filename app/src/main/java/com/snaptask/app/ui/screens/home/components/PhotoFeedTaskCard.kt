@@ -117,7 +117,8 @@ fun PhotoFeedTaskCard(
             }
             else -> {
                 append(timeFormat.format(Date(task.createdAt)))
-                append(" · Hôm nay")
+                append(" · ")
+                append(DateTimeUtils.formatCreatedLabel(task.createdAt, nowMillis))
             }
         }
         if (subs.isNotEmpty()) {

@@ -171,7 +171,7 @@ fun CameraCreatorScreen(
 
     val cameraState = if (capturedPhotoPath != null) CameraState.CAPTURED else CameraState.PREVIEWING
 
-    fun showCameraError(message: String) {
+    val showCameraError: (String) -> Unit = { message ->
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(
@@ -184,7 +184,7 @@ fun CameraCreatorScreen(
     val cameraController = rememberCameraXSessionController(
         hasCameraPermission = hasCameraPermission,
         isPreviewing = cameraState == CameraState.PREVIEWING,
-        onError = ::showCameraError
+        onError = showCameraError
     )
 
     val isLowRam = remember(context) { isLowRamHardware(context) }
@@ -242,7 +242,7 @@ fun CameraCreatorScreen(
     }
     val pendingThumbFiles = rememberExistingFiles(pendingThumbCandidatePaths, maxCount = 2)
 
-    fun discardUnsavedPhoto() {
+    val discardUnsavedPhoto: () -> Unit = {
         if (!isPhotoSaved) {
             FileUtils.deleteTaskImages(capturedPhotoPath)
         }
@@ -251,23 +251,23 @@ fun CameraCreatorScreen(
         isFromGallery = false
     }
 
-    fun handleGoHome() {
+    val handleGoHome: () -> Unit = {
         discardUnsavedPhoto()
         onGoHome()
     }
 
-    fun handleOpenFolders() {
+    val handleOpenFolders: () -> Unit = {
         discardUnsavedPhoto()
         onOpenFolders()
     }
 
-    fun cycleFolder() {
+    val cycleFolder: () -> Unit = {
         if (folders.isEmpty()) {
             handleOpenFolders()
-            return
+        } else {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            selectedFolderIdx = (selectedFolderIdx + 1) % folders.size
         }
-        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        selectedFolderIdx = (selectedFolderIdx + 1) % folders.size
     }
 
     DisposableEffect(Unit) {
@@ -304,14 +304,15 @@ fun CameraCreatorScreen(
         }
     }
 
-    fun openGalleryPicker() {
-        if (isBusy) return
-        try {
-            galleryPickerLauncher.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
-        } catch (_: Exception) {
-            showCameraError("Không thể mở thư viện ảnh trên thiết bị này.")
+    val openGalleryPicker: () -> Unit = {
+        if (!isBusy) {
+            try {
+                galleryPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            } catch (_: Exception) {
+                showCameraError("Không thể mở thư viện ảnh trên thiết bị này.")
+            }
         }
     }
 
@@ -1453,7 +1454,7 @@ fun CameraCreatorScreen(
                 showQuickNoteSheet = false
                 onSaveQuickNote(newTask)
             },
-            existingFolders = folders.map { it.name }.ifEmpty { listOf("Nhà", "Công việc", "Cá nhân") }
+            folders = folders
         )
     }
 }

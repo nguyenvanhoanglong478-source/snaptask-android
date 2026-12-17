@@ -14,6 +14,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.snaptask.app.R
 import com.snaptask.app.data.local.AppDatabase
+import com.snaptask.app.data.local.TaskEntity
 import com.snaptask.app.ui.MainActivity
 import com.snaptask.app.widget.WidgetBitmapHelper
 import kotlinx.coroutines.CancellationException
@@ -25,6 +26,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 class TaskReminderReceiver : BroadcastReceiver() {
 
     companion object {
+        /** Chỉ báo khi việc còn tồn tại, chưa xong và vẫn bật nhắc giờ. */
+        internal fun shouldAlert(task: TaskEntity?): Boolean =
+            task != null && !task.isCompleted && task.reminderTime != null
+
         const val CHANNEL_NOTIFICATION = "snaptask_channel_notification"
         const val CHANNEL_ALARM = "snaptask_channel_alarm_v3"
         const val VERMILION_ACCENT = 0xFFCC321B.toInt()
@@ -108,17 +113,24 @@ class TaskReminderReceiver : BroadcastReceiver() {
         // Verify task exists and is not completed before alerting
         val db = AppDatabase.getInstance(context)
         val taskEntity = db.taskDao().getTaskById(taskId)
-        if (taskEntity == null || taskEntity.isCompleted) {
+        // Việc đã xoá / đã xong / đã tắt nhắc giờ: huỷ im lặng, không hiện thông báo ma.
+        if (!shouldAlert(taskEntity)) {
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
+                ?.let { runCatching { it.cancel(taskId.toInt()) } }
             return
         }
 
-        val taskTitle = intent.getStringExtra(TaskReminderScheduler.EXTRA_TASK_TITLE)?.takeIf { it.isNotBlank() }
-            ?: taskEntity.title.ifBlank { "Việc cần làm" }
-        val taskDesc = intent.getStringExtra(TaskReminderScheduler.EXTRA_TASK_DESC)
-            ?: taskEntity.description
-        val taskImage = intent.getStringExtra(TaskReminderScheduler.EXTRA_TASK_IMAGE)?.takeIf { it.isNotBlank() }
-            ?: taskEntity.beforeImageUri
-        val reminderType = intent.getStringExtra(TaskReminderScheduler.EXTRA_REMINDER_TYPE)?.takeIf { it.isNotBlank() }
+        // Dữ liệu tươi từ DB được ưu tiên; extras của intent chỉ là dự phòng.
+        taskEntity ?: return
+        val taskTitle = taskEntity.title.takeIf { it.isNotBlank() }
+            ?: intent.getStringExtra(TaskReminderScheduler.EXTRA_TASK_TITLE)?.takeIf { it.isNotBlank() }
+            ?: "Việc cần làm"
+        val taskDesc = taskEntity.description
+        val taskImage = taskEntity.beforeImageUri.takeIf { it.isNotBlank() }
+            ?: intent.getStringExtra(TaskReminderScheduler.EXTRA_TASK_IMAGE)?.takeIf { it.isNotBlank() }
+            ?: ""
+        val reminderType = taskEntity.reminderType.takeIf { it.isNotBlank() && !it.equals("NONE", ignoreCase = true) }
+            ?: intent.getStringExtra(TaskReminderScheduler.EXTRA_REMINDER_TYPE)?.takeIf { it.isNotBlank() }
             ?: taskEntity.reminderType
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager

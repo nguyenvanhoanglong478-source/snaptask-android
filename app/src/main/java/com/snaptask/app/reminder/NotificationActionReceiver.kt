@@ -54,11 +54,13 @@ class NotificationActionReceiver : BroadcastReceiver() {
                             val db = AppDatabase.getInstance(appContext)
                             val existing = db.taskDao().getTaskById(taskId)
                             val newlyCompleted = existing != null && !existing.isCompleted
+                            val repo = (appContext as? SnapTaskApplication)?.taskRepository
                             if (newlyCompleted) {
-                                val repo = (appContext as? SnapTaskApplication)?.taskRepository
                                 if (repo != null) {
-                                    repo.toggleTaskStatus(taskId)
+                                    // completeIfOpen: chỉ hoàn thành khi còn mở, không bao giờ mở lại việc đã xong.
+                                    repo.completeIfOpen(taskId)
                                 } else {
+                                    // Dự phòng khi không lấy được repository: chỉ đánh dấu xong, không bật/tắt.
                                     db.taskDao().toggleCompleted(taskId, true, System.currentTimeMillis())
                                     TaskReminderScheduler.cancelReminder(appContext, taskId)
                                     SnapTaskWidgetUpdater.updateAllWidgets(appContext)

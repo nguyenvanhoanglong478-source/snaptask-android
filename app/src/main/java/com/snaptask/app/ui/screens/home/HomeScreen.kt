@@ -832,7 +832,7 @@ fun HomeScreen(
                 showQuickNoteSheet = false
                 onSaveQuickNote(created)
             },
-            existingFolders = folders.map { it.name }
+            folders = folders
         )
     }
 }

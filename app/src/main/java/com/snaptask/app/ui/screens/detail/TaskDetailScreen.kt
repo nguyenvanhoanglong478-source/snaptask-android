@@ -200,6 +200,7 @@ fun TaskDetailScreen(
         repeatCadence,
         subtasks,
         originalSubtasks,
+        newSubtaskText,
         task
     ) {
         currentTitle.trim() != task.title.trim() ||
@@ -211,7 +212,8 @@ fun TaskDetailScreen(
             reminderTime != task.reminderTime ||
             reminderType != task.reminderType ||
             currentRepeat != repeatCadence ||
-            subtasks != originalSubtasks
+            subtasks != originalSubtasks ||
+            newSubtaskText.isNotBlank()
     }
 
     val currentSnapshot = buildTaskDetailSnapshot(
@@ -230,6 +232,29 @@ fun TaskDetailScreen(
         repeat = currentRepeat,
         subtasks = subtasks
     )
+
+    // Bản lưu gồm cả bước đang gõ dở (nếu có). Không đụng tới isCompleted/completedAt của việc đã xong.
+    val saveDraftSnapshot: () -> Task = {
+        val merged = mergePendingSubtask(subtasks, newSubtaskText)
+        if (merged.size != subtasks.size) {
+            subtasks = merged
+            newSubtaskText = ""
+        }
+        currentSnapshot.copy(
+            isCompleted = task.isCompleted,
+            completedAt = task.completedAt,
+            subTasksJson = Converters.encodeSubTaskList(merged)
+        )
+    }
+    val openAfterCameraKeepingDraft: () -> Unit = {
+        if (hasUnsavedChanges) {
+            val draft = saveDraftSnapshot()
+            onSaveTask(draft, currentRepeat)
+            onOpenAfterCamera(draft)
+        } else {
+            onOpenAfterCamera(task)
+        }
+    }
 
     BackHandler(enabled = hasUnsavedChanges && !showUnsavedDialog && fullscreenShowingAfter == null) {
         showUnsavedDialog = true
@@ -292,7 +317,7 @@ fun TaskDetailScreen(
                     onSaveTask(currentSnapshot.copy(isPinnedToWidget = nextPinned), currentRepeat)
                 },
                 onOpenReminderPicker = { showReminderPicker = true },
-                onOpenAfterCamera = { onOpenAfterCamera(task) },
+                onOpenAfterCamera = openAfterCameraKeepingDraft,
                 onOpenShareCard = { onOpenShareCard(if (hasUnsavedChanges) currentSnapshot else task) },
                 onRequestDelete = { showDeleteConfirmDialog = true }
             )
@@ -321,7 +346,7 @@ fun TaskDetailScreen(
                             onSplitChange = { splitFraction = it },
                             isCardFlipped = isCardFlipped,
                             onToggleFlip = { isCardFlipped = !isCardFlipped },
-                            onOpenAfterCamera = { onOpenAfterCamera(task) },
+                            onOpenAfterCamera = openAfterCameraKeepingDraft,
                             onOpenFullscreen = { showAfter -> fullscreenShowingAfter = showAfter }
                         )
                     }
@@ -436,14 +461,14 @@ fun TaskDetailScreen(
             onToggleEdit = {
                 if (isEditing) {
                     isEditing = false
-                    onSaveTask(currentSnapshot, currentRepeat)
+                    onSaveTask(saveDraftSnapshot(), currentRepeat)
                 } else {
                     isEditing = true
                 }
             },
             onPrimaryAction = {
                 if (!hasAfter) {
-                    onOpenAfterCamera(task)
+                    openAfterCameraKeepingDraft()
                 } else {
                     onOpenShareCard(if (hasUnsavedChanges) currentSnapshot else task)
                 }
@@ -476,7 +501,7 @@ fun TaskDetailScreen(
             onSave = {
                 showUnsavedDialog = false
                 isEditing = false
-                onSaveTask(currentSnapshot, currentRepeat)
+                onSaveTask(saveDraftSnapshot(), currentRepeat)
                 onBack()
             },
             onDiscard = {

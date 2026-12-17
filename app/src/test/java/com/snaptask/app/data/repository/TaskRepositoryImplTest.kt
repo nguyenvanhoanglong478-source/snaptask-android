@@ -530,6 +530,25 @@ class TaskRepositoryImplTest {
     }
 
     @Test
+    fun `completeIfOpen on an already completed task keeps completedAt and does not reopen`() = runTest {
+        val id = repository.createTask(Task(title = "Xong rồi", createdAt = 1_000L))
+        repository.completeTaskWithProof(id, null, null, 2_000L)
+        val before = fakeDao.getTaskById(id)!!
+
+        repository.completeIfOpen(id)
+
+        val after = fakeDao.getTaskById(id)!!
+        assertTrue(after.isCompleted)
+        assertEquals(before.completedAt, after.completedAt)
+    }
+
+    @Test
+    fun `completeIfOpen ignores a task that no longer exists`() = runTest {
+        repository.completeIfOpen(9_999L)
+        assertTrue(fakeDao.getAllTasksOnce().isEmpty())
+    }
+
+    @Test
     fun `completing without a new photo keeps the earlier proof`() = runTest {
         val id = repository.createTask(
             Task(title = "Dọn bàn", afterImageUri = "/snaps/after.webp", completionCaption = "xong", createdAt = 1_000L)
