@@ -78,6 +78,7 @@ import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.LiquidGlassSafety
 import com.snaptask.app.ui.components.LocalLiquidGlassBackdrop
+import com.snaptask.app.ui.components.isLowRamHardware
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.liquidGlassBackdropSource
 import com.snaptask.app.ui.components.liquidGlassLiveBitmapHost
@@ -145,9 +146,12 @@ fun CameraAfterProofScreen(
         onError = ::showCameraError
     )
 
+   val isLowRam = remember(context) { isLowRamHardware(context) }
+
     // VSync-paced 30fps TextureView sampling eliminates beat-frequency stutter on live camera glass.
-    LaunchedEffect(cameraState, hasCameraPermission) {
+    LaunchedEffect(cameraState, hasCameraPermission, isLowRam) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            !isLowRam &&
             cameraState == CameraState.PREVIEWING &&
             hasCameraPermission
         ) {
