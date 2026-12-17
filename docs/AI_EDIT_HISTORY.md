@@ -5,6 +5,18 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-17 · Khử răng cưa cho Liquid Glass 0-blur trên camera
+
+- **Nhánh:** `fix/camera-glass-zero-blur` (tiếp nối commit 0-blur). Chưa gộp.
+- **Đã sửa:**
+  - `LiquidGlass.kt` (`LIQUID_GLASS_AGSL_SHADER`): mở rộng sườn ngoài `edgeBand` lên `1.35px` (`smoothstep(0.0, 1.35)` × `(1.0 - smoothstep(1.15, 3.20))`), làm mềm `outerContour` lên `2.4px`, và pha mượt biên `glassMask = 1.0 - smoothstep(-0.75, 0.75, d)` quanh `d = 0`.
+  - Thêm 4-tap Rotated Grid AA (RGSS) định hướng theo pháp tuyến/tiếp tuyến cho dải mép cong (`rimCurve > 0.04`, nối mượt bằng `aaRamp = smoothstep(0.04, 0.20, rimCurve)`), bật qua uniform `rimAaEnabled` (`LiquidGlassSafety.needsRimAntialiasing`) chỉ khi `blur == 0`, đồng thời giữ tâm kính 1-tap sắc nét 100%.
+  - Nâng `LiquidGlassSafety.LIVE_CAMERA_BACKDROP_MAX_EDGE` từ `300` → `480` (~1.35 MB tổng ping-pong 4:3) và đổi `drawImage` từ `FilterQuality.Low` → `FilterQuality.Medium`.
+  - Cập nhật `LiquidGlassSafetyTest.kt` cho ngưỡng `480` và `needsRimAntialiasing`.
+- **Giữ nguyên:** toàn bộ thông số `GlassTone.CameraOverlay` (`blurRadiusDp = 0.0f`, `rimStrength = 1.04f`), bố cục, màu sắc Vermilion Paper và đường chạy nhanh 1-tap cho các tone có blur.
+- **Cần giữ:** mọi `smoothstep(edge0, edge1, x)` trong AGSL phải giữ `edge0 < edge1`; không bật 4-tap RGSS cho tâm kính hay các tone đã có pre-blur.
+- **Kiểm tra:** xem CI của nhánh `fix/camera-glass-zero-blur` và kiểm tra trực quan trên máy thật Android 13+.
+
 ## 2026-12-17 · Claude (Claude Code) · Liquid Glass camera không làm mờ
 
 - **Nhánh:** `fix/camera-glass-zero-blur`, tách từ `main` tại `3fc194e`. Chưa gộp.
