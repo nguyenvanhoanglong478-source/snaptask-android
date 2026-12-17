@@ -38,23 +38,29 @@ class LiquidGlassSafetyTest {
     }
 
     @Test
-    fun computeLiveBackdropSize_usesCrisp480DefaultAndRespectsBounds() {
-        assertEquals(480, LiquidGlassSafety.LIVE_CAMERA_BACKDROP_MAX_EDGE)
+    fun computeLiveBackdropSize_usesSharp1080DefaultAndAdaptiveTiers() {
+        assertEquals(1080, LiquidGlassSafety.LIVE_CAMERA_BACKDROP_MAX_EDGE)
+        assertEquals(480, LiquidGlassSafety.LIVE_CAMERA_BACKDROP_COMPACT_EDGE)
         assertNull(LiquidGlassSafety.computeLiveBackdropSize(0, 1000))
         assertNull(LiquidGlassSafety.computeLiveBackdropSize(1000, -10))
         assertNull(LiquidGlassSafety.computeLiveBackdropSize(1000, 1000, maxEdge = 16))
 
         val portraitDefault = LiquidGlassSafety.computeLiveBackdropSize(1080, 1440)
-        assertEquals(Pair(360, 480), portraitDefault)
+        assertEquals(Pair(810, 1080), portraitDefault)
 
         val landscapeDefault = LiquidGlassSafety.computeLiveBackdropSize(1600, 800)
-        assertEquals(Pair(480, 240), landscapeDefault)
+        assertEquals(Pair(1080, 540), landscapeDefault)
 
-        val customCap = LiquidGlassSafety.computeLiveBackdropSize(1600, 800, maxEdge = 300)
-        assertEquals(Pair(300, 150), customCap)
+        val compactCap = LiquidGlassSafety.computeLiveBackdropSize(1600, 800, maxEdge = 480)
+        assertEquals(Pair(480, 240), compactCap)
 
-        val smallView = LiquidGlassSafety.computeLiveBackdropSize(120, 160, maxEdge = 480)
+        val smallView = LiquidGlassSafety.computeLiveBackdropSize(120, 160, maxEdge = 1080)
         assertEquals(Pair(120, 160), smallView)
+
+        assertEquals(1080, LiquidGlassSafety.resolveLiveBackdropMaxEdge(totalRamBytes = 6_000_000_000L, sdkInt = 33))
+        assertEquals(480, LiquidGlassSafety.resolveLiveBackdropMaxEdge(totalRamBytes = 4_000_000_000L, sdkInt = 33))
+        assertEquals(480, LiquidGlassSafety.resolveLiveBackdropMaxEdge(totalRamBytes = 8_000_000_000L, sdkInt = 32))
+        assertEquals(480, LiquidGlassSafety.resolveLiveBackdropMaxEdge(totalRamBytes = 0L, sdkInt = 35))
     }
 
     @Test
