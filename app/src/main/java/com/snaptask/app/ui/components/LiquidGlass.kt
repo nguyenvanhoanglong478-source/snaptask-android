@@ -450,7 +450,7 @@ fun Modifier.liquidGlassBackdropSource(
     }
 }
 
-private fun isLowRamHardware(context: Context): Boolean {
+internal fun isLowRamHardware(context: Context): Boolean {
     return runCatching {
         (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
     }.getOrDefault(false)
