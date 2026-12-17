@@ -5,6 +5,14 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-17 · Claude (Claude Code) · Liquid Glass camera không làm mờ
+
+- **Nhánh:** `fix/camera-glass-zero-blur`, tách từ `main` tại `3fc194e`. Chưa gộp.
+- **Đã sửa:** `GlassTone.CameraOverlay` đổi `blurRadiusDp` 2.0 → 0 và `rimStrength` 0.80 → 1.04 theo spec của chủ dự án. `LiquidGlass.kt` bỏ blur thật sự khi bán kính bằng 0 (AGSL chỉ dùng refraction; Android 12 không gắn `RenderEffect`).
+- **Giữ nguyên:** bố cục, màu chữ, các tone khác. Nơi dùng `CameraOverlay` với `useBackdrop = false` vẽ như cũ vì lớp dự phòng không dùng hai thông số trên.
+- **Cần giữ:** không gọi `createBlurEffect` với bán kính 0 (ném `IllegalArgumentException`); tính blur qua `LiquidGlassSafety.resolveBlurPx`.
+- **Kiểm tra:** xem CI của nhánh. Chưa chạy trên máy thật.
+
 ## 2026-12-16 · Claude (Claude Code) · v3.3.4 (`versionCode = 23`)
 
 - **Nhánh:** `fix/gallery-undo-migration`, tách từ `main` tại `c84107a` (v3.3.3). **Đã gộp vào `main` ngày 2026-12-16.**

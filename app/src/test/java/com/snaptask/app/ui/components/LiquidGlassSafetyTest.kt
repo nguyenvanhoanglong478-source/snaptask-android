@@ -55,6 +55,16 @@ class LiquidGlassSafetyTest {
     }
 
     @Test
+    fun resolveBlurPx_keepsZeroBlurAtZeroAndClampsPositiveRadii() {
+        assertEquals(0f, LiquidGlassSafety.resolveBlurPx(0f, 3f), 0f)
+        assertFalse(LiquidGlassSafety.needsBlur(LiquidGlassSafety.resolveBlurPx(0f, 3f)))
+        assertEquals(1.5f, LiquidGlassSafety.resolveBlurPx(0.1f, 1f), 0f)
+        assertEquals(7.8f, LiquidGlassSafety.resolveBlurPx(2.6f, 3f), 0.001f)
+        assertEquals(20f, LiquidGlassSafety.resolveBlurPx(10f, 4f), 0f)
+        assertTrue(LiquidGlassSafety.needsBlur(1.5f))
+    }
+
+    @Test
     fun computeDropletScale_appliesAnisotropicWaterDeformationOnPress() {
         assertEquals(Pair(1f, 1f), LiquidGlassSafety.computeDropletScale(200, 60, isPressed = false, pressedScale = 0.95f))
 

@@ -118,6 +118,12 @@ data class LiquidGlassSpec(
  * oversized live TextureView snapshot allocations, and computing smooth water-droplet scales.
  */
 object LiquidGlassSafety {
+    /** Zero (or negative) radius means no blur at all; any positive radius is kept within 1.5..20 px. */
+    fun resolveBlurPx(blurRadiusDp: Float, density: Float): Float =
+        if (blurRadiusDp <= 0f) 0f else (blurRadiusDp * density).coerceIn(1.5f, 20f)
+
+    fun needsBlur(blurPx: Float): Boolean = blurPx > 0.05f
+
     const val MAX_BACKDROP_EDGE_PX = 4096
     const val MIN_BACKDROP_EDGE_PX = 4
 
@@ -589,11 +595,11 @@ object LiquidGlassTokens {
                 specularTopLeft = Color(0x70FFFFFF),
                 specularMid = Color(0x14FFFFFF),
                 specularBottomRight = Color(0x42FFFFFF),
-                blurRadiusDp = 2.0f,
-                refractionPx = 26f,
+                blurRadiusDp = 0.0f,
+                refractionPx = 26.0f,
                 dispersionPx = 1.9f,
                 vibrancy = 1.32f,
-                rimStrength = 0.80f,
+                rimStrength = 1.04f,
                 edgeShadowStrength = 0.12f,
                 rimRatio = APPROVED_RIM_RATIO
             )
@@ -839,14 +845,19 @@ private fun createImmutableAgslLiquidGlassEffect(
     shader.setFloatUniform("edgeShadowStrength", spec.edgeShadowStrength)
     shader.setFloatUniform("isDark", if (isDark) 1f else 0f)
 
-    val safeBlur = blurPx.coerceIn(1.0f, 22.0f)
-    val blurEffect = AndroidRenderEffect.createBlurEffect(
-        safeBlur,
-        safeBlur,
-        Shader.TileMode.CLAMP
-    )
     val refractionEffect = AndroidRenderEffect.createRuntimeShaderEffect(shader, "backdrop")
-    AndroidRenderEffect.createChainEffect(refractionEffect, blurEffect).asComposeRenderEffect()
+    if (!LiquidGlassSafety.needsBlur(blurPx)) {
+        // Zero-blur glass: the shader samples the sharp backdrop directly.
+        refractionEffect.asComposeRenderEffect()
+    } else {
+        val safeBlur = blurPx.coerceIn(1.0f, 22.0f)
+        val blurEffect = AndroidRenderEffect.createBlurEffect(
+            safeBlur,
+            safeBlur,
+            Shader.TileMode.CLAMP
+        )
+        AndroidRenderEffect.createChainEffect(refractionEffect, blurEffect).asComposeRenderEffect()
+    }
 }.getOrNull()
 
 private fun resolveCornerRadiusPx(
@@ -1105,7 +1116,7 @@ fun Modifier.liquidGlass(
             )
 
             val strokePx = borderWidth.toPx().coerceAtLeast(0.75f)
-            val blurPx = (spec.blurRadiusDp * density).coerceIn(1.5f, 20f)
+            val blurPx = LiquidGlassSafety.resolveBlurPx(spec.blurRadiusDp, density)
             val cornerRadiusPx = resolveCornerRadiusPx(shape, size, this)
             val densityScale = (density / 2.0f).coerceIn(0.85f, 1.85f)
             val safeRefractEst = min(spec.refractionPx * densityScale, min(size.width, size.height) * 0.28f)
@@ -1210,7 +1221,11 @@ fun Modifier.liquidGlass(
                                     drewLiveGlass = true
                                 }
                             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                val cachedBlur = if (effectHolder.blurPxCached == blurPx && effectHolder.blurEffect != null) {
+                                val wantsBlur = LiquidGlassSafety.needsBlur(blurPx)
+                                // createBlurEffect(0f, 0f) throws, so zero-blur glass carries no effect at all.
+                                val cachedBlur = if (!wantsBlur) {
+                                    null
+                                } else if (effectHolder.blurPxCached == blurPx && effectHolder.blurEffect != null) {
                                     effectHolder.blurEffect
                                 } else {
                                     runCatching {
@@ -1225,7 +1240,7 @@ fun Modifier.liquidGlass(
                                     }
                                 }
 
-                                if (cachedBlur != null && !localSampleLayer.isReleased) {
+                                if ((cachedBlur != null || !wantsBlur) && !localSampleLayer.isReleased) {
                                     localSampleLayer.renderEffect = cachedBlur
                                     clipPath(clipOutlinePath) {
                                         translate(left = -pad.toFloat(), top = -pad.toFloat()) {
