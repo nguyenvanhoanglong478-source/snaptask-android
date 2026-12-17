@@ -5,9 +5,30 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-18 · Claude (Claude Code) · Phase 1: ổn định lõi và tránh crash ART API 37
+
+- **Nhánh:** `fix/phase1-core-stability`, tách từ `main` tại `a8258da`. Chưa gộp.
+- **Ràng buộc giữ nguyên:** bố cục, màu Vermilion Paper, thông số Liquid Glass; Room vẫn v4 (không đổi `app/schemas/`); không thêm quyền `INTERNET`.
+- **Đã sửa (đường dẫn tính từ `app/src/main/java/com/snaptask/app/`):**
+  1. `reminder/NotificationActionReceiver.kt`: nút "Hoàn thành" gọi `completeIfOpen` thay vì `toggleTaskStatus`, nên bấm thông báo cũ không mở lại việc đã xong. Nhánh dự phòng (không có repository) chỉ đánh dấu xong.
+  2. `util/DateTimeUtils.kt` + `ui/screens/home/components/PhotoFeedTaskCard.kt`: thêm `formatCreatedLabel` (Hôm nay / Hôm qua / dd/MM / dd/MM/yyyy), bỏ chữ " · Hôm nay" gắn cứng.
+  3. `ui/screens/detail/TaskDetailScreen.kt`, `SubtaskDraft.kt`, `QuickNoteBottomSheet.kt`: mở camera "Sau" sẽ lưu bản nháp đang sửa trước (giữ nguyên `isCompleted`/`completedAt` của việc); bước nhỏ đang gõ dở được gom vào danh sách khi Lưu (`mergePendingSubtask`).
+  4. `ui/screens/share/SharePosterRenderer.kt`: tiêu đề cắt theo bề rộng đo thật (`ellipsizeToWidth`); lỗi ghi ảnh thì xoá bản ghi MediaStore `IS_PENDING`.
+  5. `ui/screens/editor/ReminderPickerDialog.kt`, `ReminderTimeRules.kt`, `CameraAfterProofScreen.kt`: đồng bộ quyền khi `ON_RESUME` (thông báo, báo thức chính xác, camera); mốc nhắc luôn có giây và mili giây = 0; chặn mốc quá khứ bằng thông báo tiếng Việt.
+  6. `QuickNoteBottomSheet.kt`: dùng danh sách thư mục thật (`folders: List<CustomFolder>`, mặc định thư mục `isDefault`), state chuyển sang `rememberSaveable`. Caller: `HomeScreen.kt`, `CameraCreatorScreen.kt`.
+  7. `reminder/TaskReminderReceiver.kt`: đọc việc tươi từ DB, bỏ qua việc đã xoá, đã xong hoặc đã tắt nhắc (`shouldAlert`); ưu tiên tiêu đề, mô tả, ảnh, loại nhắc từ DB. `DateTimeUtils.computeNextRepeatMillis` nhảy gần tới hiện tại thay vì cộng từng kỳ, nên mốc cách nhiều năm không treo và luôn trả mốc sau `nowMillis`.
+  8. `CameraCreatorScreen.kt` (6 hàm) và `CameraAfterProofScreen.kt` (4 hàm): bỏ hàm cục bộ trong `@Composable`, đổi sang `val ...: (...) -> Unit`.
+- **Cần giữ:**
+  - Không viết `fun` cục bộ bên trong `@Composable` (nguy cơ `VerifyError` trên ART Android 17 / API 37). Dùng `val x: (...) -> Unit = { ... }` hoặc hàm `private fun` ở cấp file. Lambda kiểu hàm không dùng được tham số có tên và không dùng `return` trần.
+  - Nút "Hoàn thành" trên thông báo phải đi qua `completeIfOpen`.
+  - `RepeatCadence` hiện chỉ có NONE, DAILY, EVERY_3_DAYS, WEEKLY (chưa có tháng/năm).
+- **Kiểm tra:** xem CI của nhánh. Chưa chạy thử trên máy thật.
+
+---
+
 ## 2026-12-17 · Khử răng cưa & giữ chi tiết sắc nét cho Liquid Glass 0-blur trên camera
 
-- **Nhánh:** `fix/camera-glass-zero-blur` (tiếp nối commit 0-blur). Chưa gộp.
+- **Nhánh:** `fix/camera-glass-zero-blur` (tiếp nối commit 0-blur). **Đã gộp vào `main`.**
 - **Đã sửa:**
   - `LiquidGlass.kt` (`LIQUID_GLASS_AGSL_SHADER`): mở rộng sườn ngoài `edgeBand` lên `1.35px` (`smoothstep(0.0, 1.35)` × `(1.0 - smoothstep(1.15, 3.20))`), làm mềm `outerContour` lên `2.4px`, và pha mượt biên `glassMask = 1.0 - smoothstep(-0.75, 0.75, d)` quanh `d = 0`.
   - Thu gọn 4-tap Rotated Grid AA (RGSS) đúng vào dải mép cong ngoài (`rimCurve > 0.22`, `aaRamp = smoothstep(0.22, 0.48, rimCurve)`, `stepN` tối đa `1.75px`), bật qua uniform `rimAaEnabled` (`LiquidGlassSafety.needsRimAntialiasing`) chỉ khi `blur == 0`; đồng thời tắt `centerMag` ở chế độ 0-blur để toàn bộ tâm kính lấy mẫu 1:1 sắc nét tuyệt đối.
@@ -19,7 +40,7 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ## 2026-12-17 · Claude (Claude Code) · Liquid Glass camera không làm mờ
 
-- **Nhánh:** `fix/camera-glass-zero-blur`, tách từ `main` tại `3fc194e`. Chưa gộp.
+- **Nhánh:** `fix/camera-glass-zero-blur`, tách từ `main` tại `3fc194e`. **Đã gộp vào `main`.**
 - **Đã sửa:** `GlassTone.CameraOverlay` đổi `blurRadiusDp` 2.0 → 0 và `rimStrength` 0.80 → 1.04 theo spec của chủ dự án. `LiquidGlass.kt` bỏ blur thật sự khi bán kính bằng 0 (AGSL chỉ dùng refraction; Android 12 không gắn `RenderEffect`).
 - **Giữ nguyên:** bố cục, màu chữ, các tone khác. Nơi dùng `CameraOverlay` với `useBackdrop = false` vẽ như cũ vì lớp dự phòng không dùng hai thông số trên.
 - **Cần giữ:** không gọi `createBlurEffect` với bán kính 0 (ném `IllegalArgumentException`); tính blur qua `LiquidGlassSafety.resolveBlurPx`.

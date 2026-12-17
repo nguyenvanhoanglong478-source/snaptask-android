@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +47,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snaptask.app.data.local.Converters
+import com.snaptask.app.data.preferences.CustomFolder
+import com.snaptask.app.ui.screens.detail.mergePendingSubtask
 import com.snaptask.app.domain.model.SubTask
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
@@ -60,34 +63,41 @@ import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import com.snaptask.app.util.DateTimeUtils
 
+private const val FALLBACK_FOLDER_NAME = "Cá nhân"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickNoteBottomSheet(
     onDismissRequest: () -> Unit,
     onSave: (Task) -> Unit,
-    existingFolders: List<String> = listOf("Cá nhân", "Công việc", "Học tập", "Mua sắm")
+    folders: List<CustomFolder>
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var subtasks by remember { mutableStateOf<List<SubTask>>(emptyList()) }
-    var newSubtaskText by remember { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+    // Danh sách bước lưu dạng JSON để sống sót qua xoay màn hình / thu hồi bộ nhớ.
+    var subtasksJson by rememberSaveable { mutableStateOf(Converters.encodeSubTaskList(emptyList())) }
+    val subtasks = remember(subtasksJson) { Converters.decodeSubTaskList(subtasksJson) }
+    val setSubtasks: (List<SubTask>) -> Unit = { subtasksJson = Converters.encodeSubTaskList(it) }
+    var newSubtaskText by rememberSaveable { mutableStateOf("") }
 
-    var selectedFolder by remember { mutableStateOf(existingFolders.firstOrNull() ?: "Cá nhân") }
-    var priority by remember { mutableStateOf(TaskPriority.MEDIUM) }
-    var isPinned by remember { mutableStateOf(true) }
-
-    var reminderTime by remember { mutableStateOf<Long?>(null) }
-    var reminderType by remember { mutableStateOf("NONE") }
-    var showReminderDialog by remember { mutableStateOf(false) }
-
-    val defaultFolderOptions = remember(existingFolders) {
-        val merged = (listOf("Cá nhân", "Công việc", "Học tập", "Mua sắm") + existingFolders).distinct()
-        merged
+    val folderNames = remember(folders) { folders.map { it.name } }
+    val defaultFolderName = remember(folders) {
+        (folders.firstOrNull { it.isDefault } ?: folders.firstOrNull())?.name ?: FALLBACK_FOLDER_NAME
     }
+    var selectedFolder by rememberSaveable { mutableStateOf(defaultFolderName) }
+    var priorityName by rememberSaveable { mutableStateOf(TaskPriority.MEDIUM.name) }
+    val priority = TaskPriority.entries.firstOrNull { it.name == priorityName } ?: TaskPriority.MEDIUM
+    var isPinned by rememberSaveable { mutableStateOf(true) }
+
+    var reminderTime by rememberSaveable { mutableStateOf<Long?>(null) }
+    var reminderType by rememberSaveable { mutableStateOf("NONE") }
+    var showReminderDialog by rememberSaveable { mutableStateOf(false) }
+
+    val defaultFolderOptions = folderNames.ifEmpty { listOf(FALLBACK_FOLDER_NAME) }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -232,9 +242,9 @@ fun QuickNoteBottomSheet(
                         modifier = Modifier
                             .size(18.dp)
                             .clickable {
-                                subtasks = subtasks.toMutableList().also {
+                                setSubtasks(subtasks.toMutableList().also {
                                     it[index] = subtask.copy(isDone = !subtask.isDone)
-                                }
+                                })
                             }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -246,7 +256,7 @@ fun QuickNoteBottomSheet(
                     )
                     IconButton(
                         onClick = {
-                            subtasks = subtasks.toMutableList().also { it.removeAt(index) }
+                            setSubtasks(subtasks.toMutableList().also { it.removeAt(index) })
                         },
                         modifier = Modifier.size(24.dp)
                     ) {
@@ -286,11 +296,7 @@ fun QuickNoteBottomSheet(
                     keyboardActions = KeyboardActions(
                         onDone = {
                             if (newSubtaskText.isNotBlank()) {
-                                subtasks = subtasks + SubTask(
-                                    id = java.util.UUID.randomUUID().toString(),
-                                    title = newSubtaskText.trim(),
-                                    isDone = false
-                                )
+                                setSubtasks(mergePendingSubtask(subtasks, newSubtaskText))
                                 newSubtaskText = ""
                             }
                         }
@@ -315,7 +321,7 @@ fun QuickNoteBottomSheet(
                             role = Role.Button
                         ) {
                             if (newSubtaskText.isNotBlank()) {
-                                subtasks = subtasks + SubTask(id = java.util.UUID.randomUUID().toString(), title = newSubtaskText.trim(), isDone = false)
+                                setSubtasks(mergePendingSubtask(subtasks, newSubtaskText))
                                 newSubtaskText = ""
                             }
                         },
@@ -421,7 +427,7 @@ fun QuickNoteBottomSheet(
                                 interactionSource = prioInteraction,
                                 indication = null,
                                 role = Role.Tab
-                            ) { priority = p }
+                            ) { priorityName = p.name }
                             .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -535,7 +541,9 @@ fun QuickNoteBottomSheet(
                             isFavorite = false,
                             folderName = selectedFolder,
                             priority = priority.name,
-                            subTasksJson = Converters.encodeSubTaskList(subtasks),
+                            subTasksJson = Converters.encodeSubTaskList(
+                                mergePendingSubtask(subtasks, newSubtaskText)
+                            ),
                             reminderTime = reminderTime,
                             reminderType = reminderType
                         )

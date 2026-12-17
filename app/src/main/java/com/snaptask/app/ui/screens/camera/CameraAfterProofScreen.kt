@@ -41,6 +41,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -122,6 +125,21 @@ fun CameraAfterProofScreen(
         hasCameraPermission = granted
     }
 
+    // Người dùng cấp/thu hồi quyền trong Cài đặt rồi quay lại: đồng bộ lại ngay.
+    val permissionLifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(permissionLifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasCameraPermission = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.CAMERA
+                ) == PackageManager.PERMISSION_GRANTED
+            }
+        }
+        permissionLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { permissionLifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     var capturedPhotoPath by rememberSaveable { mutableStateOf<String?>(null) }
     var isPhotoSaved by rememberSaveable { mutableStateOf(false) }
     var isCompressingGallery by remember { mutableStateOf(false) }
@@ -130,7 +148,7 @@ fun CameraAfterProofScreen(
 
     val cameraState = if (capturedPhotoPath != null) CameraState.CAPTURED else CameraState.PREVIEWING
 
-    fun showCameraError(message: String) {
+    val showCameraError: (String) -> Unit = { message ->
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(
@@ -143,7 +161,7 @@ fun CameraAfterProofScreen(
     val cameraController = rememberCameraXSessionController(
         hasCameraPermission = hasCameraPermission,
         isPreviewing = cameraState == CameraState.PREVIEWING,
-        onError = ::showCameraError
+        onError = showCameraError
     )
 
    val isLowRam = remember(context) { isLowRamHardware(context) }
@@ -179,7 +197,7 @@ fun CameraAfterProofScreen(
 
     val isBusy = cameraController.isCapturing || isCompressingGallery
 
-    fun discardUnsavedPhoto() {
+    val discardUnsavedPhoto: () -> Unit = {
         if (!isPhotoSaved) {
             FileUtils.deleteTaskImages(capturedPhotoPath)
         }
@@ -187,7 +205,7 @@ fun CameraAfterProofScreen(
         isPhotoSaved = false
     }
 
-    fun handleClose() {
+    val handleClose: () -> Unit = {
         discardUnsavedPhoto()
         onClose()
     }
@@ -225,14 +243,15 @@ fun CameraAfterProofScreen(
         }
     }
 
-    fun openGalleryPicker() {
-        if (isBusy) return
-        try {
-            galleryPickerLauncher.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
-        } catch (_: Exception) {
-            showCameraError("Không thể mở thư viện ảnh trên thiết bị này.")
+    val openGalleryPicker: () -> Unit = {
+        if (!isBusy) {
+            try {
+                galleryPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            } catch (_: Exception) {
+                showCameraError("Không thể mở thư viện ảnh trên thiết bị này.")
+            }
         }
     }
 
