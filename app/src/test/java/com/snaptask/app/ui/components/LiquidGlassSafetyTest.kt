@@ -38,20 +38,47 @@ class LiquidGlassSafetyTest {
     }
 
     @Test
-    fun computeLiveBackdropSize_usesBalanced300DefaultAndRespectsBounds() {
-        assertEquals(300, LiquidGlassSafety.LIVE_CAMERA_BACKDROP_MAX_EDGE)
+    fun computeLiveBackdropSize_usesSharp1080DefaultAndAdaptiveTiers() {
+        assertEquals(1080, LiquidGlassSafety.LIVE_CAMERA_BACKDROP_MAX_EDGE)
+        assertEquals(480, LiquidGlassSafety.LIVE_CAMERA_BACKDROP_COMPACT_EDGE)
         assertNull(LiquidGlassSafety.computeLiveBackdropSize(0, 1000))
         assertNull(LiquidGlassSafety.computeLiveBackdropSize(1000, -10))
         assertNull(LiquidGlassSafety.computeLiveBackdropSize(1000, 1000, maxEdge = 16))
 
         val portraitDefault = LiquidGlassSafety.computeLiveBackdropSize(1080, 1440)
-        assertEquals(Pair(225, 300), portraitDefault)
+        assertEquals(Pair(810, 1080), portraitDefault)
 
-        val landscape = LiquidGlassSafety.computeLiveBackdropSize(1600, 800, maxEdge = 300)
-        assertEquals(Pair(300, 150), landscape)
+        val landscapeDefault = LiquidGlassSafety.computeLiveBackdropSize(1600, 800)
+        assertEquals(Pair(1080, 540), landscapeDefault)
 
-        val smallView = LiquidGlassSafety.computeLiveBackdropSize(120, 160, maxEdge = 300)
+        val compactCap = LiquidGlassSafety.computeLiveBackdropSize(1600, 800, maxEdge = 480)
+        assertEquals(Pair(480, 240), compactCap)
+
+        val smallView = LiquidGlassSafety.computeLiveBackdropSize(120, 160, maxEdge = 1080)
         assertEquals(Pair(120, 160), smallView)
+
+        assertEquals(1080, LiquidGlassSafety.resolveLiveBackdropMaxEdge(totalRamBytes = 6_000_000_000L, sdkInt = 33))
+        assertEquals(480, LiquidGlassSafety.resolveLiveBackdropMaxEdge(totalRamBytes = 4_000_000_000L, sdkInt = 33))
+        assertEquals(480, LiquidGlassSafety.resolveLiveBackdropMaxEdge(totalRamBytes = 8_000_000_000L, sdkInt = 32))
+        assertEquals(480, LiquidGlassSafety.resolveLiveBackdropMaxEdge(totalRamBytes = 0L, sdkInt = 35))
+    }
+
+    @Test
+    fun resolveBlurPx_keepsZeroBlurAtZeroAndEnablesRimAaOnlyForZeroBlur() {
+        val zeroBlur = LiquidGlassSafety.resolveBlurPx(0f, 3f)
+        assertEquals(0f, zeroBlur, 0f)
+        assertFalse(LiquidGlassSafety.needsBlur(zeroBlur))
+        assertTrue(LiquidGlassSafety.needsRimAntialiasing(zeroBlur))
+
+        val negativeBlur = LiquidGlassSafety.resolveBlurPx(-1f, 3f)
+        assertEquals(0f, negativeBlur, 0f)
+        assertTrue(LiquidGlassSafety.needsRimAntialiasing(negativeBlur))
+
+        assertEquals(1.5f, LiquidGlassSafety.resolveBlurPx(0.1f, 1f), 0f)
+        assertEquals(7.8f, LiquidGlassSafety.resolveBlurPx(2.6f, 3f), 0.001f)
+        assertEquals(20f, LiquidGlassSafety.resolveBlurPx(10f, 4f), 0f)
+        assertTrue(LiquidGlassSafety.needsBlur(1.5f))
+        assertFalse(LiquidGlassSafety.needsRimAntialiasing(1.5f))
     }
 
     @Test

@@ -1,7 +1,9 @@
 package com.snaptask.app.ui.screens.camera
 
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
 import android.util.Size as AndroidSize
 import android.view.Surface
 import android.view.TextureView
@@ -279,13 +281,23 @@ class CameraXSessionController internal constructor(
     private var liveImageBitmapB: ImageBitmap? = null
     private var liveBackdropUseA: Boolean = true
 
+    private val liveBackdropMaxEdge: Int by lazy {
+        val totalRamBytes = runCatching {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            val memInfo = ActivityManager.MemoryInfo()
+            am?.getMemoryInfo(memInfo)
+            memInfo.totalMem
+        }.getOrDefault(0L)
+        LiquidGlassSafety.resolveLiveBackdropMaxEdge(totalRamBytes, Build.VERSION.SDK_INT)
+    }
+
     val isFrontCamera: Boolean
         get() = cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA
 
     /**
-     * Captures a compact downsampled frame directly from PreviewView's cached TextureView using
-     * two reusable ping-pong Bitmaps & ImageBitmap wrappers (zero per-frame allocations and zero
-     * view-tree traversal) for smooth 30fps VSync-paced AGSL Liquid Glass refraction.
+     * Captures a live frame directly from PreviewView's cached TextureView using two reusable
+     * ping-pong Bitmaps & ImageBitmap wrappers (zero per-frame allocations and zero view-tree
+     * traversal) for smooth 30fps VSync-paced AGSL Liquid Glass refraction.
      */
     fun captureLiveBackdropFrame(): Pair<ImageBitmap, IntSize>? {
         if (isDisposed || isCapturing) return null
@@ -293,7 +305,11 @@ class CameraXSessionController internal constructor(
         if (!pv.isAttachedToWindow || !pv.isShown) return null
         val vw = pv.width
         val vh = pv.height
-        val targetDims = LiquidGlassSafety.computeLiveBackdropSize(vw, vh) ?: return null
+        val targetDims = LiquidGlassSafety.computeLiveBackdropSize(
+            vw,
+            vh,
+            maxEdge = liveBackdropMaxEdge
+        ) ?: return null
         val (outW, outH) = targetDims
 
         return runCatching {

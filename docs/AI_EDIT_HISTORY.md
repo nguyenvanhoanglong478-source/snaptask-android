@@ -5,6 +5,26 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-17 · Khử răng cưa & giữ chi tiết sắc nét cho Liquid Glass 0-blur trên camera
+
+- **Nhánh:** `fix/camera-glass-zero-blur` (tiếp nối commit 0-blur). Chưa gộp.
+- **Đã sửa:**
+  - `LiquidGlass.kt` (`LIQUID_GLASS_AGSL_SHADER`): mở rộng sườn ngoài `edgeBand` lên `1.35px` (`smoothstep(0.0, 1.35)` × `(1.0 - smoothstep(1.15, 3.20))`), làm mềm `outerContour` lên `2.4px`, và pha mượt biên `glassMask = 1.0 - smoothstep(-0.75, 0.75, d)` quanh `d = 0`.
+  - Thu gọn 4-tap Rotated Grid AA (RGSS) đúng vào dải mép cong ngoài (`rimCurve > 0.22`, `aaRamp = smoothstep(0.22, 0.48, rimCurve)`, `stepN` tối đa `1.75px`), bật qua uniform `rimAaEnabled` (`LiquidGlassSafety.needsRimAntialiasing`) chỉ khi `blur == 0`; đồng thời tắt `centerMag` ở chế độ 0-blur để toàn bộ tâm kính lấy mẫu 1:1 sắc nét tuyệt đối.
+  - Nâng bộ đệm live camera theo phần cứng (`LiquidGlassSafety.resolveLiveBackdropMaxEdge` trong `CameraXEngine.kt`): `1080px` cho máy Android 13+ có RAM ≥ 6 GB (~5× số điểm ảnh so với `480px`), giữ `480px` cho máy RAM ≤ 4 GB / Android 12, kết hợp `FilterQuality.Medium`.
+  - Cập nhật `LiquidGlassSafetyTest.kt` cho ngưỡng `1080`/`480`, `resolveLiveBackdropMaxEdge` và `needsRimAntialiasing`.
+- **Giữ nguyên:** toàn bộ thông số `GlassTone.CameraOverlay` (`blurRadiusDp = 0.0f`, `rimStrength = 1.04f`), bố cục, màu sắc Vermilion Paper và đường chạy nhanh 1-tap cho các tone có blur.
+- **Cần giữ:** mọi `smoothstep(edge0, edge1, x)` trong AGSL phải giữ `edge0 < edge1`; không bật 4-tap RGSS cho tâm kính hay các tone đã có pre-blur.
+- **Kiểm tra:** xem CI của nhánh `fix/camera-glass-zero-blur` và kiểm tra trực quan trên máy thật Android 13+.
+
+## 2026-12-17 · Claude (Claude Code) · Liquid Glass camera không làm mờ
+
+- **Nhánh:** `fix/camera-glass-zero-blur`, tách từ `main` tại `3fc194e`. Chưa gộp.
+- **Đã sửa:** `GlassTone.CameraOverlay` đổi `blurRadiusDp` 2.0 → 0 và `rimStrength` 0.80 → 1.04 theo spec của chủ dự án. `LiquidGlass.kt` bỏ blur thật sự khi bán kính bằng 0 (AGSL chỉ dùng refraction; Android 12 không gắn `RenderEffect`).
+- **Giữ nguyên:** bố cục, màu chữ, các tone khác. Nơi dùng `CameraOverlay` với `useBackdrop = false` vẽ như cũ vì lớp dự phòng không dùng hai thông số trên.
+- **Cần giữ:** không gọi `createBlurEffect` với bán kính 0 (ném `IllegalArgumentException`); tính blur qua `LiquidGlassSafety.resolveBlurPx`.
+- **Kiểm tra:** xem CI của nhánh. Chưa chạy trên máy thật.
+
 ## 2026-12-16 · Claude (Claude Code) · v3.3.4 (`versionCode = 23`)
 
 - **Nhánh:** `fix/gallery-undo-migration`, tách từ `main` tại `c84107a` (v3.3.3). **Đã gộp vào `main` ngày 2026-12-16.**

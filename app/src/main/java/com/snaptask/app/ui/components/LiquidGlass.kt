@@ -118,15 +118,42 @@ data class LiquidGlassSpec(
  * oversized live TextureView snapshot allocations, and computing smooth water-droplet scales.
  */
 object LiquidGlassSafety {
+    /** Zero (or negative) radius means no blur at all; any positive radius is kept within 1.5..20 px. */
+    fun resolveBlurPx(blurRadiusDp: Float, density: Float): Float =
+        if (blurRadiusDp <= 0f) 0f else (blurRadiusDp * density).coerceIn(1.5f, 20f)
+
+    fun needsBlur(blurPx: Float): Boolean = blurPx > 0.05f
+
+    /**
+     * Enables anisotropic 4-tap RGSS perimeter anti-aliasing strictly for 0-blur glass (e.g.
+     * CameraOverlay), where curved 28% rim refraction compresses sharp backdrop details ~3-4x
+     * along the normal. Pre-blurred tones stay on the fast 1-tap shader path.
+     */
+    fun needsRimAntialiasing(blurPx: Float): Boolean = !needsBlur(blurPx)
+
     const val MAX_BACKDROP_EDGE_PX = 4096
     const val MIN_BACKDROP_EDGE_PX = 4
 
     /**
-     * Balanced live camera backdrop buffer max edge (300px -> ~225x300 on 4:3 portrait):
-     * cuts TextureView GPU readback bandwidth by >2x vs 440px to eliminate camera HUD stutter
-     * while staying crisp behind 2.0dp optical blur and 28% curved rim refraction (~540KB total ping-pong).
+     * High-clarity live camera backdrop buffer max edge (1080px -> ~810x1080 on 4:3 portrait,
+     * ~6MB total ping-pong): delivers 5x texel density over 480px for near-native 0-blur detail
+     * on Android 13+ devices with >= 6GB RAM.
      */
-    const val LIVE_CAMERA_BACKDROP_MAX_EDGE = 300
+    const val LIVE_CAMERA_BACKDROP_MAX_EDGE = 1080
+
+    /** Compact 480px fallback cap (~1.35MB ping-pong) for <= 4GB RAM devices or Android 12. */
+    const val LIVE_CAMERA_BACKDROP_COMPACT_EDGE = 480
+
+    private const val AGSL_MIN_SDK = 33
+    private const val HIGH_RES_BACKDROP_MIN_RAM_BYTES = 5_000_000_000L
+
+    fun resolveLiveBackdropMaxEdge(totalRamBytes: Long, sdkInt: Int): Int {
+        return if (sdkInt >= AGSL_MIN_SDK && totalRamBytes >= HIGH_RES_BACKDROP_MIN_RAM_BYTES) {
+            LIVE_CAMERA_BACKDROP_MAX_EDGE
+        } else {
+            LIVE_CAMERA_BACKDROP_COMPACT_EDGE
+        }
+    }
 
     /** VSync-paced target cadence (~30fps) for smooth live camera Liquid Glass without beat jitter. */
     const val LIVE_CAMERA_FRAME_INTERVAL_NANOS = 32_000_000L
@@ -423,7 +450,7 @@ fun Modifier.liquidGlassBackdropSource(
     }
 }
 
-private fun isLowRamHardware(context: Context): Boolean {
+internal fun isLowRamHardware(context: Context): Boolean {
     return runCatching {
         (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
     }.getOrDefault(false)
@@ -589,11 +616,11 @@ object LiquidGlassTokens {
                 specularTopLeft = Color(0x70FFFFFF),
                 specularMid = Color(0x14FFFFFF),
                 specularBottomRight = Color(0x42FFFFFF),
-                blurRadiusDp = 2.0f,
-                refractionPx = 26f,
+                blurRadiusDp = 0.0f,
+                refractionPx = 26.0f,
                 dispersionPx = 1.9f,
                 vibrancy = 1.32f,
-                rimStrength = 0.80f,
+                rimStrength = 1.04f,
                 edgeShadowStrength = 0.12f,
                 rimRatio = APPROVED_RIM_RATIO
             )
@@ -700,6 +727,7 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
     uniform float rimStrength;
     uniform float edgeShadowStrength;
     uniform float isDark;
+    uniform float rimAaEnabled;
 
     float sdRoundedBox(float2 p, float2 halfBox, float r) {
         float2 q = abs(p) - halfBox + float2(r);
@@ -712,9 +740,13 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         float r = clamp(cornerRadius, 1.0, min(halfBox.x, halfBox.y));
         float2 p = localPos - halfBox;
 
+        float2 minCoord = float2(0.5);
+        float2 maxCoord = max(bufferSize - float2(0.5), minCoord);
+        float2 clampedFrag = clamp(fragCoord, minCoord, maxCoord);
+
         float d = sdRoundedBox(p, halfBox, r);
-        if (d > 1.0) {
-            return backdrop.eval(clamp(fragCoord, float2(0.5), bufferSize - float2(0.5)));
+        if (d > 1.5) {
+            return backdrop.eval(clampedFrag);
         }
 
         float eps = 1.25;
@@ -727,7 +759,8 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         // Rim-focused curved glass meniscus (28% band clamped cleanly by display density)
         float minDim = min(glassSize.x, glassSize.y);
         float rimBand = clamp(minDim * rimRatio, minRimPx, maxRimPx);
-        float t = clamp(-d / max(rimBand, 1.0), 0.0, 1.0);
+        float innerDist = max(-d, 0.0);
+        float t = clamp(innerDist / max(rimBand, 1.0), 0.0, 1.0);
         float domeAngle = max(1.0 - t, 1e-4);
         float rimCurve = pow(domeAngle, 2.25);
         float meniscusBend = rimCurve * (0.65 + 0.55 * sin(domeAngle * 1.5707));
@@ -736,16 +769,69 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         float safeRefract = min(refractionPx, minDim * 0.28);
 
         float2 refractShift = -normal * (safeRefract * meniscusBend);
-        float2 centerMag = -p * (0.016 * (1.0 - rimCurve));
-        float2 samplePos = clamp(fragCoord + refractShift + centerMag, float2(0.5), bufferSize - float2(0.5));
+        // Keep 0-blur glass interior 1:1 pixel-aligned (no sub-pixel bilinear softening from centerMag)
+        float centerMagStrength = rimAaEnabled > 0.5 ? 0.0 : 0.016;
+        float2 centerMag = -p * (centerMagStrength * (1.0 - rimCurve));
+        float2 samplePos = clamp(fragCoord + refractShift + centerMag, minCoord, maxCoord);
 
-        // Edge-only prismatic RGB chromatic dispersion along curved rim lip
+        // Edge-only prismatic RGB chromatic dispersion along curved rim lip.
+        // For 0-blur glass (rimAaEnabled > 0.5), apply tight 4-tap Rotated Grid SS (RGSS)
+        // strictly along the outer curved perimeter (rimCurve > 0.22) so the interior and mid-rim
+        // stay 1-tap razor-sharp while outer rim compression stays free of jaggies.
         float safeDisp = min(dispersionPx, safeRefract * 0.16);
-        float2 dispVec = normal * (safeDisp * pow(domeAngle, 2.75));
-        half rCh = backdrop.eval(clamp(samplePos + dispVec, float2(0.5), bufferSize - float2(0.5))).r;
-        half gCh = backdrop.eval(samplePos).g;
-        half bCh = backdrop.eval(clamp(samplePos - dispVec, float2(0.5), bufferSize - float2(0.5))).b;
-        float3 refracted = float3(rCh, gCh, bCh);
+        float dispMag = safeDisp * pow(domeAngle, 2.75);
+        float2 dispVec = normal * dispMag;
+
+        float3 refracted;
+        if (rimAaEnabled > 0.5 && rimCurve > 0.22) {
+            float aaRamp = smoothstep(0.22, 0.48, rimCurve);
+            float2 tangent = float2(-normal.y, normal.x);
+            float rimCompress = safeRefract / max(rimBand, 1.0);
+            float stepN = clamp(0.45 + rimCompress * 1.25 * rimCurve, 0.45, 1.75) * aaRamp;
+            float stepT = mix(0.40, 0.80, rimCurve) * aaRamp;
+
+            float2 o0 = tangent * (-0.375 * stepT) + normal * (-0.125 * stepN);
+            float2 o1 = tangent * ( 0.125 * stepT) + normal * (-0.375 * stepN);
+            float2 o2 = tangent * ( 0.375 * stepT) + normal * ( 0.125 * stepN);
+            float2 o3 = tangent * (-0.125 * stepT) + normal * ( 0.375 * stepN);
+
+            if (dispMag > 0.15) {
+                float2 rPos = samplePos + dispVec;
+                float2 bPos = samplePos - dispVec;
+                float rCh = (
+                    float(backdrop.eval(clamp(rPos + o0, minCoord, maxCoord)).r) +
+                    float(backdrop.eval(clamp(rPos + o1, minCoord, maxCoord)).r) +
+                    float(backdrop.eval(clamp(rPos + o2, minCoord, maxCoord)).r) +
+                    float(backdrop.eval(clamp(rPos + o3, minCoord, maxCoord)).r)
+                ) * 0.25;
+                float gCh = (
+                    float(backdrop.eval(clamp(samplePos + o0, minCoord, maxCoord)).g) +
+                    float(backdrop.eval(clamp(samplePos + o1, minCoord, maxCoord)).g) +
+                    float(backdrop.eval(clamp(samplePos + o2, minCoord, maxCoord)).g) +
+                    float(backdrop.eval(clamp(samplePos + o3, minCoord, maxCoord)).g)
+                ) * 0.25;
+                float bCh = (
+                    float(backdrop.eval(clamp(bPos + o0, minCoord, maxCoord)).b) +
+                    float(backdrop.eval(clamp(bPos + o1, minCoord, maxCoord)).b) +
+                    float(backdrop.eval(clamp(bPos + o2, minCoord, maxCoord)).b) +
+                    float(backdrop.eval(clamp(bPos + o3, minCoord, maxCoord)).b)
+                ) * 0.25;
+                refracted = float3(rCh, gCh, bCh);
+            } else {
+                float3 c0 = float3(backdrop.eval(clamp(samplePos + o0, minCoord, maxCoord)).rgb);
+                float3 c1 = float3(backdrop.eval(clamp(samplePos + o1, minCoord, maxCoord)).rgb);
+                float3 c2 = float3(backdrop.eval(clamp(samplePos + o2, minCoord, maxCoord)).rgb);
+                float3 c3 = float3(backdrop.eval(clamp(samplePos + o3, minCoord, maxCoord)).rgb);
+                refracted = (c0 + c1 + c2 + c3) * 0.25;
+            }
+        } else if (dispMag > 0.15) {
+            float rCh = float(backdrop.eval(clamp(samplePos + dispVec, minCoord, maxCoord)).r);
+            float gCh = float(backdrop.eval(samplePos).g);
+            float bCh = float(backdrop.eval(clamp(samplePos - dispVec, minCoord, maxCoord)).b);
+            refracted = float3(rCh, gCh, bCh);
+        } else {
+            refracted = float3(backdrop.eval(samplePos).rgb);
+        }
 
         float luma = dot(refracted, float3(0.299, 0.587, 0.114));
         refracted = clamp(mix(float3(luma), refracted, vibrancy), 0.0, 1.0);
@@ -754,18 +840,17 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         float bodyTintAlpha = tintColor.a * mix(0.76, 1.0, t);
         float3 glassBody = mix(refracted, tintColor.rgb, bodyTintAlpha);
 
-        // Whisper-thin outer optical depth contour (strictly monotonic smoothstep edge0 < edge1)
-        float innerDist = max(-d, 0.0);
-        float outerContour = 1.0 - smoothstep(0.0, 1.6, innerDist);
+        // Soft anti-aliased outer optical depth contour (strictly monotonic smoothstep edge0 < edge1)
+        float outerContour = 1.0 - smoothstep(0.0, 2.4, innerDist);
         float contourFactor = isDark > 0.5 ? 0.78 : 0.88;
         glassBody = mix(glassBody, glassBody * contourFactor, outerContour * edgeShadowStrength);
 
-        // iPhone curved-edge Fresnel catchlight + soft inner caustic bounce (zero tap glare)
+        // iPhone curved-edge Fresnel catchlight + soft inner caustic bounce (Nyquist-safe >= 1.25px outer ramp)
         float topLeftLight = pow(max(dot(normal, normalize(float2(-0.56, -0.83))), 1e-4), 1.9);
         float botRightLight = pow(max(dot(normal, normalize(float2(0.52, 0.85))), 1e-4), 2.2);
-        float edgeBand = (1.0 - smoothstep(0.30, 1.95, innerDist)) * smoothstep(0.0, 0.45, innerDist);
-        float causticOuter = max(rimBand * 0.85, 2.5);
-        float innerCaustic = (1.0 - smoothstep(1.6, causticOuter, innerDist)) * smoothstep(0.4, 2.4, innerDist);
+        float edgeBand = (1.0 - smoothstep(1.15, 3.20, innerDist)) * smoothstep(0.0, 1.35, innerDist);
+        float causticOuter = max(rimBand * 0.85, 3.6);
+        float innerCaustic = (1.0 - smoothstep(1.8, causticOuter, innerDist)) * smoothstep(0.8, 3.0, innerDist);
 
         float rimGlow = edgeBand * (0.16 + 0.66 * topLeftLight + 0.44 * botRightLight)
             + innerCaustic * (0.06 + 0.18 * topLeftLight + 0.14 * botRightLight);
@@ -779,6 +864,14 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
             0.0,
             1.0
         );
+
+        // Smooth sub-pixel coverage blend around d = 0 prevents stair-stepping along clipped curves
+        float glassMask = 1.0 - smoothstep(-0.75, 0.75, d);
+        if (glassMask < 0.999) {
+            float3 outsideRgb = float3(backdrop.eval(clampedFrag).rgb);
+            finalRgb = mix(outsideRgb, finalRgb, glassMask);
+        }
+
         return half4(finalRgb, 1.0);
     }
 """
@@ -838,15 +931,24 @@ private fun createImmutableAgslLiquidGlassEffect(
     shader.setFloatUniform("rimStrength", spec.rimStrength)
     shader.setFloatUniform("edgeShadowStrength", spec.edgeShadowStrength)
     shader.setFloatUniform("isDark", if (isDark) 1f else 0f)
-
-    val safeBlur = blurPx.coerceIn(1.0f, 22.0f)
-    val blurEffect = AndroidRenderEffect.createBlurEffect(
-        safeBlur,
-        safeBlur,
-        Shader.TileMode.CLAMP
+    shader.setFloatUniform(
+        "rimAaEnabled",
+        if (LiquidGlassSafety.needsRimAntialiasing(blurPx)) 1f else 0f
     )
+
     val refractionEffect = AndroidRenderEffect.createRuntimeShaderEffect(shader, "backdrop")
-    AndroidRenderEffect.createChainEffect(refractionEffect, blurEffect).asComposeRenderEffect()
+    if (!LiquidGlassSafety.needsBlur(blurPx)) {
+        // Zero-blur glass: the shader samples the sharp backdrop directly.
+        refractionEffect.asComposeRenderEffect()
+    } else {
+        val safeBlur = blurPx.coerceIn(1.0f, 22.0f)
+        val blurEffect = AndroidRenderEffect.createBlurEffect(
+            safeBlur,
+            safeBlur,
+            Shader.TileMode.CLAMP
+        )
+        AndroidRenderEffect.createChainEffect(refractionEffect, blurEffect).asComposeRenderEffect()
+    }
 }.getOrNull()
 
 private fun resolveCornerRadiusPx(
@@ -1105,7 +1207,7 @@ fun Modifier.liquidGlass(
             )
 
             val strokePx = borderWidth.toPx().coerceAtLeast(0.75f)
-            val blurPx = (spec.blurRadiusDp * density).coerceIn(1.5f, 20f)
+            val blurPx = LiquidGlassSafety.resolveBlurPx(spec.blurRadiusDp, density)
             val cornerRadiusPx = resolveCornerRadiusPx(shape, size, this)
             val densityScale = (density / 2.0f).coerceIn(0.85f, 1.85f)
             val safeRefractEst = min(spec.refractionPx * densityScale, min(size.width, size.height) * 0.28f)
@@ -1145,8 +1247,8 @@ fun Modifier.liquidGlass(
                         try {
                             if (liveBmp != null && liveBmp.width > 0 && liveBmp.height > 0 && hasValidHost) {
                                 localSampleLayer.record(size = IntSize(bufW, bufH)) {
-                                    // Hardware single-pass bilinear (FilterQuality.Low) avoids 16-tap
-                                    // bicubic stalls across multiple camera HUD overlays at 30fps.
+                                   // Bilinear + mipmap (FilterQuality.Medium) keeps 0-blur 480px live
+                                    // camera refraction clean without 16-tap bicubic (High) GPU stalls.
                                     drawImage(
                                         image = liveBmp,
                                         dstOffset = IntOffset(
@@ -1154,7 +1256,7 @@ fun Modifier.liquidGlass(
                                             (-relY + pad).roundToInt()
                                         ),
                                         dstSize = hostSize,
-                                        filterQuality = FilterQuality.Low
+                                        filterQuality = FilterQuality.Medium
                                     )
                                 }
                             } else if (activeBackdrop.hasGraphicsLayerBackdrop) {
@@ -1210,7 +1312,11 @@ fun Modifier.liquidGlass(
                                     drewLiveGlass = true
                                 }
                             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                val cachedBlur = if (effectHolder.blurPxCached == blurPx && effectHolder.blurEffect != null) {
+                                val wantsBlur = LiquidGlassSafety.needsBlur(blurPx)
+                                // createBlurEffect(0f, 0f) throws, so zero-blur glass carries no effect at all.
+                                val cachedBlur = if (!wantsBlur) {
+                                    null
+                                } else if (effectHolder.blurPxCached == blurPx && effectHolder.blurEffect != null) {
                                     effectHolder.blurEffect
                                 } else {
                                     runCatching {
@@ -1225,7 +1331,7 @@ fun Modifier.liquidGlass(
                                     }
                                 }
 
-                                if (cachedBlur != null && !localSampleLayer.isReleased) {
+                                if ((cachedBlur != null || !wantsBlur) && !localSampleLayer.isReleased) {
                                     localSampleLayer.renderEffect = cachedBlur
                                     clipPath(clipOutlinePath) {
                                         translate(left = -pad.toFloat(), top = -pad.toFloat()) {
