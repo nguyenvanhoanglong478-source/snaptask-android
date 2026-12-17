@@ -7,7 +7,7 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ## 2026-12-18 · Claude (Claude Code) · Phase 1: ổn định lõi và tránh crash ART API 37
 
-- **Nhánh:** `fix/phase1-core-stability`, tách từ `main` tại `a8258da`. Chưa gộp.
+- **Nhánh:** `fix/phase1-core-stability`, tách từ `main` tại `a8258da`. **Đã gộp vào `main`.**
 - **Ràng buộc giữ nguyên:** bố cục, màu Vermilion Paper, thông số Liquid Glass; Room vẫn v4 (không đổi `app/schemas/`); không thêm quyền `INTERNET`.
 - **Đã sửa (đường dẫn tính từ `app/src/main/java/com/snaptask/app/`):**
   1. `reminder/NotificationActionReceiver.kt`: nút "Hoàn thành" gọi `completeIfOpen` thay vì `toggleTaskStatus`, nên bấm thông báo cũ không mở lại việc đã xong. Nhánh dự phòng (không có repository) chỉ đánh dấu xong.
