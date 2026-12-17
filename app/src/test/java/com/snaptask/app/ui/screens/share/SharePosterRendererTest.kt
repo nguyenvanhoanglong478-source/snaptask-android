@@ -7,7 +7,7 @@ import org.junit.Test
 class SharePosterRendererTest {
 
     // Mỗi ký tự rộng 10px, riêng "i" rộng 4px để chứng minh đo theo bề rộng chứ không đếm ký tự.
-    private val measure: (String) -> Float = { text -> text.sumOf { if (it == 'i') 4 else 10 }.toFloat() }
+    private val measure: (String) -> Float = { text -> text.fold(0f) { acc, c -> acc + if (c == 'i') 4f else 10f } }
 
     @Test
     fun `short title is kept as is`() {
