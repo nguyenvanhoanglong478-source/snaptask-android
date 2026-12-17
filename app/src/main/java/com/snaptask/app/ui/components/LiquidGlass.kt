@@ -135,11 +135,25 @@ object LiquidGlassSafety {
     const val MIN_BACKDROP_EDGE_PX = 4
 
     /**
-     * Crisp live camera backdrop buffer max edge (480px -> ~360x480 on 4:3 portrait, ~1.35MB total
-     * ping-pong): raises source texel density 2.56x over 300px so 0-blur CameraOverlay glass stays
-     * clean without pixel-block stepping while keeping smooth 30fps TextureView GPU readback.
+     * High-clarity live camera backdrop buffer max edge (1080px -> ~810x1080 on 4:3 portrait,
+     * ~6MB total ping-pong): delivers 5x texel density over 480px for near-native 0-blur detail
+     * on Android 13+ devices with >= 6GB RAM.
      */
-    const val LIVE_CAMERA_BACKDROP_MAX_EDGE = 480
+    const val LIVE_CAMERA_BACKDROP_MAX_EDGE = 1080
+
+    /** Compact 480px fallback cap (~1.35MB ping-pong) for <= 4GB RAM devices or Android 12. */
+    const val LIVE_CAMERA_BACKDROP_COMPACT_EDGE = 480
+
+    private const val AGSL_MIN_SDK = 33
+    private const val HIGH_RES_BACKDROP_MIN_RAM_BYTES = 5_000_000_000L
+
+    fun resolveLiveBackdropMaxEdge(totalRamBytes: Long, sdkInt: Int): Int {
+        return if (sdkInt >= AGSL_MIN_SDK && totalRamBytes >= HIGH_RES_BACKDROP_MIN_RAM_BYTES) {
+            LIVE_CAMERA_BACKDROP_MAX_EDGE
+        } else {
+            LIVE_CAMERA_BACKDROP_COMPACT_EDGE
+        }
+    }
 
     /** VSync-paced target cadence (~30fps) for smooth live camera Liquid Glass without beat jitter. */
     const val LIVE_CAMERA_FRAME_INTERVAL_NANOS = 32_000_000L
@@ -755,24 +769,26 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         float safeRefract = min(refractionPx, minDim * 0.28);
 
         float2 refractShift = -normal * (safeRefract * meniscusBend);
-        float2 centerMag = -p * (0.016 * (1.0 - rimCurve));
+        // Keep 0-blur glass interior 1:1 pixel-aligned (no sub-pixel bilinear softening from centerMag)
+        float centerMagStrength = rimAaEnabled > 0.5 ? 0.0 : 0.016;
+        float2 centerMag = -p * (centerMagStrength * (1.0 - rimCurve));
         float2 samplePos = clamp(fragCoord + refractShift + centerMag, minCoord, maxCoord);
 
         // Edge-only prismatic RGB chromatic dispersion along curved rim lip.
-        // For 0-blur glass (rimAaEnabled > 0.5), apply anisotropic 4-tap Rotated Grid SS (RGSS)
-        // strictly along the curved perimeter (rimCurve > 0.04) to suppress minification aliasing
-        // while keeping the glass interior at sharp 1-tap 0-blur clarity.
+        // For 0-blur glass (rimAaEnabled > 0.5), apply tight 4-tap Rotated Grid SS (RGSS)
+        // strictly along the outer curved perimeter (rimCurve > 0.22) so the interior and mid-rim
+        // stay 1-tap razor-sharp while outer rim compression stays free of jaggies.
         float safeDisp = min(dispersionPx, safeRefract * 0.16);
         float dispMag = safeDisp * pow(domeAngle, 2.75);
         float2 dispVec = normal * dispMag;
 
         float3 refracted;
-        if (rimAaEnabled > 0.5 && rimCurve > 0.04) {
-            float aaRamp = smoothstep(0.04, 0.20, rimCurve);
+        if (rimAaEnabled > 0.5 && rimCurve > 0.22) {
+            float aaRamp = smoothstep(0.22, 0.48, rimCurve);
             float2 tangent = float2(-normal.y, normal.x);
             float rimCompress = safeRefract / max(rimBand, 1.0);
-            float stepN = clamp(0.65 + rimCompress * 2.1 * rimCurve, 0.65, 2.8) * aaRamp;
-            float stepT = mix(0.65, 1.25, rimCurve) * aaRamp;
+            float stepN = clamp(0.45 + rimCompress * 1.25 * rimCurve, 0.45, 1.75) * aaRamp;
+            float stepT = mix(0.40, 0.80, rimCurve) * aaRamp;
 
             float2 o0 = tangent * (-0.375 * stepT) + normal * (-0.125 * stepN);
             float2 o1 = tangent * ( 0.125 * stepT) + normal * (-0.375 * stepN);
