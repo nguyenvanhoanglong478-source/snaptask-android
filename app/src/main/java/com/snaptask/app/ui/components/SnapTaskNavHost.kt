@@ -76,8 +76,9 @@ fun SnapTaskNavHost(
     onMoveFolder: (Int, Int) -> Unit,
     onSaveFolder: (String?, String, String, Long, Boolean) -> Unit,
     onDeleteFolder: (String) -> Unit,
-    onExportBackup: (Uri) -> Unit,
-    onImportBackup: (Uri) -> Unit
+    onExportBackup: (Uri, String?) -> Unit,
+    onImportBackup: (Uri) -> Unit,
+    onDismissBackupReminder: () -> Unit
 ) {
     val colors = MaterialTheme.snapColors
     if (isResolvingDeepLink) {
@@ -202,6 +203,9 @@ fun SnapTaskNavHost(
                                     smartUrgentEnabled = folderConfig.smartUrgentEnabled,
                                     smartProofEnabled = folderConfig.smartProofEnabled,
                                     repeatByTaskId = folderConfig.repeatByTaskId,
+                                    lastBackupAtMillis = folderConfig.lastBackupAtMillis,
+                                    backupReminderDismissedAtMillis = folderConfig.backupReminderDismissedAtMillis,
+                                    onDismissBackupReminder = onDismissBackupReminder,
                                     isDarkTheme = isDarkTheme,
                                     onToggleTheme = onToggleTheme,
                                     onOpenCamera = onOpenCamera,
