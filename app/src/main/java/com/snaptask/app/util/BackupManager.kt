@@ -92,8 +92,7 @@ object BackupManager {
 
         fun registerPhoto(rawPath: String?): String {
             if (rawPath.isNullOrBlank()) return ""
-            val cleanPath = rawPath.removePrefix("file://").trim()
-            val file = File(cleanPath)
+            val file = FileUtils.toLocalFile(rawPath) ?: return ""
             if (!file.exists() || !file.isFile) return ""
             val safeBase = sanitizeEntryFileName(file.name)
             var entryName = "$SNAPS_PREFIX$safeBase"

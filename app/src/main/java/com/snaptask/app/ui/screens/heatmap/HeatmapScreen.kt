@@ -172,7 +172,9 @@ fun HeatmapScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier
+                .widthIn(max = 680.dp)
                 .fillMaxSize()
+                .align(Alignment.TopCenter)
                 .statusBarsPadding(),
             contentPadding = PaddingValues(bottom = 136.dp)
         ) {

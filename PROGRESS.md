@@ -1,6 +1,6 @@
 # Tiến độ phát triển dự án (Project Progress)
 
-Cập nhật lần cuối: **2026-12-16** · Phiên bản hiện tại: **`v3.3.4` (`versionCode = 23`)** · Nhánh chính: **`main`**
+Cập nhật lần cuối: **2026-12-18** · Phiên bản hiện tại: **`v3.3.4` (`versionCode = 23`)** · Nhánh chính: **`main`**
 
 ---
 
@@ -9,12 +9,12 @@ Cập nhật lần cuối: **2026-12-16** · Phiên bản hiện tại: **`v3.3.
 | Phân hệ | Trạng thái | Ghi chú kỹ thuật |
 | :--- | :---: | :--- |
 | **Giao diện Vermilion Paper & Liquid Glass** | Hoàn thành | Bảng màu Giấy son `#F7F3EC` / Mực đêm `#11100E` đạt chuẩn WCAG AA; `BeVietnamPro` đủ 15/15 style Material 3; hỗ trợ 3 chế độ giao diện (**Hệ thống / Sáng / Tối**); tương thích tablet (`460dp` dock / `680dp` feed), vùng chạm `>= 48dp` & TalkBack semantics. |
-| **CameraX Capture, Lấy nét & Flash** | Hoàn thành | CameraX `1.4.1`, `androidx.exifinterface 1.3.7`, chống OOM trên ảnh siêu dài/panorama, lưu nháp `rememberSaveable` khi xoay máy, Flash **Torch-Synced AE**, live backdrop VSync ~30fps (`300px` bilinear, 0 cấp phát rác). |
+| **CameraX Capture, Lấy nét & Flash** | Hoàn thành | CameraX `1.4.1`, `androidx.exifinterface 1.3.7`, chống OOM trên ảnh siêu dài/panorama, lưu nháp `rememberSaveable` khi xoay máy, Flash **Torch-Synced AE**, live backdrop VSync ~30fps (kính 0-blur, viền sắc, lấy mẫu RGSS ở mép cong, nền live thích ứng `1080px` / `480px`, 0 cấp phát rác); máy RAM thấp dùng `SurfaceView` cho khung ngắm. |
 | **Quy trình Trước / Sau & Chia sẻ** | Hoàn thành | Lớp ảnh Trước gióng góc khi chụp Sau, so sánh 3 chế độ, phóng to toàn màn hình (`TaskDetailDialogs.kt`) và xuất thẻ chia sẻ 9:16 / 1:1 (`SharePosterRenderer.kt`). |
 | **Quản lý công việc & Kiến trúc** | Hoàn thành | 10 màn hình qua `SnapTaskViewModel` + `SnackbarHost` xử lý lỗi tập trung; **Tìm kiếm**, **Sắp xếp**, **Lặp lại tự sinh kỳ mới**, xác nhận xóa kèm **Hoàn tác (Undo)** và **Sao lưu / Khôi phục `.zip`** cục bộ. |
-| **Lưu trữ Room v4 & An toàn dữ liệu** | Hoàn thành | 4 chỉ mục truy vấn, migration tường minh `v1/v2/v3 -> v4` không mất dữ liệu, dọn ảnh mồ côi khi khởi động, loại bỏ disk I/O trên Main Thread UI. |
+| **Lưu trữ Room v4 & An toàn dữ liệu** | Hoàn thành | 4 chỉ mục truy vấn, migration tường minh `v1/v2/v3 -> v4` không mất dữ liệu, dọn ảnh mồ côi khi khởi động, loại bỏ disk I/O trên Main Thread UI; sao lưu `.zip` có trần giải nén (chống Zip Bomb) và tự dọn ảnh khi nhập lỗi; tên thư mục so khớp tiếng Việt Unicode (NFC). |
 | **3 Widget màn hình chính (Glance 1.1.1)** | Hoàn thành | `SnapTaskWidget`, `LocketFocusWidget`, `NotionStackWidget` lắng nghe `Flow` thời gian thực, mở task chuẩn BAL Android 12+, đầy đủ luật R8 & layout dự phòng. |
-| **Nhắc nhở, Báo thức & Quyền riêng tư** | Hoàn thành | Tách `setAlarmClock` cho Báo thức vs `setExactAndAllowWhileIdle` cho Thông báo, ẩn nội dung ngoài màn hình khóa (`VISIBILITY_PRIVATE`), gỡ quyền bị Play chặn, bổ sung `PRIVACY_POLICY.md`. |
+| **Nhắc nhở, Báo thức & Quyền riêng tư** | Hoàn thành | Tách `setAlarmClock` cho Báo thức vs `setExactAndAllowWhileIdle` cho Thông báo, ẩn nội dung ngoài màn hình khóa (`VISIBILITY_PRIVATE`), nhắc bù nhẹ nhàng cho các nhắc bị lỡ lúc máy tắt khi khởi động lại, gợi ý bật Báo thức chính xác, gỡ quyền bị Play chặn, bổ sung `PRIVACY_POLICY.md`. |
 | **Ổn định, Kiểm thử & CI/CD** | Hoàn thành | AGP `8.7.3` + Gradle `8.9` + `targetSdk 35`, JVM Unit Tests pass 100%, Android Lint `0 Fatal / 0 Error`, Release APK `< 12 MiB` per-ABI và Play Bundle `.aab`. |
 
 ---
@@ -30,5 +30,5 @@ Cập nhật lần cuối: **2026-12-16** · Phiên bản hiện tại: **`v3.3.
 ## 3. Hạng mục mở rộng tùy chọn (Backlog tương lai)
 
 - [ ] Thêm GitHub Secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`) để CI tự ký bằng khóa phát hành Google Play chính thức.
-- [ ] Tự động tạo GitHub Release khi gắn tag `v*.*.*`.
+- [x] Tự động tạo GitHub Release khi gắn tag `v*` (`.github/workflows/release.yml`).
 - [ ] Bổ sung Instrumentation / Compose UI tests trên Android Emulator trong workflow riêng.

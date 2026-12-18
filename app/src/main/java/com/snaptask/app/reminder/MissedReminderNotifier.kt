@@ -18,13 +18,17 @@ object FiredReminderLog {
     fun record(context: Context, taskId: Long, reminderTime: Long) {
         runCatching {
             val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val next = (prefs.getStringSet(KEY, emptySet()).orEmpty() + "$taskId:$reminderTime")
-                .toList()
-                .takeLast(MAX_ENTRIES)
-                .toSet()
+            val next = pruneEntries(prefs.getStringSet(KEY, emptySet()).orEmpty() + "$taskId:$reminderTime")
             prefs.edit().putStringSet(KEY, next).apply()
         }
     }
+
+    /** Giữ đúng [maxEntries] nhắc mới nhất (theo mốc giờ), bất kể thứ tự đầu vào. */
+    internal fun pruneEntries(entries: Collection<String>, maxEntries: Int = MAX_ENTRIES): Set<String> =
+        entries
+            .sortedBy { it.substringAfter(':').toLongOrNull() ?: 0L }
+            .takeLast(maxEntries)
+            .toSet()
 
     fun snapshot(context: Context): Set<String> = runCatching {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

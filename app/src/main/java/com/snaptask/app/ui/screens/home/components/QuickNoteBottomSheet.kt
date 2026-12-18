@@ -98,6 +98,8 @@ fun QuickNoteBottomSheet(
     var showReminderDialog by rememberSaveable { mutableStateOf(false) }
 
     val defaultFolderOptions = folderNames.ifEmpty { listOf(FALLBACK_FOLDER_NAME) }
+    // Thư mục đã chọn luôn hợp lệ: danh sách nạp muộn hoặc thư mục bị xoá/đổi tên thì quay về mặc định.
+    val effectiveFolder = if (selectedFolder in defaultFolderOptions) selectedFolder else defaultFolderName
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -344,7 +346,7 @@ fun QuickNoteBottomSheet(
             val selectedChipTint = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(defaultFolderOptions) { folder ->
-                    val isSelected = selectedFolder == folder
+                    val isSelected = effectiveFolder == folder
                     val chipInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
@@ -539,7 +541,7 @@ fun QuickNoteBottomSheet(
                             isCompleted = false,
                             isPinnedToWidget = isPinned,
                             isFavorite = false,
-                            folderName = selectedFolder,
+                            folderName = effectiveFolder,
                             priority = priority.name,
                             subTasksJson = Converters.encodeSubTaskList(
                                 mergePendingSubtask(subtasks, newSubtaskText)

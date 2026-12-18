@@ -23,6 +23,13 @@
 
 ---
 
+- **Độ bền & ổn định (gần đây):**
+  - Liquid Glass ở màn chụp ảnh không làm mờ, viền sắc, chống răng cưa (RGSS) với nền live thích ứng `1080px` / `480px`; máy RAM thấp dùng khung ngắm `SurfaceView`.
+  - Sao lưu `.zip` có trần dung lượng giải nén (chống Zip Bomb) và tự dọn ảnh khi khôi phục lỗi.
+  - Tên thư mục so khớp tiếng Việt có dấu theo Unicode; đổi tên trùng bị chặn.
+  - Nhắc việc bị lỡ lúc máy tắt được nhắc bù nhẹ nhàng khi khởi động lại; hộp thoại nhắc giờ hướng dẫn bật Báo thức chính xác.
+  - Màn rộng (máy tính bảng, điện thoại gập) giới hạn nội dung `680dp`, điện thoại giữ nguyên.
+
 ## 2. Công nghệ & Tối ưu hiệu năng
 
 | Thành phần | Phiên bản / Cấu hình |

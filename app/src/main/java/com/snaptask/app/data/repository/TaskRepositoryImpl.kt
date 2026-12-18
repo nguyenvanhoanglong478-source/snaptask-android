@@ -262,7 +262,7 @@ class TaskRepositoryImpl internal constructor(
             !other.isCompleted &&
                 other.id != completedEntity.id &&
                 other.title.equals(completedEntity.title, ignoreCase = true) &&
-                other.folderName.equals(completedEntity.folderName, ignoreCase = true) &&
+                FolderNames.same(other.folderName, completedEntity.folderName) &&
                 RepeatCadence.fromKeyOrTag(other.tag) == cadence
         }
         if (hasDuplicatePending) return

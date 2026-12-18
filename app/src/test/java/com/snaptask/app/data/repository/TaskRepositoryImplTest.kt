@@ -477,6 +477,28 @@ class TaskRepositoryImplTest {
     )
 
     @Test
+    fun `completing a recurring task does not spawn when a pending twin exists in a differently cased Vietnamese folder`() = runTest {
+        val repo = recurringRepository(mutableMapOf())
+        val id = repo.createTask(dailyTask().copy(folderName = "Đồ án"))
+        repo.createTask(dailyTask().copy(folderName = "đồ án", createdAt = fixedNow - 5_000L))
+
+        repo.completeTaskWithProof(id, null, null, fixedNow)
+
+        assertEquals(2, fakeDao.getAllTasksOnce().size)
+    }
+
+    @Test
+    fun `completing a recurring task still spawns when the pending twin is in another folder`() = runTest {
+        val repo = recurringRepository(mutableMapOf())
+        val id = repo.createTask(dailyTask().copy(folderName = "Đồ án"))
+        repo.createTask(dailyTask().copy(folderName = "Ăn sáng", createdAt = fixedNow - 5_000L))
+
+        repo.completeTaskWithProof(id, null, null, fixedNow)
+
+        assertEquals(3, fakeDao.getAllTasksOnce().size)
+    }
+
+    @Test
     fun `reopening a recurring task removes the untouched next occurrence`() = runTest {
         val repeats = mutableMapOf<Long, RepeatCadence>()
         val repo = recurringRepository(repeats)

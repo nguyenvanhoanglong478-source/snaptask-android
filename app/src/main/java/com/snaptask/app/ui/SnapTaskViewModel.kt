@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.snaptask.app.SnapTaskApplication
+import com.snaptask.app.data.preferences.FolderNames
 import com.snaptask.app.data.preferences.FolderConfig
 import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.data.preferences.RepeatCadence
@@ -313,13 +314,13 @@ class SnapTaskViewModel(
                 val payload = BackupManager.importFromUri(appContext, sourceUri)
                 folderPrefs.mergeImportedFolders(payload.folders)
                 val existing = repository.getAllTasksOnce()
-                val existingKeys = existing.map { Triple(it.title.trim().lowercase(), it.createdAt, it.folderName.trim().lowercase()) }.toHashSet()
+                val existingKeys = existing.map { Triple(it.title.trim().lowercase(), it.createdAt, FolderNames.normalize(it.folderName)) }.toHashSet()
 
                 val toInsert = mutableListOf<Task>()
                 val repeatByInsertPosition = mutableMapOf<Int, RepeatCadence>()
                 var skippedCount = 0
                 payload.tasks.forEachIndexed { idx, task ->
-                    val key = Triple(task.title.trim().lowercase(), task.createdAt, task.folderName.trim().lowercase())
+                    val key = Triple(task.title.trim().lowercase(), task.createdAt, FolderNames.normalize(task.folderName))
                     if (existingKeys.add(key)) {
                         payload.repeatByImportedIndex[idx]
                             ?.takeIf { it != RepeatCadence.NONE }
