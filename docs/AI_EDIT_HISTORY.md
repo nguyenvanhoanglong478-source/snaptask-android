@@ -7,7 +7,7 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ## 2026-12-18 · Claude (Claude Code) · Bước 5B: mã hoá sao lưu bằng mật khẩu tuỳ chọn + nhắc sao lưu định kỳ
 
-- **Nhánh:** `feat/backup-encryption-reminder`, tách từ `main` tại `f424f66`. **Chưa gộp vào `main`.**
+- **Nhánh:** `feat/backup-encryption-reminder`, tách từ `main` tại `f424f66`. **Đã gộp vào `main`.**
 - **Ràng buộc giữ nguyên:** không thêm thư viện, Room vẫn v4 (`app/schemas/` không đổi), không đổi `versionCode`/`versionName`, không thêm quyền `INTERNET`, màu Vermilion Paper và thông số Liquid Glass; không có `fun` cục bộ trong `@Composable`.
 - **Đã làm (đường dẫn tính từ `app/src/main/java/com/snaptask/app/`):**
   1. `util/BackupCrypto.kt` (mới): PBKDF2-HMAC-SHA256 tự cài bằng `Mac` (vì `PBKDF2WithHmacSHA256` thiếu ở API 24–25), mặc định 120.000 vòng, khi giải mã chỉ nhận 10.000..600.000. Container: header 41 byte (`SNPTKENC`, version 1, iterations, salt 16, baseNonce 12) rồi các chunk 64 KiB AES-256-GCM; nonce = baseNonce XOR chỉ số chunk; AAD = header + chỉ số + cờ chunk cuối nên cắt cụt, đảo chunk, chèn rác đều bị phát hiện. Trần giải mã 260 MiB. Sai mật khẩu / tệp bị sửa ném `BackupAuthException`. Khoá và mật khẩu trung gian luôn `fill(0)` trong `finally`.
