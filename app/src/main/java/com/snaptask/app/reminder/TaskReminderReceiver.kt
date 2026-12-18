@@ -265,6 +265,7 @@ class TaskReminderReceiver : BroadcastReceiver() {
         if (isAlarmMode) {
             notification.flags = notification.flags or Notification.FLAG_INSISTENT
         }
+        taskEntity.reminderTime?.let { FiredReminderLog.record(context, taskId, it) }
         try {
             notificationManager.notify(taskId.toInt(), notification)
         } catch (_: SecurityException) {

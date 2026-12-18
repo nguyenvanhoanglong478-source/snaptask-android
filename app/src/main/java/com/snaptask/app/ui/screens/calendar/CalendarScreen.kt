@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.calendar
 
+import com.snaptask.app.util.FileUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -641,7 +642,7 @@ private fun SelectedDayAgendaCard(
                     }
                     val photoExists = rememberFileExists(photoPath)
                     val photoFile = remember(photoPath, photoExists) {
-                        if (photoExists && !photoPath.isNullOrBlank()) File(photoPath) else null
+                        if (photoExists) FileUtils.toLocalFile(photoPath) else null
                     }
                     val validDue = task.dueDate?.takeIf { it > 0L }
                     val isDueOverdue = DateTimeUtils.isOverdue(validDue, task.isCompleted, nowMillis)

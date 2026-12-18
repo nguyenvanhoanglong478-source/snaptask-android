@@ -549,6 +549,37 @@ class TaskRepositoryImplTest {
     }
 
     @Test
+    fun `renameFolderTasks matches Vietnamese diacritics regardless of case`() = runTest {
+        val a = repository.createTask(Task(title = "A", folderName = "Đồ án", createdAt = 1L))
+        val b = repository.createTask(Task(title = "B", folderName = "đồ án", createdAt = 2L))
+        val c = repository.createTask(Task(title = "C", folderName = "Ăn sáng", createdAt = 3L))
+
+        repository.renameFolderTasks("ĐỒ ÁN", "Đồ án 2026")
+
+        assertEquals("Đồ án 2026", fakeDao.getTaskById(a)!!.folderName)
+        assertEquals("Đồ án 2026", fakeDao.getTaskById(b)!!.folderName)
+        assertEquals("Ăn sáng", fakeDao.getTaskById(c)!!.folderName)
+    }
+
+    @Test
+    fun `createTasks inserts in one batch schedules reminders and notifies once`() = runTest {
+        onTasksChangedCount.set(0)
+        val ids = repository.createTasks(
+            listOf(
+                Task(title = "A", createdAt = 1L, reminderTime = futureMillis, reminderType = "NOTIFICATION"),
+                Task(title = "B", createdAt = 2L),
+                Task(title = "C", createdAt = 3L, isCompleted = true, reminderTime = futureMillis, reminderType = "NOTIFICATION")
+            )
+        )
+
+        assertEquals(3, ids.size)
+        assertEquals(3, fakeDao.getAllTasksOnce().size)
+        assertEquals(listOf(ids[0]), scheduledReminders.map { it.id })
+        assertEquals(1, onTasksChangedCount.get())
+        assertTrue(repository.createTasks(emptyList()).isEmpty())
+    }
+
+    @Test
     fun `completing without a new photo keeps the earlier proof`() = runTest {
         val id = repository.createTask(
             Task(title = "Dọn bàn", afterImageUri = "/snaps/after.webp", completionCaption = "xong", createdAt = 1_000L)
@@ -683,6 +714,23 @@ class TaskRepositoryImplTest {
                     publishLocked()
                 }
             }
+        }
+
+        override suspend fun insertTasks(tasks: List<TaskEntity>): List<Long> = tasks.map { insertTask(it) }
+
+        override suspend fun updateFolderNameForIds(ids: List<Long>, newName: String) {
+            synchronized(lock) {
+                ids.forEach { id ->
+                    tasks[id]?.let { tasks[id] = it.copy(folderName = newName) }
+                }
+                publishLocked()
+            }
+        }
+
+        override suspend fun getPendingTasksWithReminder(): List<TaskEntity> = synchronized(lock) {
+            tasks.values
+                .filter { !it.isCompleted && it.reminderTime != null && it.reminderType != "NONE" }
+                .sortedBy { it.reminderTime }
         }
 
         override suspend fun deleteTask(task: TaskEntity) {

@@ -83,6 +83,12 @@ class SnapTaskViewModel(
         }
     }
 
+    fun syncDiscoveredFolderNames(folderNames: Collection<String>) {
+        if (folderNames.isNotEmpty()) {
+            folderPrefs.syncDiscoveredFolders(folderNames.toList())
+        }
+    }
+
     fun saveCameraTask(
         newTask: Task,
         cadence: RepeatCadence,
@@ -248,13 +254,19 @@ class SnapTaskViewModel(
         colorHex: Long,
         makeDefault: Boolean
     ) {
-        val (oldName, newName) = folderPrefs.saveFolder(
+        val result = folderPrefs.saveFolder(
             editingId = editingId,
             rawName = name,
             iconKey = iconKey,
             colorHex = colorHex,
             makeDefault = makeDefault
         )
+        if (result.rejectedDuplicate) {
+            emitFeedback("Đã có thư mục tên \"${result.newName}\". Bạn chọn một tên khác nhé.")
+            return
+        }
+        val oldName = result.oldNameIfRenamed
+        val newName = result.newName
         if (oldName != null) {
             launchSafely("Không thể đổi tên thư mục cho các công việc.") {
                 repository.renameFolderTasks(oldName, newName)
@@ -303,23 +315,36 @@ class SnapTaskViewModel(
                 val existing = repository.getAllTasksOnce()
                 val existingKeys = existing.map { Triple(it.title.trim().lowercase(), it.createdAt, it.folderName.trim().lowercase()) }.toHashSet()
 
-                var importedCount = 0
+                val toInsert = mutableListOf<Task>()
+                val repeatByInsertPosition = mutableMapOf<Int, RepeatCadence>()
                 var skippedCount = 0
                 payload.tasks.forEachIndexed { idx, task ->
                     val key = Triple(task.title.trim().lowercase(), task.createdAt, task.folderName.trim().lowercase())
                     if (existingKeys.add(key)) {
-                        val createdId = repository.createTask(task)
-                        val cadence = payload.repeatByImportedIndex[idx]
-                        if (cadence != null && cadence != RepeatCadence.NONE) {
-                            folderPrefs.setTaskRepeat(createdId, cadence)
-                        }
-                        importedCount++
+                        payload.repeatByImportedIndex[idx]
+                            ?.takeIf { it != RepeatCadence.NONE }
+                            ?.let { repeatByInsertPosition[toInsert.size] = it }
+                        toInsert.add(task)
                     } else {
                         // Clean up extracted duplicate photos so they don't linger until next startup GC
                         FileUtils.deleteTaskImages(task.beforeImageUri, task.afterImageUri)
                         skippedCount++
                     }
                 }
+
+                val createdIds = try {
+                    repository.createTasks(toInsert)
+                } catch (t: Throwable) {
+                    // Chèn lỗi: bỏ ảnh vừa bung của phiên này, dữ liệu cũ không bị đụng tới.
+                    toInsert.forEach { FileUtils.deleteTaskImages(it.beforeImageUri, it.afterImageUri) }
+                    throw t
+                }
+                // Một lần ghi SharedPreferences cho toàn bộ chu kỳ lặp.
+                val repeatsById = repeatByInsertPosition.mapNotNull { (position, cadence) ->
+                    createdIds.getOrNull(position)?.let { it to cadence }
+                }.toMap()
+                folderPrefs.setTaskRepeats(repeatsById)
+                val importedCount = createdIds.size
                 Triple(importedCount, skippedCount, payload.photoCount)
             }
             SnapTaskWidgetUpdater.requestUpdate(appContext)

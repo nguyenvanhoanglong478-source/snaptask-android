@@ -28,15 +28,16 @@ object FileUtils {
         return File(context.cacheDir, "${safePrefix}${System.currentTimeMillis()}_${System.nanoTime()}.jpg")
     }
 
+    /** Chuẩn hoá đường dẫn ảnh: bỏ khoảng trắng, bỏ tiền tố "file://"; rỗng thì trả null. */
+    fun toLocalFile(uriOrPath: String?): File? {
+        val clean = uriOrPath?.trim()?.removePrefix("file://")?.trim().orEmpty()
+        return if (clean.isEmpty()) null else File(clean)
+    }
+
     fun deleteFile(path: String?) {
         if (path.isNullOrBlank()) return
         try {
-            val normalizedPath = if (path.startsWith("file://")) {
-                path.removePrefix("file://")
-            } else {
-                path
-            }
-            val file = File(normalizedPath)
+            val file = toLocalFile(path) ?: return
             if (file.exists() && file.isFile) {
                 file.delete()
             }
@@ -177,8 +178,8 @@ object FileUtils {
     ): Int {
         if (!dir.exists() || !dir.isDirectory) return 0
         val normalizedRefs = referencedPaths.mapNotNull { raw ->
-            val trimmed = raw.trim().removePrefix("file://")
-            if (trimmed.isEmpty()) null else runCatching { File(trimmed).canonicalPath }.getOrElse { trimmed }
+            val local = toLocalFile(raw)
+            if (local == null) null else runCatching { local.canonicalPath }.getOrElse { local.path }
         }.toSet()
 
         var deletedCount = 0

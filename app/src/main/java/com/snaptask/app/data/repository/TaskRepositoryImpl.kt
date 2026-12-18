@@ -4,6 +4,7 @@ import android.content.Context
 import com.snaptask.app.data.local.Converters
 import com.snaptask.app.data.local.TaskDao
 import com.snaptask.app.data.local.TaskEntity
+import com.snaptask.app.data.preferences.FolderNames
 import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.reminder.TaskReminderScheduler
@@ -15,6 +16,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+// Giới hạn biến của SQLite (999) nên chia nhỏ danh sách id khi cập nhật hàng loạt.
+private const val RENAME_CHUNK_SIZE = 500
 
 class TaskRepositoryImpl internal constructor(
     private val taskDao: TaskDao,
@@ -66,6 +70,22 @@ class TaskRepositoryImpl internal constructor(
         }
         onTasksChanged()
         insertedId
+    }
+
+    override suspend fun createTasks(tasks: List<Task>): List<Long> = withContext(Dispatchers.IO) {
+        if (tasks.isEmpty()) return@withContext emptyList()
+        val ids = writeMutex.withLock {
+            val inserted = taskDao.insertTasks(tasks.map { TaskEntity.fromDomain(it) })
+            tasks.forEachIndexed { index, task ->
+                val id = inserted.getOrNull(index) ?: return@forEachIndexed
+                if (task.hasReminder && !task.isCompleted) {
+                    scheduleReminder(task.copy(id = id))
+                }
+            }
+            inserted
+        }
+        onTasksChanged()
+        ids
     }
 
     override suspend fun updateTask(task: Task): Unit = withContext(Dispatchers.IO) {
@@ -177,7 +197,13 @@ class TaskRepositoryImpl internal constructor(
     override suspend fun renameFolderTasks(oldName: String, newName: String): Unit = withContext(Dispatchers.IO) {
         if (oldName.isNotBlank() && newName.isNotBlank() && oldName != newName) {
             writeMutex.withLock {
-                taskDao.renameFolderTasks(oldName, newName)
+                // So khớp tên theo chuẩn tiếng Việt trong Kotlin (SQLite NOCASE chỉ lo A-Z), rồi cập nhật theo id.
+                val ids = taskDao.getAllTasksOnce()
+                    .filter { FolderNames.same(it.folderName, oldName) && it.folderName != newName }
+                    .map { it.id }
+                ids.chunked(RENAME_CHUNK_SIZE).forEach { chunk ->
+                    taskDao.updateFolderNameForIds(chunk, newName)
+                }
             }
             onTasksChanged()
         }

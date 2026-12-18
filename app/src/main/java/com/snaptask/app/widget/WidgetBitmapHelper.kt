@@ -1,5 +1,6 @@
 package com.snaptask.app.widget
 
+import com.snaptask.app.util.FileUtils
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -26,7 +27,7 @@ object WidgetBitmapHelper {
 
     fun loadOptimizedBitmap(path: String?, maxSize: Int = DEFAULT_WIDGET_SIZE): Bitmap? {
         if (path.isNullOrBlank()) return null
-        val file = File(path)
+        val file = FileUtils.toLocalFile(path) ?: return null
         if (!file.exists() || !file.isFile) return null
         val safeMax = maxSize.coerceIn(1, 512)
 
@@ -34,14 +35,14 @@ object WidgetBitmapHelper {
             val options = BitmapFactory.Options().apply {
                 inJustDecodeBounds = true
             }
-            BitmapFactory.decodeFile(path, options)
+            BitmapFactory.decodeFile(file.absolutePath, options)
             if (options.outWidth <= 0 || options.outHeight <= 0) return null
 
             options.inSampleSize = calculateSampleSize(options.outWidth, options.outHeight, safeMax)
             options.inJustDecodeBounds = false
             options.inPreferredConfig = Bitmap.Config.RGB_565
 
-            BitmapFactory.decodeFile(path, options)
+            BitmapFactory.decodeFile(file.absolutePath, options)
         } catch (_: Throwable) {
             null
         }

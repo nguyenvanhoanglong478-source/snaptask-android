@@ -53,6 +53,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE isCompleted = 0 AND reminderTime IS NOT NULL AND reminderTime > :now AND reminderType != 'NONE' ORDER BY reminderTime ASC")
     suspend fun getPendingTasksWithFutureReminder(now: Long): List<TaskEntity>
 
+    @Query("SELECT * FROM tasks WHERE isCompleted = 0 AND reminderTime IS NOT NULL AND reminderType != 'NONE' ORDER BY reminderTime ASC")
+    suspend fun getPendingTasksWithReminder(): List<TaskEntity>
+
     @Query("SELECT COUNT(*) FROM tasks WHERE isCompleted = 1")
     suspend fun getCompletedCount(): Int
 
@@ -61,6 +64,10 @@ interface TaskDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTask(task: TaskEntity): Long
+
+    /** Chèn hàng loạt trong một giao dịch Room (dùng khi khôi phục sao lưu). */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTasks(tasks: List<TaskEntity>): List<Long>
 
     @Update
     suspend fun updateTask(task: TaskEntity)
@@ -76,6 +83,9 @@ interface TaskDao {
 
     @Query("UPDATE tasks SET folderName = :newName WHERE folderName = :oldName")
     suspend fun renameFolderTasks(oldName: String, newName: String)
+
+    @Query("UPDATE tasks SET folderName = :newName WHERE id IN (:ids)")
+    suspend fun updateFolderNameForIds(ids: List<Long>, newName: String)
 
     @Delete
     suspend fun deleteTask(task: TaskEntity)

@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.board
 
+import com.snaptask.app.util.FileUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -519,10 +520,10 @@ private fun BoardTaskCard(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val beforeFile = remember(task.beforeImageUri) {
-        if (task.beforeImageUri.isNotBlank()) File(task.beforeImageUri) else null
+        FileUtils.toLocalFile(task.beforeImageUri)
     }
     val afterFile = remember(task.afterImageUri) {
-        if (!task.afterImageUri.isNullOrBlank()) File(task.afterImageUri) else null
+        FileUtils.toLocalFile(task.afterImageUri)
     }
     val hasBefore = rememberFileExists(task.beforeImageUri)
     val hasAfter = rememberFileExists(task.afterImageUri)

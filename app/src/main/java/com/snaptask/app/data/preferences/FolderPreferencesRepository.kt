@@ -58,6 +58,13 @@ data class FolderConfig(
     val repeatByTaskId: Map<Long, RepeatCadence>
 )
 
+/** Kết quả lưu thư mục: tên cũ (nếu đổi tên), tên mới, và cờ báo bị chặn vì trùng tên thư mục khác. */
+data class SaveFolderResult(
+    val oldNameIfRenamed: String?,
+    val newName: String,
+    val rejectedDuplicate: Boolean = false
+)
+
 // Persists custom folders, smart folder switches, and repeat cadence without altering Room schema v3.
 class FolderPreferencesRepository(context: Context) {
 
@@ -211,11 +218,18 @@ class FolderPreferencesRepository(context: Context) {
         iconKey: String,
         colorHex: Long,
         makeDefault: Boolean
-    ): Pair<String?, String> {
+    ): SaveFolderResult {
         val cleanName = rawName.trim().ifBlank { "Thư mục mới" }
         val cleanIcon = iconKey.ifBlank { ICON_KEYS.first() }
         val current = _configFlow.value.folders.toMutableList()
         var oldNameIfRenamed: String? = null
+
+        // Không cho đổi tên trùng với thư mục khác (so khớp tiếng Việt không phân biệt hoa/thường).
+        if (editingId != null &&
+            current.any { it.id != editingId && FolderNames.same(it.name, cleanName) }
+        ) {
+            return SaveFolderResult(null, cleanName, rejectedDuplicate = true)
+        }
 
         val cleared = if (makeDefault) {
             current.map { it.copy(isDefault = false) }.toMutableList()
@@ -225,7 +239,7 @@ class FolderPreferencesRepository(context: Context) {
             val idx = cleared.indexOfFirst { it.id == editingId }
             if (idx >= 0) {
                 val prev = cleared[idx]
-                if (!prev.name.equals(cleanName, ignoreCase = false)) {
+                if (prev.name != cleanName) {
                     oldNameIfRenamed = prev.name
                 }
                 cleared[idx] = prev.copy(
@@ -236,7 +250,7 @@ class FolderPreferencesRepository(context: Context) {
                 )
             }
         } else {
-            val existingSameName = cleared.indexOfFirst { it.name.equals(cleanName, ignoreCase = true) }
+            val existingSameName = cleared.indexOfFirst { FolderNames.same(it.name, cleanName) }
             if (existingSameName >= 0) {
                 val prev = cleared[existingSameName]
                 cleared[existingSameName] = prev.copy(
@@ -260,7 +274,7 @@ class FolderPreferencesRepository(context: Context) {
         val normalized = ensureSingleDefault(cleared)
         persistFolders(normalized)
         _configFlow.value = _configFlow.value.copy(folders = normalized)
-        return Pair(oldNameIfRenamed, cleanName)
+        return SaveFolderResult(oldNameIfRenamed, cleanName)
     }
 
     @Synchronized
@@ -271,7 +285,7 @@ class FolderPreferencesRepository(context: Context) {
         persistFolders(remaining)
         _configFlow.value = _configFlow.value.copy(folders = remaining)
         // Tasks belong to folders by name: if another folder still has this name, leave them there.
-        return target.name.takeIf { name -> remaining.none { it.name.equals(name, ignoreCase = true) } }
+        return target.name.takeIf { name -> remaining.none { FolderNames.same(it.name, name) } }
     }
 
     @Synchronized
@@ -281,7 +295,7 @@ class FolderPreferencesRepository(context: Context) {
         for (raw in taskFolderNames) {
             val name = raw.trim()
             if (name.isBlank() || name.equals(UNASSIGNED_FOLDER_NAME, ignoreCase = true)) continue
-            if (current.none { it.name.equals(name, ignoreCase = true) }) {
+            if (current.none { FolderNames.same(it.name, name) }) {
                 val color = COLOR_PRESETS[current.size % COLOR_PRESETS.size].hex
                 val icon = ICON_KEYS[current.size % ICON_KEYS.size]
                 current.add(
@@ -316,6 +330,16 @@ class FolderPreferencesRepository(context: Context) {
         _configFlow.value = _configFlow.value.copy(repeatByTaskId = next)
     }
 
+    /** Ghi nhiều chu kỳ lặp trong một lần persist (dùng khi khôi phục sao lưu). */
+    @Synchronized
+    fun setTaskRepeats(repeats: Map<Long, RepeatCadence>) {
+        val valid = repeats.filter { (id, cadence) -> id > 0L && cadence != RepeatCadence.NONE }
+        if (valid.isEmpty()) return
+        val next = _configFlow.value.repeatByTaskId.toMutableMap().apply { putAll(valid) }
+        persistRepeats(next)
+        _configFlow.value = _configFlow.value.copy(repeatByTaskId = next)
+    }
+
     @Synchronized
     fun removeTaskRepeat(taskId: Long) {
         if (taskId <= 0L) return
@@ -340,7 +364,7 @@ class FolderPreferencesRepository(context: Context) {
         for (folder in imported) {
             val cleanName = folder.name.trim()
             if (cleanName.isBlank() || cleanName.equals(UNASSIGNED_FOLDER_NAME, ignoreCase = true)) continue
-            if (current.none { it.name.equals(cleanName, ignoreCase = true) }) {
+            if (current.none { FolderNames.same(it.name, cleanName) }) {
                 current.add(
                     CustomFolder(
                         id = folder.id.ifBlank { "imp_${UUID.randomUUID().toString().take(8)}" },
