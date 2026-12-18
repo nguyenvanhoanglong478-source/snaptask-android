@@ -106,11 +106,8 @@ class NotionStackWidget : GlanceAppWidget(errorUiLayout = R.layout.widget_error_
                 initialValue = initialBitmap?.takeIf { !it.isRecycled },
                 photoKey
             ) {
-                if (photoKey == initialPhotoKey && initialBitmap != null && !initialBitmap.isRecycled) {
-                    value = initialBitmap
-                } else {
-                    value = withContext(Dispatchers.IO) { loadTopTaskBitmap(topTask) }
-                }
+                val reuseInitial = photoKey == initialPhotoKey && initialBitmap != null && !initialBitmap.isRecycled
+                value = if (reuseInitial) initialBitmap else withContext(Dispatchers.IO) { loadTopTaskBitmap(topTask) }
             }
 
             GlanceTheme {
