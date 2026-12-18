@@ -5,7 +5,9 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -102,12 +104,10 @@ class NotionStackWidget : GlanceAppWidget(errorUiLayout = R.layout.widget_error_
                 "${it.id}|${it.beforeImageUri}|${it.afterImageUri}|${it.isCompleted}"
             }
             // Decode ảnh trên Dispatchers.IO (không chặn luồng composition); giữ ảnh cũ trong lúc tải ảnh mới.
-            val bitmap by produceState<Bitmap?>(
-                initialValue = initialBitmap?.takeIf { !it.isRecycled },
-                photoKey
-            ) {
+            var bitmap by remember { mutableStateOf(initialBitmap?.takeIf { !it.isRecycled }) }
+            LaunchedEffect(photoKey) {
                 val reuseInitial = photoKey == initialPhotoKey && initialBitmap != null && !initialBitmap.isRecycled
-                value = if (reuseInitial) initialBitmap else withContext(Dispatchers.IO) { loadTopTaskBitmap(topTask) }
+                bitmap = if (reuseInitial) initialBitmap else withContext(Dispatchers.IO) { loadTopTaskBitmap(topTask) }
             }
 
             GlanceTheme {
