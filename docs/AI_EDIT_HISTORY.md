@@ -7,7 +7,7 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ## 2026-12-18 · Claude (Claude Code) · Phase 3: dọn hàm cục bộ, vá tiểu tiết, tablet, hạ tầng
 
-- **Nhánh:** `fix/phase3-polish-tablet-infra`, tách từ `main` tại `58c21dc`. Chưa gộp.
+- **Nhánh:** `fix/phase3-polish-tablet-infra`, tách từ `main` tại `58c21dc`. **Đã gộp vào `main`.**
 - **Ràng buộc giữ nguyên:** giao diện điện thoại (< 680dp), màu Vermilion Paper, thông số Liquid Glass; Room vẫn v4; không đổi `versionCode`/`versionName`; không thêm quyền `INTERNET`.
 - **Đã làm (đường dẫn tính từ `app/src/main/java/com/snaptask/app/`):**
   1. **5A-1** Bỏ 10 hàm cục bộ trong `@Composable` của gói `ui/`: `MainActivity.kt` (4: `requestNotificationPermissionIfNeeded`, `openAfterProofWithCheck`, `openTaskDetail`, `handleDockSelect`), `FolderManagerScreen.kt` (2), `ShareCardScreen.kt` (2), `HomeScreen.kt` (1), `CalendarScreen.kt` (1). Cộng với các hàm đã bỏ ở Phase 1 là toàn bộ. `CameraXEngine.capturePhoto` còn `restoreAfterCapture` nhưng nằm trong lớp điều khiển, không phải `@Composable`.
