@@ -103,30 +103,31 @@ fun FolderManagerScreen(
     onMoveFolder: (index: Int, delta: Int) -> Unit,
     onSaveFolder: (editingId: String?, name: String, iconKey: String, colorHex: Long, makeDefault: Boolean) -> Unit,
     onDeleteFolder: (id: String) -> Unit,
-    onExportBackup: ((Uri, String?) -> Unit)? = null,
+    onExportBackup: ((Uri) -> Unit)? = null,
+    onStageExportPassword: (String?) -> Unit = {},
+    onExportProtectedBackup: ((Uri) -> Unit)? = null,
     onImportBackup: ((Uri) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // Mật khẩu chỉ giữ trong bộ nhớ tới khi người dùng chọn xong nơi lưu, không đưa vào saved state.
+    // Mật khẩu được giao cho ViewModel giữ trong RAM (sống qua xoay màn hình), không nằm trong UI state.
     var showExportDialog by remember { mutableStateOf(false) }
-    var pendingExportPassword by remember { mutableStateOf<String?>(null) }
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
         if (uri != null) {
-            onExportBackup?.invoke(uri, null)
+            onExportBackup?.invoke(uri)
         }
     }
     val exportProtectedBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
-        val password = pendingExportPassword
-        pendingExportPassword = null
-        if (uri != null && !password.isNullOrEmpty()) {
-            onExportBackup?.invoke(uri, password)
+        if (uri != null) {
+            onExportProtectedBackup?.invoke(uri)
+        } else {
+            onStageExportPassword(null)
         }
     }
     val importBackupLauncher = rememberLauncherForActivityResult(
@@ -207,7 +208,7 @@ fun FolderManagerScreen(
             },
             onExportProtected = { password ->
                 showExportDialog = false
-                pendingExportPassword = password
+                onStageExportPassword(password)
                 val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
                 exportProtectedBackupLauncher.launch("snaptask_backup_$stamp.snaptask")
             }

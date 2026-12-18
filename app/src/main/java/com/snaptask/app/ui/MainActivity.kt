@@ -534,6 +534,8 @@ class MainActivity : ComponentActivity() {
                             onSaveFolder = viewModel::saveFolder,
                             onDeleteFolder = viewModel::deleteFolder,
                             onExportBackup = viewModel::exportBackup,
+                            onStageExportPassword = viewModel::stageExportPassword,
+                            onExportProtectedBackup = viewModel::exportProtectedBackup,
                             onImportBackup = viewModel::importBackup,
                             onDismissBackupReminder = viewModel::dismissBackupReminder
                         )

@@ -14,6 +14,7 @@ import com.snaptask.app.data.repository.TaskRepository
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.util.BackupAuthException
 import com.snaptask.app.util.BackupManager
+import com.snaptask.app.util.OneShotSecret
 import com.snaptask.app.util.DateTimeUtils
 import com.snaptask.app.util.FileUtils
 import com.snaptask.app.widget.SnapTaskWidgetUpdater
@@ -330,6 +331,29 @@ class SnapTaskViewModel(
 
     fun dismissBackupReminder() {
         folderPrefs.dismissBackupReminder(System.currentTimeMillis())
+    }
+
+    // Mật khẩu xuất sao lưu chỉ sống trong RAM của ViewModel (qua xoay màn hình lúc SAF mở), dùng 1 lần.
+    private val pendingExportPassword = OneShotSecret()
+
+    fun stageExportPassword(password: String?) = pendingExportPassword.stage(password)
+
+    fun consumeExportPassword(): String? = pendingExportPassword.consume()
+
+    /**
+     * Kết quả SAF của luồng xuất có mật khẩu. Nếu phiên mật khẩu đã mất (vd. tiến trình bị kill lúc SAF mở)
+     * thì tuyệt đối không ghi tệp không mã hóa: xóa tệp rỗng vừa tạo và báo người dùng.
+     */
+    fun exportProtectedBackup(destinationUri: Uri) {
+        val password = consumeExportPassword()
+        if (password.isNullOrEmpty()) {
+            runCatching {
+                android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, destinationUri)
+            }
+            emitFeedback("Phiên đặt mật khẩu đã hết, bạn hãy chọn Xuất sao lưu lại nhé.")
+            return
+        }
+        exportBackup(destinationUri, password)
     }
 
     fun cancelRestorePrompt() {

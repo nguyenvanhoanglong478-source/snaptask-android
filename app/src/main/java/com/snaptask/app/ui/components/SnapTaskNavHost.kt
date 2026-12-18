@@ -76,7 +76,9 @@ fun SnapTaskNavHost(
     onMoveFolder: (Int, Int) -> Unit,
     onSaveFolder: (String?, String, String, Long, Boolean) -> Unit,
     onDeleteFolder: (String) -> Unit,
-    onExportBackup: (Uri, String?) -> Unit,
+    onExportBackup: (Uri) -> Unit,
+    onStageExportPassword: (String?) -> Unit,
+    onExportProtectedBackup: (Uri) -> Unit,
     onImportBackup: (Uri) -> Unit,
     onDismissBackupReminder: () -> Unit
 ) {
@@ -179,6 +181,8 @@ fun SnapTaskNavHost(
                                     onSaveFolder = onSaveFolder,
                                     onDeleteFolder = onDeleteFolder,
                                     onExportBackup = onExportBackup,
+                                    onStageExportPassword = onStageExportPassword,
+                                    onExportProtectedBackup = onExportProtectedBackup,
                                     onImportBackup = onImportBackup
                                 )
                             }

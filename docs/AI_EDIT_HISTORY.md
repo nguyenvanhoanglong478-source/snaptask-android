@@ -16,7 +16,9 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
   4. `data/preferences/FolderPreferencesRepository.kt`: `FolderConfig.lastBackupAtMillis`, `backupReminderDismissedAtMillis` (SharedPreferences, không đụng Room), `recordBackupSuccess`, `dismissBackupReminder`.
   5. `ui/SnapTaskViewModel.kt`: `exportBackup(uri, password)` ghi mốc sao lưu khi thành công; `importBackup(uri, password)` hỏi mật khẩu qua `restorePrompt` (`RestorePrompt`), sai mật khẩu thì giữ hộp thoại và báo lỗi; `dismissBackupReminder`, `cancelRestorePrompt`.
   6. UI: `ui/screens/folders/BackupDialogs.kt` (mới: hộp thoại chọn xuất nhanh `.zip` hoặc đặt mật khẩu `.snaptask`, tối thiểu 4 ký tự, ô xác nhận, nút Hiện/Ẩn, dòng cảnh báo không lưu mật khẩu; hộp thoại nhập mật khẩu khi khôi phục), `FolderManagerScreen.kt` (hai launcher `CreateDocument`: `application/zip` và `application/octet-stream`), `MainActivity.kt` (hiện hộp thoại khôi phục), `SnapTaskNavHost.kt`, `HomeScreen.kt` + `home/components/BackupReminderBanner.kt` (thẻ nhỏ đầu danh sách với "Sao lưu ngay" mở màn Thư mục và "Để sau").
+  7. Vá edge case bảo mật: mật khẩu xuất được giao cho `SnapTaskViewModel` giữ trong RAM (`stageExportPassword` / `consumeExportPassword`, qua `util/OneShotSecret.kt`, dùng 1 lần, không vào `SavedStateHandle`/Bundle) nên sống qua xoay màn hình lúc SAF mở. `exportProtectedBackup(uri)`: nếu mất phiên mật khẩu (vd. tiến trình bị kill) thì KHÔNG ghi tệp, xoá tệp SAF rỗng bằng `DocumentsContract.deleteDocument` và báo "Phiên đặt mật khẩu đã hết, bạn hãy chọn Xuất sao lưu lại nhé."; không bao giờ xuất `.snaptask` không mã hoá.
 - **Cần giữ:**
+  - Luồng `.snaptask` không được phép rơi về xuất không mã hoá khi thiếu mật khẩu.
   - Không bao giờ lưu mật khẩu; mật khẩu chỉ đi qua bộ nhớ và được xoá mảng sau khi dùng.
   - Đổi header/định dạng container phải tăng `VERSION` và vẫn đọc được bản cũ.
   - Tệp không có magic `SNPTKENC` luôn được coi là `.zip` thường.
