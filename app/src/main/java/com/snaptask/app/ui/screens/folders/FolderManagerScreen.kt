@@ -104,17 +104,30 @@ fun FolderManagerScreen(
     onSaveFolder: (editingId: String?, name: String, iconKey: String, colorHex: Long, makeDefault: Boolean) -> Unit,
     onDeleteFolder: (id: String) -> Unit,
     onExportBackup: ((Uri) -> Unit)? = null,
+    onStageExportPassword: (String?) -> Unit = {},
+    onExportProtectedBackup: ((Uri) -> Unit)? = null,
     onImportBackup: ((Uri) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // Mật khẩu được giao cho ViewModel giữ trong RAM (sống qua xoay màn hình), không nằm trong UI state.
+    var showExportDialog by remember { mutableStateOf(false) }
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
         if (uri != null) {
             onExportBackup?.invoke(uri)
+        }
+    }
+    val exportProtectedBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        if (uri != null) {
+            onExportProtectedBackup?.invoke(uri)
+        } else {
+            onStageExportPassword(null)
         }
     }
     val importBackupLauncher = rememberLauncherForActivityResult(
@@ -183,6 +196,23 @@ fun FolderManagerScreen(
         editMakeDefault = folder.isDefault
         confirmingDelete = false
         showEditorSheet = true
+    }
+
+    if (showExportDialog) {
+        BackupExportDialog(
+            onDismiss = { showExportDialog = false },
+            onExportPlain = {
+                showExportDialog = false
+                val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+                exportBackupLauncher.launch("snaptask_backup_$stamp.zip")
+            },
+            onExportProtected = { password ->
+                showExportDialog = false
+                onStageExportPassword(password)
+                val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+                exportProtectedBackupLauncher.launch("snaptask_backup_$stamp.snaptask")
+            }
+        )
     }
 
     val listState = rememberLazyListState()
@@ -725,7 +755,7 @@ fun FolderManagerScreen(
                             .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp)
                     ) {
                         Text(
-                            text = "SAO LƯU & KHÔI PHỤC CỤC BỘ (.ZIP)",
+                            text = "SAO LƯU & KHÔI PHỤC CỤC BỘ",
                             color = colors.textMuted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -743,7 +773,7 @@ fun FolderManagerScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = "Đóng gói toàn bộ công việc, thư mục và ảnh Trước / Sau thành 1 tệp .zip lưu hoàn toàn trên máy của bạn.",
+                                text = "Đóng gói toàn bộ công việc, thư mục và ảnh Trước / Sau thành 1 tệp lưu hoàn toàn trên máy của bạn. Có thể đặt mật khẩu để mã hóa tệp.",
                                 color = colors.textSecondary,
                                 fontSize = 12.sp,
                                 lineHeight = 18.sp
@@ -771,8 +801,7 @@ fun FolderManagerScreen(
                                                 indication = null,
                                                 role = Role.Button
                                             ) {
-                                                val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
-                                                exportBackupLauncher.launch("snaptask_backup_$stamp.zip")
+                                                showExportDialog = true
                                             }
                                             .padding(horizontal = 12.dp),
                                         horizontalArrangement = Arrangement.Center,
@@ -786,7 +815,7 @@ fun FolderManagerScreen(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "Sao lưu (.zip)",
+                                            text = "Sao lưu",
                                             color = colors.onFlash,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.ExtraBold,

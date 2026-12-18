@@ -13,6 +13,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.io.PushbackInputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -47,37 +48,137 @@ object BackupManager {
     internal const val MAX_SINGLE_PHOTO_BYTES = 15L * 1024 * 1024
     internal const val MAX_TOTAL_UNCOMPRESSED_BYTES = 256L * 1024 * 1024
 
+    private const val TEMP_PREFIX = "snaptask_backup_"
+    private const val TEMP_SUFFIX = ".tmp"
+
+    /** [password] rỗng/null: xuất `.zip` thường như cũ; có mật khẩu: bọc bằng [BackupCrypto]. */
     fun exportToUri(
         context: Context,
         destinationUri: Uri,
         tasks: List<Task>,
         folders: List<CustomFolder>,
-        repeatByTaskId: Map<Long, RepeatCadence>
+        repeatByTaskId: Map<Long, RepeatCadence>,
+        password: CharArray? = null
     ): BackupExportResult {
         val output = context.contentResolver.openOutputStream(destinationUri)
             ?: throw IllegalStateException("Không thể mở tệp đích để ghi bản sao lưu.")
         output.use { stream ->
-            return exportToZipStream(
-                tasks = tasks,
-                folders = folders,
-                repeatByTaskId = repeatByTaskId,
-                outputStream = stream
-            )
+            return if (password == null || password.isEmpty()) {
+                exportToZipStream(
+                    tasks = tasks,
+                    folders = folders,
+                    repeatByTaskId = repeatByTaskId,
+                    outputStream = stream
+                )
+            } else {
+                exportEncrypted(tasks, folders, repeatByTaskId, stream, password, context.cacheDir)
+            }
         }
     }
 
+    /** Nén `.zip` ra file tạm trong [tempDir] rồi mã hóa streaming; file tạm luôn bị xóa. */
+    internal fun exportEncrypted(
+        tasks: List<Task>,
+        folders: List<CustomFolder>,
+        repeatByTaskId: Map<Long, RepeatCadence>,
+        outputStream: OutputStream,
+        password: CharArray,
+        tempDir: File
+    ): BackupExportResult {
+        cleanupOrphanTempFiles(tempDir)
+        val temp = File.createTempFile(TEMP_PREFIX, TEMP_SUFFIX, tempDir)
+        try {
+            val result = FileOutputStream(temp).use { zipOut ->
+                exportToZipStream(tasks, folders, repeatByTaskId, zipOut)
+            }
+            FileInputStream(temp).use { zipIn ->
+                BackupCrypto.encryptStream(zipIn.buffered(), outputStream, password)
+            }
+            outputStream.flush()
+            return result
+        } finally {
+            runCatching { temp.delete() }
+            cleanupOrphanTempFiles(tempDir)
+        }
+    }
+
+    /** Chỉ đọc 8 byte đầu để biết tệp có phải bản sao lưu mã hóa không. */
+    fun isEncryptedBackup(context: Context, uri: Uri): Boolean {
+        val input = context.contentResolver.openInputStream(uri) ?: return false
+        input.use { stream ->
+            val prefix = ByteArray(8)
+            var read = 0
+            while (read < prefix.size) {
+                val n = stream.read(prefix, read, prefix.size - read)
+                if (n < 0) break
+                read += n
+            }
+            return read == prefix.size && BackupCrypto.hasEncryptedHeader(prefix)
+        }
+    }
+
+    /**
+     * Tệp không có magic `SNPTKENC` được đọc như `.zip` cũ (không cần mật khẩu).
+     * Tệp mã hóa mà thiếu/sai mật khẩu ném [BackupAuthException], dữ liệu hiện có không bị đụng tới.
+     */
     fun importFromUri(
         context: Context,
-        sourceUri: Uri
+        sourceUri: Uri,
+        password: CharArray? = null
     ): BackupImportPayload {
         val input = context.contentResolver.openInputStream(sourceUri)
             ?: throw IllegalStateException("Không thể mở tệp sao lưu đã chọn.")
         input.use { stream ->
-            return importFromZipStream(
+            return importAuto(
                 inputStream = stream,
-                targetSnapsDir = FileUtils.getSnapsDirectory(context)
+                targetSnapsDir = FileUtils.getSnapsDirectory(context),
+                password = password,
+                tempDir = context.cacheDir
             )
         }
+    }
+
+    internal fun importAuto(
+        inputStream: InputStream,
+        targetSnapsDir: File,
+        password: CharArray?,
+        tempDir: File,
+        limits: BackupLimits = BackupLimits()
+    ): BackupImportPayload {
+        val pushback = PushbackInputStream(inputStream, 8)
+        val prefix = ByteArray(8)
+        var read = 0
+        while (read < prefix.size) {
+            val n = pushback.read(prefix, read, prefix.size - read)
+            if (n < 0) break
+            read += n
+        }
+        if (read > 0) pushback.unread(prefix, 0, read)
+        val encrypted = read == prefix.size && BackupCrypto.hasEncryptedHeader(prefix)
+        if (!encrypted) {
+            return importFromZipStream(pushback, targetSnapsDir, limits)
+        }
+        if (password == null || password.isEmpty()) {
+            throw BackupAuthException("Bản sao lưu này được bảo vệ bằng mật khẩu.")
+        }
+        cleanupOrphanTempFiles(tempDir)
+        val temp = File.createTempFile(TEMP_PREFIX, TEMP_SUFFIX, tempDir)
+        try {
+            FileOutputStream(temp).use { out ->
+                BackupCrypto.decryptStream(pushback, out.buffered(), password)
+            }
+            return FileInputStream(temp).use { zipIn ->
+                importFromZipStream(zipIn, targetSnapsDir, limits)
+            }
+        } finally {
+            runCatching { temp.delete() }
+            cleanupOrphanTempFiles(tempDir)
+        }
+    }
+
+    internal fun cleanupOrphanTempFiles(dir: File) {
+        dir.listFiles { f -> f.isFile && f.name.startsWith(TEMP_PREFIX) && f.name.endsWith(TEMP_SUFFIX) }
+            ?.forEach { runCatching { it.delete() } }
     }
 
     fun exportToZipStream(

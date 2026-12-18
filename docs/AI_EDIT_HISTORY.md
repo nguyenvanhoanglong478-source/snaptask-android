@@ -5,6 +5,28 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-18 · Claude (Claude Code) · Bước 5B: mã hoá sao lưu bằng mật khẩu tuỳ chọn + nhắc sao lưu định kỳ
+
+- **Nhánh:** `feat/backup-encryption-reminder`, tách từ `main` tại `f424f66`. **Chưa gộp vào `main`.**
+- **Ràng buộc giữ nguyên:** không thêm thư viện, Room vẫn v4 (`app/schemas/` không đổi), không đổi `versionCode`/`versionName`, không thêm quyền `INTERNET`, màu Vermilion Paper và thông số Liquid Glass; không có `fun` cục bộ trong `@Composable`.
+- **Đã làm (đường dẫn tính từ `app/src/main/java/com/snaptask/app/`):**
+  1. `util/BackupCrypto.kt` (mới): PBKDF2-HMAC-SHA256 tự cài bằng `Mac` (vì `PBKDF2WithHmacSHA256` thiếu ở API 24–25), mặc định 120.000 vòng, khi giải mã chỉ nhận 10.000..600.000. Container: header 41 byte (`SNPTKENC`, version 1, iterations, salt 16, baseNonce 12) rồi các chunk 64 KiB AES-256-GCM; nonce = baseNonce XOR chỉ số chunk; AAD = header + chỉ số + cờ chunk cuối nên cắt cụt, đảo chunk, chèn rác đều bị phát hiện. Trần giải mã 260 MiB. Sai mật khẩu / tệp bị sửa ném `BackupAuthException`. Khoá và mật khẩu trung gian luôn `fill(0)` trong `finally`.
+  2. `util/BackupManager.kt`: `exportToUri(..., password)` (rỗng = `.zip` thường như cũ; có mật khẩu = nén ra file tạm trong `cacheDir` rồi mã hoá streaming), `isEncryptedBackup(context, uri)` (chỉ đọc 8 byte đầu), `importFromUri(..., password)` (không có magic = giải nén `.zip` cũ, tương thích ngược; có magic = giải mã ra file tạm rồi đi qua đúng pipeline chống Zip Slip/Zip Bomb và rollback ảnh). File tạm `snaptask_backup_*.tmp` luôn bị xoá trong `finally`, kể cả file mồ côi cũ.
+  3. `util/BackupReminderPolicy.kt` (mới): `shouldRemindBackup` thuần JVM (ít nhất 3 việc; 14 ngày kể từ lần sao lưu cuối, hoặc từ việc cũ nhất nếu chưa sao lưu; "Để sau" ẩn 7 ngày).
+  4. `data/preferences/FolderPreferencesRepository.kt`: `FolderConfig.lastBackupAtMillis`, `backupReminderDismissedAtMillis` (SharedPreferences, không đụng Room), `recordBackupSuccess`, `dismissBackupReminder`.
+  5. `ui/SnapTaskViewModel.kt`: `exportBackup(uri, password)` ghi mốc sao lưu khi thành công; `importBackup(uri, password)` hỏi mật khẩu qua `restorePrompt` (`RestorePrompt`), sai mật khẩu thì giữ hộp thoại và báo lỗi; `dismissBackupReminder`, `cancelRestorePrompt`.
+  6. UI: `ui/screens/folders/BackupDialogs.kt` (mới: hộp thoại chọn xuất nhanh `.zip` hoặc đặt mật khẩu `.snaptask`, tối thiểu 4 ký tự, ô xác nhận, nút Hiện/Ẩn, dòng cảnh báo không lưu mật khẩu; hộp thoại nhập mật khẩu khi khôi phục), `FolderManagerScreen.kt` (hai launcher `CreateDocument`: `application/zip` và `application/octet-stream`), `MainActivity.kt` (hiện hộp thoại khôi phục), `SnapTaskNavHost.kt`, `HomeScreen.kt` + `home/components/BackupReminderBanner.kt` (thẻ nhỏ đầu danh sách với "Sao lưu ngay" mở màn Thư mục và "Để sau").
+  7. Vá edge case bảo mật: mật khẩu xuất được giao cho `SnapTaskViewModel` giữ trong RAM (`stageExportPassword` / `consumeExportPassword`, qua `util/OneShotSecret.kt`, dùng 1 lần, không vào `SavedStateHandle`/Bundle) nên sống qua xoay màn hình lúc SAF mở. `exportProtectedBackup(uri)`: nếu mất phiên mật khẩu (vd. tiến trình bị kill) thì KHÔNG ghi tệp, xoá tệp SAF rỗng bằng `DocumentsContract.deleteDocument` và báo "Phiên đặt mật khẩu đã hết, bạn hãy chọn Xuất sao lưu lại nhé."; không bao giờ xuất `.snaptask` không mã hoá.
+- **Cần giữ:**
+  - Luồng `.snaptask` không được phép rơi về xuất không mã hoá khi thiếu mật khẩu.
+  - Không bao giờ lưu mật khẩu; mật khẩu chỉ đi qua bộ nhớ và được xoá mảng sau khi dùng.
+  - Đổi header/định dạng container phải tăng `VERSION` và vẫn đọc được bản cũ.
+  - Tệp không có magic `SNPTKENC` luôn được coi là `.zip` thường.
+  - Quên mật khẩu thì không khôi phục được tệp `.snaptask`; app không có cách mở khoá.
+- **Kiểm tra:** `BackupCryptoTest` và `BackupReminderPolicyTest` (25 test) đã biên dịch và chạy cục bộ bằng compiler Kotlin 2.0.21 + JUnit, đều qua; các test còn lại (`BackupManagerTest` mới, unit test, lint, `assembleDebug`) chạy trên CI vì máy này không có Android SDK. Chưa chạy thử trên máy thật.
+
+---
+
 ## 2026-12-18 · Claude (Claude Code) · Phase 3: dọn hàm cục bộ, vá tiểu tiết, tablet, hạ tầng
 
 - **Nhánh:** `fix/phase3-polish-tablet-infra`, tách từ `main` tại `58c21dc`. **Đã gộp vào `main`.**
@@ -134,6 +156,6 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 - [ ] **Keystore phát hành** (chủ dự án tự làm): thêm secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`. Sao lưu `.zip` trong app trước khi chuyển sang bản ký khoá mới.
 - [x] Nhắc việc đến giờ lúc máy tắt: nay nhắc bù trong 24 giờ khi khởi động lại (Phase 2).
 - [x] Chưa có quyền báo thức chính xác: bộ lập lịch dự phòng an toàn và hộp thoại nhắc giờ có dòng hướng dẫn bật quyền, cả chế độ Thông báo (Phase 3).
-- [ ] File sao lưu `.zip` không mã hoá.
+- [x] File sao lưu `.zip` không mã hoá: nay có tuỳ chọn đặt mật khẩu, mã hoá AES-256-GCM, đuôi `.snaptask` (Bước 5B).
 - [x] Đổi tên thư mục trùng thư mục khác: đã chặn, so khớp tiếng Việt qua `FolderNames` (Phase 2).
 - [ ] Tách các file màn hình lớn, chuyển chữ sang `strings.xml` (hoãn vì đụng đến giao diện).

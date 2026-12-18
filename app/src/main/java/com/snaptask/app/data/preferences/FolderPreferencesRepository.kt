@@ -55,7 +55,9 @@ data class FolderConfig(
     val folders: List<CustomFolder>,
     val smartUrgentEnabled: Boolean,
     val smartProofEnabled: Boolean,
-    val repeatByTaskId: Map<Long, RepeatCadence>
+    val repeatByTaskId: Map<Long, RepeatCadence>,
+    val lastBackupAtMillis: Long = 0L,
+    val backupReminderDismissedAtMillis: Long = 0L
 )
 
 /** Kết quả lưu thư mục: tên cũ (nếu đổi tên), tên mới, và cờ báo bị chặn vì trùng tên thư mục khác. */
@@ -87,6 +89,8 @@ class FolderPreferencesRepository(context: Context) {
         private const val KEY_SMART_URGENT = "smart_urgent_enabled"
         private const val KEY_SMART_PROOF = "smart_proof_enabled"
         private const val KEY_REPEAT_JSON = "task_repeat_json"
+        private const val KEY_LAST_BACKUP_AT = "last_backup_at_millis"
+        private const val KEY_BACKUP_REMINDER_DISMISSED_AT = "backup_reminder_dismissed_at_millis"
     }
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -151,6 +155,8 @@ class FolderPreferencesRepository(context: Context) {
             folders = ensureSingleDefault(folders),
             smartUrgentEnabled = prefs.getBoolean(KEY_SMART_URGENT, true),
             smartProofEnabled = prefs.getBoolean(KEY_SMART_PROOF, true),
+            lastBackupAtMillis = prefs.getLong(KEY_LAST_BACKUP_AT, 0L),
+            backupReminderDismissedAtMillis = prefs.getLong(KEY_BACKUP_REMINDER_DISMISSED_AT, 0L),
             repeatByTaskId = repeatMap
         )
     }
@@ -185,6 +191,26 @@ class FolderPreferencesRepository(context: Context) {
             }
         }
         prefs.edit().putString(KEY_REPEAT_JSON, obj.toString()).apply()
+    }
+
+    /** Ghi nhận xuất sao lưu thành công; đồng thời xóa mốc "Để sau". */
+    @Synchronized
+    fun recordBackupSuccess(nowMillis: Long) {
+        prefs.edit()
+            .putLong(KEY_LAST_BACKUP_AT, nowMillis)
+            .putLong(KEY_BACKUP_REMINDER_DISMISSED_AT, 0L)
+            .apply()
+        _configFlow.value = _configFlow.value.copy(
+            lastBackupAtMillis = nowMillis,
+            backupReminderDismissedAtMillis = 0L
+        )
+    }
+
+    /** "Để sau": ẩn banner nhắc sao lưu trong 7 ngày. */
+    @Synchronized
+    fun dismissBackupReminder(nowMillis: Long) {
+        prefs.edit().putLong(KEY_BACKUP_REMINDER_DISMISSED_AT, nowMillis).apply()
+        _configFlow.value = _configFlow.value.copy(backupReminderDismissedAtMillis = nowMillis)
     }
 
     @Synchronized

@@ -12,7 +12,9 @@ import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.data.repository.TaskRepository
 import com.snaptask.app.domain.model.Task
+import com.snaptask.app.util.BackupAuthException
 import com.snaptask.app.util.BackupManager
+import com.snaptask.app.util.OneShotSecret
 import com.snaptask.app.util.DateTimeUtils
 import com.snaptask.app.util.FileUtils
 import com.snaptask.app.widget.SnapTaskWidgetUpdater
@@ -37,6 +39,13 @@ data class SnapTaskFeedback(
     val onDismissWithoutAction: (() -> Unit)? = null
 )
 
+/** Trạng thái hộp thoại nhập mật khẩu khi khôi phục tệp mã hóa. */
+data class RestorePrompt(
+    val uri: Uri,
+    val wrongPassword: Boolean,
+    val isWorking: Boolean = false
+)
+
 class SnapTaskViewModel(
     private val appContext: Context,
     private val repository: TaskRepository,
@@ -53,6 +62,10 @@ class SnapTaskViewModel(
         )
 
     val folderConfig: StateFlow<FolderConfig> = folderPrefs.configFlow
+
+    private val _restorePrompt = MutableStateFlow<RestorePrompt?>(null)
+    /** Khác null khi tệp khôi phục được mã hóa và cần (hoặc nhập lại) mật khẩu. */
+    val restorePrompt: StateFlow<RestorePrompt?> = _restorePrompt.asStateFlow()
 
     private val _themeMode = MutableStateFlow(
         themePrefs.getString(KEY_THEME_MODE, THEME_SYSTEM) ?: THEME_SYSTEM
@@ -291,27 +304,94 @@ class SnapTaskViewModel(
         }
     }
 
-    fun exportBackup(destinationUri: Uri) {
+    fun exportBackup(destinationUri: Uri, password: String? = null) {
         launchSafely("Sao lưu thất bại. Vui lòng kiểm tra bộ nhớ thiết bị và thử lại.") {
-            val result = withContext(Dispatchers.IO) {
-                val allTasks = repository.getAllTasksOnce()
-                val config = folderPrefs.configFlow.value
-                BackupManager.exportToUri(
-                    context = appContext,
-                    destinationUri = destinationUri,
-                    tasks = allTasks,
-                    folders = config.folders,
-                    repeatByTaskId = config.repeatByTaskId
-                )
+            val passwordChars = password?.takeIf { it.isNotEmpty() }?.toCharArray()
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    val allTasks = repository.getAllTasksOnce()
+                    val config = folderPrefs.configFlow.value
+                    BackupManager.exportToUri(
+                        context = appContext,
+                        destinationUri = destinationUri,
+                        tasks = allTasks,
+                        folders = config.folders,
+                        repeatByTaskId = config.repeatByTaskId,
+                        password = passwordChars
+                    )
+                }
+            } finally {
+                passwordChars?.fill('\u0000')
             }
-            emitFeedback("Đã sao lưu ${result.taskCount} việc và ${result.photoCount} ảnh!")
+            folderPrefs.recordBackupSuccess(System.currentTimeMillis())
+            val protectedNote = if (passwordChars != null) " (có mật khẩu)" else ""
+            emitFeedback("Đã sao lưu ${result.taskCount} việc và ${result.photoCount} ảnh$protectedNote!")
         }
     }
 
-    fun importBackup(sourceUri: Uri) {
+    fun dismissBackupReminder() {
+        folderPrefs.dismissBackupReminder(System.currentTimeMillis())
+    }
+
+    // Mật khẩu xuất sao lưu chỉ sống trong RAM của ViewModel (qua xoay màn hình lúc SAF mở), dùng 1 lần.
+    private val pendingExportPassword = OneShotSecret()
+
+    fun stageExportPassword(password: String?) = pendingExportPassword.stage(password)
+
+    fun consumeExportPassword(): String? = pendingExportPassword.consume()
+
+    /**
+     * Kết quả SAF của luồng xuất có mật khẩu. Nếu phiên mật khẩu đã mất (vd. tiến trình bị kill lúc SAF mở)
+     * thì tuyệt đối không ghi tệp không mã hóa: xóa tệp rỗng vừa tạo và báo người dùng.
+     */
+    fun exportProtectedBackup(destinationUri: Uri) {
+        val password = consumeExportPassword()
+        if (password.isNullOrEmpty()) {
+            runCatching {
+                android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, destinationUri)
+            }
+            emitFeedback("Phiên đặt mật khẩu đã hết, bạn hãy chọn Xuất sao lưu lại nhé.")
+            return
+        }
+        exportBackup(destinationUri, password)
+    }
+
+    fun cancelRestorePrompt() {
+        _restorePrompt.value = null
+    }
+
+    fun importBackup(sourceUri: Uri, password: String? = null) {
         launchSafely("Khôi phục thất bại. Tệp sao lưu không hợp lệ hoặc bị hỏng.") {
+            val passwordChars = password?.takeIf { it.isNotEmpty() }?.toCharArray()
+            try {
+                importBackupInternal(sourceUri, passwordChars)
+            } catch (t: Throwable) {
+                if (t is BackupAuthException && passwordChars != null) {
+                    // Sai mật khẩu: giữ hộp thoại, báo lỗi để nhập lại mà không phải chọn lại tệp.
+                    _restorePrompt.value = RestorePrompt(sourceUri, wrongPassword = true)
+                    return@launchSafely
+                }
+                _restorePrompt.value = null
+                throw t
+            } finally {
+                passwordChars?.fill('\u0000')
+            }
+        }
+    }
+
+    private suspend fun importBackupInternal(sourceUri: Uri, passwordChars: CharArray?) {
+        run {
+            if (passwordChars == null) {
+                val encrypted = withContext(Dispatchers.IO) { BackupManager.isEncryptedBackup(appContext, sourceUri) }
+                if (encrypted) {
+                    _restorePrompt.value = RestorePrompt(sourceUri, wrongPassword = false)
+                    return
+                }
+            } else {
+                _restorePrompt.value = RestorePrompt(sourceUri, wrongPassword = false, isWorking = true)
+            }
             val summary = withContext(Dispatchers.IO) {
-                val payload = BackupManager.importFromUri(appContext, sourceUri)
+                val payload = BackupManager.importFromUri(appContext, sourceUri, passwordChars)
                 folderPrefs.mergeImportedFolders(payload.folders)
                 val existing = repository.getAllTasksOnce()
                 val existingKeys = existing.map { Triple(it.title.trim().lowercase(), it.createdAt, FolderNames.normalize(it.folderName)) }.toHashSet()
@@ -348,6 +428,7 @@ class SnapTaskViewModel(
                 val importedCount = createdIds.size
                 Triple(importedCount, skippedCount, payload.photoCount)
             }
+            _restorePrompt.value = null
             SnapTaskWidgetUpdater.requestUpdate(appContext)
             val (imported, skipped, photos) = summary
             val msg = if (skipped > 0) {

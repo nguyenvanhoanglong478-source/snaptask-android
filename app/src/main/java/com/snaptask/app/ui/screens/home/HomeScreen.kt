@@ -75,6 +75,7 @@ import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.SnapMotion
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
+import com.snaptask.app.ui.screens.home.components.BackupReminderBanner
 import com.snaptask.app.ui.screens.home.components.CompletedBentoTile
 import com.snaptask.app.ui.screens.home.components.CompletionProofBottomSheet
 import com.snaptask.app.ui.screens.home.components.FeedEmptyCard
@@ -85,6 +86,7 @@ import com.snaptask.app.ui.screens.home.components.QuickNoteFeedCard
 import com.snaptask.app.ui.screens.home.components.WeekStripRow
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
+import com.snaptask.app.util.BackupReminderPolicy
 import com.snaptask.app.util.DateTimeUtils
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -122,6 +124,9 @@ fun HomeScreen(
     smartUrgentEnabled: Boolean,
     smartProofEnabled: Boolean,
     repeatByTaskId: Map<Long, RepeatCadence>,
+    lastBackupAtMillis: Long,
+    backupReminderDismissedAtMillis: Long,
+    onDismissBackupReminder: () -> Unit,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onOpenCamera: () -> Unit,
@@ -153,6 +158,23 @@ fun HomeScreen(
 
     var stampedTaskId by remember { mutableLongStateOf(-1L) }
     val stampScale = remember { Animatable(0f) }
+
+    val oldestTaskCreatedAt = remember(tasks) { tasks.minOfOrNull { it.createdAt } }
+    val showBackupReminder = remember(
+        tasks.size,
+        oldestTaskCreatedAt,
+        lastBackupAtMillis,
+        backupReminderDismissedAtMillis,
+        nowBucketMillis / 3_600_000L
+    ) {
+        BackupReminderPolicy.shouldRemindBackup(
+            taskCount = tasks.size,
+            oldestTaskCreatedAt = oldestTaskCreatedAt,
+            lastBackupAt = lastBackupAtMillis,
+            dismissedAt = backupReminderDismissedAtMillis,
+            nowMillis = nowBucketMillis
+        )
+    }
 
     val folderByName = remember(folders) {
         folders.associateBy { it.name.lowercase(Locale.getDefault()) }
@@ -346,6 +368,15 @@ fun HomeScreen(
                 bottom = 112.dp
             )
         ) {
+            if (showBackupReminder && !isLoading) {
+                item(key = "backup_reminder", contentType = "backup_reminder") {
+                    BackupReminderBanner(
+                        onBackupNow = onOpenFolders,
+                        onLater = onDismissBackupReminder,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
+            }
             if (isLoading) {
                 item(key = "loading_state", contentType = "loading") {
                     Box(

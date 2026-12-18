@@ -3,6 +3,7 @@ package com.snaptask.app.util
 import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.Task
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -269,5 +270,111 @@ class BackupManagerTest {
         val payload = BackupManager.importFromZipStream(ByteArrayInputStream(zip), snaps)
         assertEquals(1, payload.photoCount)
         assertEquals(1, snaps.list()!!.size)
+    }
+
+    // ---- Sao lưu có mật khẩu ----
+
+    private fun sampleTasks(photo: File) = listOf(
+        Task(
+            id = 1L,
+            title = "Việc có ảnh",
+            beforeImageUri = photo.absolutePath,
+            folderName = "Nhà",
+            createdAt = 1_700_000_000_000L
+        )
+    )
+
+    private val sampleFolders = listOf(
+        CustomFolder(id = "nha", name = "Nhà", iconKey = "home", colorHex = 0xFFCC321B, isDefault = true)
+    )
+
+    private fun encryptedBackup(photo: File, tempDir: File, password: String): ByteArray {
+        val out = ByteArrayOutputStream()
+        BackupManager.exportEncrypted(
+            tasks = sampleTasks(photo),
+            folders = sampleFolders,
+            repeatByTaskId = emptyMap(),
+            outputStream = out,
+            password = password.toCharArray(),
+            tempDir = tempDir
+        )
+        return out.toByteArray()
+    }
+
+    @Test
+    fun `encrypted export and import round-trip and leave no temp files`() {
+        val src = tempFolder.newFolder("enc_src")
+        val photo = File(src, "p.webp").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+        val tempDir = tempFolder.newFolder("enc_tmp")
+        val snaps = tempFolder.newFolder("enc_snaps")
+
+        val sealed = encryptedBackup(photo, tempDir, "bí-mật-1234")
+        assertTrue(BackupCrypto.hasEncryptedHeader(sealed.copyOf(8)))
+        assertEquals(0, tempDir.list()!!.size)
+
+        val payload = BackupManager.importAuto(ByteArrayInputStream(sealed), snaps, "bí-mật-1234".toCharArray(), tempDir)
+        assertEquals(1, payload.tasks.size)
+        assertEquals("Việc có ảnh", payload.tasks[0].title)
+        assertEquals(1, payload.photoCount)
+        assertArrayEquals(byteArrayOf(1, 2, 3, 4), File(payload.tasks[0].beforeImageUri).readBytes())
+        assertEquals(0, tempDir.list()!!.size)
+    }
+
+    @Test
+    fun `wrong password keeps data untouched and leaves no temp files`() {
+        val src = tempFolder.newFolder("wp_src")
+        val photo = File(src, "p.webp").apply { writeBytes(byteArrayOf(5, 6, 7)) }
+        val tempDir = tempFolder.newFolder("wp_tmp")
+        val snaps = tempFolder.newFolder("wp_snaps")
+        val existing = File(snaps, "existing.webp").apply { writeBytes(byteArrayOf(9)) }
+
+        val sealed = encryptedBackup(photo, tempDir, "dung-1234")
+        try {
+            BackupManager.importAuto(ByteArrayInputStream(sealed), snaps, "sai-1234".toCharArray(), tempDir)
+            fail("Phải ném BackupAuthException")
+        } catch (e: BackupAuthException) {
+            // đúng
+        }
+        assertEquals(listOf("existing.webp"), snaps.list()!!.toList())
+        assertTrue(existing.exists())
+        assertEquals(0, tempDir.list()!!.size)
+    }
+
+    @Test
+    fun `encrypted backup without password asks for one`() {
+        val src = tempFolder.newFolder("np_src")
+        val photo = File(src, "p.webp").apply { writeBytes(byteArrayOf(1)) }
+        val tempDir = tempFolder.newFolder("np_tmp")
+        val sealed = encryptedBackup(photo, tempDir, "abcd")
+        try {
+            BackupManager.importAuto(ByteArrayInputStream(sealed), tempFolder.newFolder("np_snaps"), null, tempDir)
+            fail("Phải yêu cầu mật khẩu")
+        } catch (e: BackupAuthException) {
+            // đúng
+        }
+        assertEquals(0, tempDir.list()!!.size)
+    }
+
+    @Test
+    fun `legacy plain zip still imports without a password`() {
+        val snaps = tempFolder.newFolder("legacy_snaps")
+        val tempDir = tempFolder.newFolder("legacy_tmp")
+        val zip = zipOf("snaps/a.webp" to ByteArray(10), "backup.json" to tinyManifest)
+        val payload = BackupManager.importAuto(ByteArrayInputStream(zip), snaps, null, tempDir)
+        assertEquals(1, payload.photoCount)
+        // Có mật khẩu thừa cho tệp .zip thường cũng không sao.
+        val snaps2 = tempFolder.newFolder("legacy_snaps2")
+        val payload2 = BackupManager.importAuto(ByteArrayInputStream(zip), snaps2, "thua".toCharArray(), tempDir)
+        assertEquals(1, payload2.photoCount)
+    }
+
+    @Test
+    fun `orphan temp files are cleaned but other files stay`() {
+        val tempDir = tempFolder.newFolder("orphan_tmp")
+        val orphan = File(tempDir, "snaptask_backup_123.tmp").apply { writeBytes(byteArrayOf(1)) }
+        val other = File(tempDir, "keep.txt").apply { writeBytes(byteArrayOf(1)) }
+        BackupManager.cleanupOrphanTempFiles(tempDir)
+        assertFalse(orphan.exists())
+        assertTrue(other.exists())
     }
 }

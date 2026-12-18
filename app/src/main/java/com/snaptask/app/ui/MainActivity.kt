@@ -62,6 +62,7 @@ import com.snaptask.app.reminder.TaskReminderScheduler
 import com.snaptask.app.ui.components.DockTab
 import com.snaptask.app.ui.components.SnapMotion
 import com.snaptask.app.ui.components.SnapTaskNavHost
+import com.snaptask.app.ui.screens.folders.BackupRestorePasswordDialog
 import com.snaptask.app.ui.theme.SnapTaskTheme
 import com.snaptask.app.ui.theme.snapColors
 import kotlinx.coroutines.delay
@@ -277,6 +278,7 @@ class MainActivity : ComponentActivity() {
                     val selectedTask = displayTasks.find { it.id == selectedTaskId }
 
                     val folderConfig by viewModel.folderConfig.collectAsState()
+                    val restorePrompt by viewModel.restorePrompt.collectAsState()
                     val lifecycleOwner = LocalLifecycleOwner.current
 
                     LaunchedEffect(isLoadingTasks) {
@@ -532,8 +534,20 @@ class MainActivity : ComponentActivity() {
                             onSaveFolder = viewModel::saveFolder,
                             onDeleteFolder = viewModel::deleteFolder,
                             onExportBackup = viewModel::exportBackup,
-                            onImportBackup = viewModel::importBackup
+                            onStageExportPassword = viewModel::stageExportPassword,
+                            onExportProtectedBackup = viewModel::exportProtectedBackup,
+                            onImportBackup = viewModel::importBackup,
+                            onDismissBackupReminder = viewModel::dismissBackupReminder
                         )
+
+                        restorePrompt?.let { prompt ->
+                            BackupRestorePasswordDialog(
+                                wrongPassword = prompt.wrongPassword,
+                                isWorking = prompt.isWorking,
+                                onConfirm = { password -> viewModel.importBackup(prompt.uri, password) },
+                                onDismiss = viewModel::cancelRestorePrompt
+                            )
+                        }
 
                         val hasDockVisible = SnapMotion.dockTabForScreen(currentScreen) != null
                         SnackbarHost(

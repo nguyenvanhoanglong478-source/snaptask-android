@@ -14,7 +14,7 @@
   - `HomeScreen`: Header nổi có nền chuyển mờ mượt, thanh **Tìm kiếm trực tiếp** và **Sắp xếp** (`Ưu tiên`, `Mới nhất`, `Hạn chót`), dòng việc ảnh tràn viền (`PhotoFeedTaskCard`), bộ lọc Liquid Glass (`Cần làm`, `Đã xong`, `Gấp & Trễ`, `Trước / Sau`, thư mục tùy chỉnh) và lưới hoàn thành 2 cột (`CompletedBentoTile`).
   - `CalendarScreen` & `HeatmapScreen`: Lịch tháng (chế độ ảnh kỷ niệm / chấm tiến độ) và bản đồ nhiệt 12 tuần / cả năm cùng biểu đồ khung giờ hoàn thành.
   - `BoardScreen`: Bảng tiến độ Kanban theo trạng thái hoặc theo thư mục.
-  - `FolderManagerScreen`: Tạo, đổi màu/biểu tượng, sắp xếp thư mục tùy chỉnh, bật/tắt thư mục thông minh, quản lý bộ nhớ đệm và **Sao lưu / Khôi phục cục bộ `.zip`** (đóng gói đầy đủ công việc, thư mục và ảnh Trước/Sau).
+  - `FolderManagerScreen`: Tạo, đổi màu/biểu tượng, sắp xếp thư mục tùy chỉnh, bật/tắt thư mục thông minh, quản lý bộ nhớ đệm và **Sao lưu / Khôi phục cục bộ** (`.zip`, hoặc `.snaptask` mã hóa AES-256 bằng mật khẩu tùy chọn; đóng gói đầy đủ công việc, thư mục và ảnh Trước/Sau; có nhắc sao lưu định kỳ).
   - `TaskDetailScreen`, `WeeklyRecapScreen`, `ShareCardScreen`: Chỉnh sửa chi tiết, chu kỳ **Lặp lại tự sinh kỳ mới** (`Hằng ngày`, `3 ngày`, `Hằng tuần`), xác nhận xóa kèm **Hoàn tác (Undo)**, bước nhỏ (subtasks), hạn chót, tổng kết tuần và chia sẻ.
 - **3 Tiện ích màn hình chính (Jetpack Glance 1.1.1):**
   - **SnapTask Focus (2×2)**, **Locket Focus (2×2)** và **Notion Stack (4×2)** tự đồng bộ tức thì theo Room `Flow`, đánh dấu hoàn thành hoặc chuyển việc ngay ngoài màn hình chính, mở thẳng chi tiết công việc theo chuẩn Android 12+ và có giao diện dự phòng an toàn.
