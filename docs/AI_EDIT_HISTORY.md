@@ -7,7 +7,7 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ## 2026-12-18 · Claude (Claude Code) · Phase 2: độ bền dữ liệu, hiệu năng máy RAM thấp, nhắc bù
 
-- **Nhánh:** `fix/phase2-reliability-perf`, tách từ `main` tại `dc78a79`. Chưa gộp.
+- **Nhánh:** `fix/phase2-reliability-perf`, tách từ `main` tại `dc78a79`. **Đã gộp vào `main`.**
 - **Ràng buộc giữ nguyên:** bố cục, màu Vermilion Paper, thông số Liquid Glass; Room vẫn v4 (không đổi `app/schemas/`, chỉ thêm câu truy vấn DAO); không thêm quyền `INTERNET`.
 - **Đã sửa (đường dẫn tính từ `app/src/main/java/com/snaptask/app/`):**
   1. **FIX-08** `util/BackupManager.kt`, `ui/SnapTaskViewModel.kt`, `data/local/TaskDao.kt`, `data/repository/TaskRepository*.kt`: đếm byte thực tế khi giải nén (tổng 256 MiB, ảnh 15 MiB, JSON 20 MiB, kể cả mục lạ), vượt thì báo lỗi tiếng Việt; import lỗi giữa chừng xoá các ảnh vừa bung của phiên đó (ảnh cũ không bị đụng); khôi phục dùng `createTasks` (chèn hàng loạt, 1 lần báo thay đổi) và `FolderPreferencesRepository.setTaskRepeats` (ghi chu kỳ lặp 1 lần).
