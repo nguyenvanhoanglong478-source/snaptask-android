@@ -5,6 +5,26 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-18 · Claude (Claude Code) · Phase 2: độ bền dữ liệu, hiệu năng máy RAM thấp, nhắc bù
+
+- **Nhánh:** `fix/phase2-reliability-perf`, tách từ `main` tại `dc78a79`. Chưa gộp.
+- **Ràng buộc giữ nguyên:** bố cục, màu Vermilion Paper, thông số Liquid Glass; Room vẫn v4 (không đổi `app/schemas/`, chỉ thêm câu truy vấn DAO); không thêm quyền `INTERNET`.
+- **Đã sửa (đường dẫn tính từ `app/src/main/java/com/snaptask/app/`):**
+  1. **FIX-08** `util/BackupManager.kt`, `ui/SnapTaskViewModel.kt`, `data/local/TaskDao.kt`, `data/repository/TaskRepository*.kt`: đếm byte thực tế khi giải nén (tổng 256 MiB, ảnh 15 MiB, JSON 20 MiB, kể cả mục lạ), vượt thì báo lỗi tiếng Việt; import lỗi giữa chừng xoá các ảnh vừa bung của phiên đó (ảnh cũ không bị đụng); khôi phục dùng `createTasks` (chèn hàng loạt, 1 lần báo thay đổi) và `FolderPreferencesRepository.setTaskRepeats` (ghi chu kỳ lặp 1 lần).
+  2. **FIX-09** `data/preferences/FolderNames.kt`, `FolderPreferencesRepository.kt`, `TaskRepositoryImpl.renameFolderTasks`, `ui/MainActivity.kt`: so tên thư mục theo tiếng Việt (NFC + `vi-VN`); đổi tên trùng thư mục khác bị chặn (`SaveFolderResult.rejectedDuplicate`, VM báo bằng thông báo); đổi tên task khớp trong Kotlin rồi cập nhật theo id (SQLite NOCASE chỉ lo A-Z); `syncDiscoveredFolders` chỉ chạy lại khi tập tên thư mục đổi.
+  3. **FIX-10** `util/FileUtils.toLocalFile` dùng chung ở widget, Board, Calendar, WeeklyRecap, ShareCard, SharePosterRenderer, PhotoFeedTaskCard, CompletedBentoTile, TaskDetailScreen; `widget/NotionStackWidget.kt` decode ảnh bằng ``LaunchedEffect` + `Dispatchers.IO`.
+  4. **FIX-11** bỏ tham số thừa `rippleTrigger`/`rippleOriginX` (`LiquidGlass.kt`, dock), bỏ nhánh `actionColor` trùng; `SnapDateHelper.isSameDay` ủy quyền `DateTimeUtils.isSameDay`; `WeeklyRecapScreen` dùng `rememberLifecycleTickerMillis` và bỏ hàm cục bộ; `CameraCreatorScreen` chọn thư mục theo `selectedFolderId`; `CameraXEngine` chọn `PERFORMANCE` trên máy RAM thấp, `COMPATIBLE` trên máy thường (`CameraCaptureLogic.previewImplementationMode`).
+  5. **FIX-BOOT-MISSED** `reminder/BootReminderPlanner.kt`, `MissedReminderNotifier.kt`, `BootReceiver.kt`: phân loại `future` / `missedRecent` (trong 24 giờ) / bỏ qua; lỡ 1 việc thì thông báo tiêu đề việc đó, từ 2 việc thì gom 1 thông báo tóm tắt, dùng kênh thông báo thường (không chuông báo thức). Nhắc đã từng hiện (`FiredReminderLog`) không bị nhắc bù lại. `BootReceiver` thêm `TIME_SET`, `TIMEZONE_CHANGED` (chỉ đặt lịch lại, không nhắc bù).
+- **Cần giữ:**
+  - Giới hạn giải nén phải đếm byte thực tế, không tin `entry.size`.
+  - Mọi so khớp tên thư mục đi qua `FolderNames`; không dùng `COLLATE NOCASE` hay `equals(ignoreCase)` cho tên thư mục.
+  - Chỉ `BOOT_COMPLETED` và `MY_PACKAGE_REPLACED` được phép nhắc bù.
+  - `TaskDao` có thêm `insertTasks`, `updateFolderNameForIds`, `getPendingTasksWithReminder`: fake DAO trong test phải cài đủ.
+  - `FolderDeleteTest` nay dựng dữ liệu trùng tên bằng SharedPreferences (vì `saveFolder` đã chặn đổi tên trùng).
+- **Kiểm tra:** xem CI của nhánh. Chưa chạy thử trên máy thật.
+
+---
+
 ## 2026-12-18 · Claude (Claude Code) · Phase 1: ổn định lõi và tránh crash ART API 37
 
 - **Nhánh:** `fix/phase1-core-stability`, tách từ `main` tại `a8258da`. **Đã gộp vào `main`.**

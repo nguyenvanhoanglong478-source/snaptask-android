@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.home.components
 
+import com.snaptask.app.util.FileUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -81,8 +82,7 @@ fun PhotoFeedTaskCard(
     val cardInteraction = remember { MutableInteractionSource() }
     val checkInteraction = remember { MutableInteractionSource() }
     val imageFile = remember(task.beforeImageUri) {
-        val clean = task.beforeImageUri.trim().removePrefix("file://")
-        File(clean)
+        FileUtils.toLocalFile(task.beforeImageUri) ?: File("")
     }
     val fileExists = rememberFileExists(task.beforeImageUri)
     val validReminder = task.reminderTime?.takeIf { it > 0L }

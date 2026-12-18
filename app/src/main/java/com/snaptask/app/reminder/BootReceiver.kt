@@ -18,11 +18,17 @@ class BootReceiver : BroadcastReceiver() {
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
     }
 
+    /** Chỉ khởi động lại máy / cập nhật app mới có thể làm lỡ nhắc; đổi giờ chỉ cần đặt lịch lại. */
+    private fun mayHaveMissedReminders(action: String): Boolean =
+        action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED
+
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
         if (action == Intent.ACTION_BOOT_COMPLETED ||
             action == Intent.ACTION_MY_PACKAGE_REPLACED ||
-            action == ACTION_EXACT_ALARM_STATE_CHANGED
+            action == ACTION_EXACT_ALARM_STATE_CHANGED ||
+            action == Intent.ACTION_TIME_CHANGED ||
+            action == Intent.ACTION_TIMEZONE_CHANGED
         ) {
             val appContext = context.applicationContext
             val pendingResult = goAsync()
@@ -31,9 +37,20 @@ class BootReceiver : BroadcastReceiver() {
                     withTimeoutOrNull(8_000L) {
                         val db = AppDatabase.getInstance(appContext)
                         val now = System.currentTimeMillis()
-                        val pendingWithReminder = db.taskDao().getPendingTasksWithFutureReminder(now)
-                        for (entity in pendingWithReminder) {
+                        val firedLog = FiredReminderLog.snapshot(appContext)
+                        val plan = BootReminderPlanner.classify(
+                            tasks = db.taskDao().getPendingTasksWithReminder(),
+                            nowMillis = now,
+                            alreadyFired = { id, time -> FiredReminderLog.contains(firedLog, id, time) }
+                        )
+                        for (entity in plan.future) {
                             TaskReminderScheduler.scheduleReminder(appContext, entity.toDomain())
+                        }
+                        if (mayHaveMissedReminders(action) && plan.missedRecent.isNotEmpty()) {
+                            MissedReminderNotifier.notify(appContext, plan.missedRecent)
+                            plan.missedRecent.forEach { entity ->
+                                entity.reminderTime?.let { FiredReminderLog.record(appContext, entity.id, it) }
+                            }
                         }
                         SnapTaskWidgetUpdater.updateAllWidgets(appContext)
                     }

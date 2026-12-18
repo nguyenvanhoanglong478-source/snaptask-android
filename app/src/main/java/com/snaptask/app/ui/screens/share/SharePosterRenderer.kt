@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.share
 
+import com.snaptask.app.util.FileUtils
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -106,7 +107,7 @@ private fun renderSharePosterAtScale(
         val decodeMaxDim = (1080 * scale).roundToInt().coerceAtLeast(540)
         beforeBmp = decodeSampledFile(task.beforeImageUri, decodeMaxDim)
         val afterUri = task.afterImageUri
-        val hasAnyAfter = !afterUri.isNullOrBlank() && File(afterUri).exists()
+        val hasAnyAfter = FileUtils.toLocalFile(afterUri)?.exists() == true
         val hasDistinctAfter = hasAnyAfter && afterUri != task.beforeImageUri
         afterBmp = if (hasDistinctAfter) {
             decodeSampledFile(afterUri, decodeMaxDim)
@@ -231,8 +232,7 @@ private fun drawPhotoSlotOnCanvas(
 }
 
 private fun decodeSampledFile(path: String?, maxDim: Int): Bitmap? {
-    if (path.isNullOrBlank()) return null
-    val f = File(path)
+    val f = FileUtils.toLocalFile(path) ?: return null
     if (!f.exists()) return null
 
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

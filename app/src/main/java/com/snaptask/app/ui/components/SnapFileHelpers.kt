@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.components
 
+import com.snaptask.app.util.FileUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,8 +25,8 @@ fun rememberFileExists(path: String?): Boolean {
         } else {
             withContext(Dispatchers.IO) {
                 runCatching {
-                    val file = File(cleanPath.removePrefix("file://"))
-                    file.exists() && file.isFile
+                    val file = FileUtils.toLocalFile(cleanPath)
+                    file != null && file.exists() && file.isFile
                 }.getOrDefault(false)
             }
         }
@@ -45,9 +46,7 @@ fun rememberExistingFiles(paths: List<String>, maxCount: Int = 4): List<File> {
         } else {
             withContext(Dispatchers.IO) {
                 paths.asSequence()
-                    .map { it.trim().removePrefix("file://") }
-                    .filter { it.isNotEmpty() }
-                    .map { File(it) }
+                    .mapNotNull { FileUtils.toLocalFile(it) }
                     .filter { runCatching { it.exists() && it.isFile }.getOrDefault(false) }
                     .take(maxCount)
                     .toList()

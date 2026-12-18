@@ -155,4 +155,119 @@ class BackupManagerTest {
         assertTrue(orphanRecent.exists())
         assertFalse(orphanStale.exists())
     }
+
+    private fun zipOf(vararg entries: Pair<String, ByteArray>): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zos ->
+            for ((name, bytes) in entries) {
+                zos.putNextEntry(ZipEntry(name))
+                zos.write(bytes)
+                zos.closeEntry()
+            }
+        }
+        return out.toByteArray()
+    }
+
+    private val tinyManifest = """{"formatVersion":1,"tasks":[],"folders":[]}""".toByteArray()
+
+    @Test
+    fun `import fails and removes freshly extracted photos when total size exceeds the cap`() {
+        val snaps = tempFolder.newFolder("snaps_total")
+        val oldPhoto = File(snaps, "old_photo.webp").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val zip = zipOf(
+            "snaps/a.webp" to ByteArray(600),
+            "snaps/b.webp" to ByteArray(600),
+            "backup.json" to tinyManifest
+        )
+
+        try {
+            BackupManager.importFromZipStream(
+                ByteArrayInputStream(zip),
+                snaps,
+                BackupLimits(maxTotalBytes = 1_000L, maxPhotoBytes = 10_000L, maxManifestBytes = 10_000L)
+            )
+            fail("Expected total size limit to be enforced")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message!!.contains("quá lớn"))
+        }
+
+        assertEquals(listOf("old_photo.webp"), snaps.list()!!.toList())
+        assertTrue(oldPhoto.exists())
+    }
+
+    @Test
+    fun `import fails when a single photo exceeds the per photo cap and cleans up`() {
+        val snaps = tempFolder.newFolder("snaps_photo")
+        val zip = zipOf("snaps/a.webp" to ByteArray(2_000), "backup.json" to tinyManifest)
+
+        try {
+            BackupManager.importFromZipStream(
+                ByteArrayInputStream(zip),
+                snaps,
+                BackupLimits(maxTotalBytes = 1_000_000L, maxPhotoBytes = 1_000L, maxManifestBytes = 10_000L)
+            )
+            fail("Expected photo size limit")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message!!.contains("Ảnh"))
+        }
+        assertEquals(0, snaps.list()!!.size)
+    }
+
+    @Test
+    fun `oversized manifest is rejected and earlier photos are removed`() {
+        val snaps = tempFolder.newFolder("snaps_manifest")
+        val zip = zipOf("snaps/a.webp" to ByteArray(10), "backup.json" to ByteArray(5_000))
+
+        try {
+            BackupManager.importFromZipStream(
+                ByteArrayInputStream(zip),
+                snaps,
+                BackupLimits(maxTotalBytes = 1_000_000L, maxPhotoBytes = 1_000L, maxManifestBytes = 1_000L)
+            )
+            fail("Expected manifest limit")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message!!.contains("vượt quá"))
+        }
+        assertEquals(0, snaps.list()!!.size)
+    }
+
+    @Test
+    fun `unknown entries still count toward the total decompressed budget`() {
+        val snaps = tempFolder.newFolder("snaps_unknown")
+        val zip = zipOf("junk/bomb.bin" to ByteArray(50_000), "backup.json" to tinyManifest)
+
+        try {
+            BackupManager.importFromZipStream(
+                ByteArrayInputStream(zip),
+                snaps,
+                BackupLimits(maxTotalBytes = 10_000L, maxPhotoBytes = 10_000L, maxManifestBytes = 10_000L)
+            )
+            fail("Expected hidden entry to be counted")
+        } catch (e: IllegalArgumentException) {
+            assertTrue(e.message!!.contains("quá lớn"))
+        }
+    }
+
+    @Test
+    fun `corrupt manifest after photos rolls the photos back`() {
+        val snaps = tempFolder.newFolder("snaps_corrupt")
+        val zip = zipOf("snaps/a.webp" to ByteArray(10), "backup.json" to "not json".toByteArray())
+
+        try {
+            BackupManager.importFromZipStream(ByteArrayInputStream(zip), snaps)
+            fail("Expected JSON failure")
+        } catch (_: Exception) {
+            // expected
+        }
+        assertEquals(0, snaps.list()!!.size)
+    }
+
+    @Test
+    fun `a valid small backup still imports within default limits`() {
+        val snaps = tempFolder.newFolder("snaps_ok")
+        val zip = zipOf("snaps/a.webp" to ByteArray(10), "backup.json" to tinyManifest)
+        val payload = BackupManager.importFromZipStream(ByteArrayInputStream(zip), snaps)
+        assertEquals(1, payload.photoCount)
+        assertEquals(1, snaps.list()!!.size)
+    }
 }

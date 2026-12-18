@@ -1012,7 +1012,6 @@ private fun DrawScope.drawFallbackCrystalGlass(
  * and crisp 440px downsampled `TextureView` live bitmap backdrops (live camera viewfinder) without
  * ever recording an `AndroidView` inside a Compose `GraphicsLayer`.
  */
-@Suppress("UNUSED_PARAMETER")
 fun Modifier.liquidGlass(
     shape: Shape,
     tone: GlassTone = GlassTone.Neutral,
@@ -1021,9 +1020,7 @@ fun Modifier.liquidGlass(
     enabled: Boolean = true,
     borderWidth: Dp = 0.75.dp,
     useBackdrop: Boolean = false,
-    backdrop: LiquidGlassBackdropState? = null,
-    rippleTrigger: Int = 0,
-    rippleOriginX: Float = 0.5f
+    backdrop: LiquidGlassBackdropState? = null
 ): Modifier = composed {
     val context = LocalContext.current
     val colors = MaterialTheme.snapColors

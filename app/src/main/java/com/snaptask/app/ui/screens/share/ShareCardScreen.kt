@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.share
 
+import com.snaptask.app.util.FileUtils
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -96,10 +97,10 @@ fun ShareCardScreen(
     var isExporting by remember { mutableStateOf(false) }
 
     val beforeFile = remember(task.beforeImageUri) {
-        if (task.beforeImageUri.isNotBlank()) File(task.beforeImageUri) else null
+        FileUtils.toLocalFile(task.beforeImageUri)
     }
     val afterFile = remember(task.afterImageUri) {
-        if (!task.afterImageUri.isNullOrBlank()) File(task.afterImageUri) else null
+        FileUtils.toLocalFile(task.afterImageUri)
     }
 
     val dateLabel = remember(task.completedAt, task.createdAt) {

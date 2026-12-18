@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.detail
 
+import com.snaptask.app.util.FileUtils
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
@@ -173,12 +174,10 @@ fun TaskDetailScreen(
     var splitFraction by rememberSaveable { mutableFloatStateOf(0.52f) }
 
     val beforeFile = remember(task.beforeImageUri) {
-        val clean = task.beforeImageUri.trim().removePrefix("file://")
-        if (clean.isNotEmpty()) File(clean) else null
+        FileUtils.toLocalFile(task.beforeImageUri)
     }
     val afterFile = remember(task.afterImageUri) {
-        val clean = task.afterImageUri?.trim()?.removePrefix("file://").orEmpty()
-        if (clean.isNotEmpty()) File(clean) else null
+        FileUtils.toLocalFile(task.afterImageUri)
     }
     val hasBefore = rememberFileExists(task.beforeImageUri)
     val hasAfter = rememberFileExists(task.afterImageUri)

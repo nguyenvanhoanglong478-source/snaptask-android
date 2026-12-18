@@ -161,13 +161,11 @@ fun CameraCreatorScreen(
     var showReminderPicker by rememberSaveable { mutableStateOf(false) }
     var showQuickNoteSheet by rememberSaveable { mutableStateOf(false) }
 
-    val defaultFolderIdx = remember(folders) {
-        folders.indexOfFirst { it.isDefault }.let { if (it >= 0) it else 0 }
-    }
-    var selectedFolderIdx by rememberSaveable(folders.size) { mutableIntStateOf(defaultFolderIdx) }
-    val activeFolder = folders.getOrNull(
-        selectedFolderIdx.coerceIn(0, (folders.size - 1).coerceAtLeast(0))
-    )
+    // Chọn thư mục theo id (không theo vị trí) để thêm/xoá thư mục không làm nhảy nhầm.
+    var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeFolder = folders.firstOrNull { it.id == selectedFolderId }
+        ?: folders.firstOrNull { it.isDefault }
+        ?: folders.firstOrNull()
 
     val cameraState = if (capturedPhotoPath != null) CameraState.CAPTURED else CameraState.PREVIEWING
 
@@ -266,7 +264,8 @@ fun CameraCreatorScreen(
             handleOpenFolders()
         } else {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            selectedFolderIdx = (selectedFolderIdx + 1) % folders.size
+            val currentIdx = folders.indexOfFirst { it.id == activeFolder?.id }.coerceAtLeast(0)
+            selectedFolderId = folders[(currentIdx + 1) % folders.size].id
         }
     }
 

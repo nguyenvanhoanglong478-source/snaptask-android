@@ -81,6 +81,7 @@ import androidx.core.content.ContextCompat
 import com.google.common.util.concurrent.ListenableFuture
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.LiquidGlassSafety
+import com.snaptask.app.ui.components.isLowRamHardware
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -116,6 +117,14 @@ data class FocusIndicator(
  * Pure JVM-testable CameraX capture, hardware flash, anti-glare EV pullback, mirror, and zoom math.
  */
 object CameraCaptureLogic {
+
+    /**
+     * Máy RAM thấp tắt kính lỏng live nên không cần `getBitmap()`: dùng SurfaceView (PERFORMANCE)
+     * để bớt RAM/GPU. Máy thường giữ TextureView (COMPATIBLE) để lấy bitmap cho Liquid Glass.
+     */
+    fun previewImplementationMode(isLowRam: Boolean): PreviewView.ImplementationMode =
+        if (isLowRam) PreviewView.ImplementationMode.PERFORMANCE else PreviewView.ImplementationMode.COMPATIBLE
+
     const val MAX_INTERACTIVE_ZOOM = 6.0f
     const val FLASH_ANTI_GLARE_EV = -0.5f
 
@@ -991,6 +1000,8 @@ fun CameraLivePreviewSurface(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
+    val previewContext = LocalContext.current
+    val isLowRamDevice = remember(previewContext) { isLowRamHardware(previewContext) }
 
     AndroidView(
         factory = { ctx ->
@@ -1004,7 +1015,7 @@ fun CameraLivePreviewSurface(
                 }
             }
             PreviewView(ctx).apply {
-                implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                implementationMode = CameraCaptureLogic.previewImplementationMode(isLowRamDevice)
                 scaleType = PreviewView.ScaleType.FILL_CENTER
                 addOnLayoutChangeListener(layoutListener)
             }.also { pv ->

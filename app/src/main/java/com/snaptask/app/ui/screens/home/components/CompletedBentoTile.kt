@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.home.components
 
+import com.snaptask.app.util.FileUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,12 +63,10 @@ fun CompletedBentoTile(
     val context = LocalContext.current
     val interaction = remember { MutableInteractionSource() }
     val beforeFile = remember(task.beforeImageUri) {
-        val clean = task.beforeImageUri.trim().removePrefix("file://")
-        if (clean.isNotEmpty()) File(clean) else null
+        FileUtils.toLocalFile(task.beforeImageUri)
     }
     val afterFile = remember(task.afterImageUri) {
-        val clean = task.afterImageUri?.trim()?.removePrefix("file://").orEmpty()
-        if (clean.isNotEmpty()) File(clean) else null
+        FileUtils.toLocalFile(task.afterImageUri)
     }
     val hasBefore = rememberFileExists(task.beforeImageUri)
     val hasAfter = rememberFileExists(task.afterImageUri)

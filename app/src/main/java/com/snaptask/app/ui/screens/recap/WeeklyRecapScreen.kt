@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.recap
 
+import com.snaptask.app.util.FileUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,6 +50,7 @@ import coil.request.ImageRequest
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.components.RoundIconButton
 import com.snaptask.app.ui.components.SnapDateHelper
+import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import java.io.File
@@ -69,7 +71,9 @@ fun WeeklyRecapScreen(
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
-    val todayKey = remember { SnapDateHelper.dayKey(System.currentTimeMillis()) }
+    // Ticker theo vòng đời: sang ngày mới hoặc quay lại app thì tuần tự cập nhật.
+    val nowMillis = rememberLifecycleTickerMillis()
+    val todayKey = SnapDateHelper.dayKey(nowMillis)
 
     val (weekStartKey, weekEndKey, weekNumber) = remember(todayKey) {
         val cal = Calendar.getInstance().apply { timeInMillis = todayKey }
@@ -121,14 +125,14 @@ fun WeeklyRecapScreen(
     var bestProofTask by remember(weekDoneTasks, tasks) { mutableStateOf<Task?>(null) }
     LaunchedEffect(weekDoneTasks, tasks) {
         bestProofTask = withContext(Dispatchers.IO) {
-            fun hasBothFiles(t: Task): Boolean {
-                if (!t.hasProof || t.beforeImageUri.isBlank() || t.afterImageUri.isNullOrBlank()) return false
-                return runCatching {
-                    File(t.beforeImageUri).exists() && File(t.afterImageUri).exists()
-                }.getOrDefault(false)
+            val hasBothFiles: (Task) -> Boolean = { t ->
+                val before = FileUtils.toLocalFile(t.beforeImageUri)
+                val after = FileUtils.toLocalFile(t.afterImageUri)
+                t.hasProof && before != null && after != null &&
+                    runCatching { before.exists() && after.exists() }.getOrDefault(false)
             }
-            weekDoneTasks.firstOrNull(::hasBothFiles)
-                ?: tasks.filter { it.isCompleted }.firstOrNull(::hasBothFiles)
+            weekDoneTasks.firstOrNull(hasBothFiles)
+                ?: tasks.filter { it.isCompleted }.firstOrNull(hasBothFiles)
         }
     }
 
@@ -140,7 +144,7 @@ fun WeeklyRecapScreen(
             val cal = Calendar.getInstance()
             weekDoneTasks.mapNotNull { t ->
                 val path = if (!t.afterImageUri.isNullOrBlank()) t.afterImageUri else t.beforeImageUri
-                val f = if (!path.isNullOrBlank()) File(path) else null
+                val f = FileUtils.toLocalFile(path)
                 if (f != null && runCatching { f.exists() }.getOrDefault(false)) {
                     cal.timeInMillis = t.completedAt ?: t.createdAt
                     Triple(t, f, SnapDateHelper.vietnameseWeekdayShort(cal.get(Calendar.DAY_OF_WEEK)))
@@ -345,8 +349,8 @@ fun WeeklyRecapScreen(
 
                 val bestProof = bestProofTask
                 if (bestProof != null) {
-                    val beforeFile = remember(bestProof.beforeImageUri) { File(bestProof.beforeImageUri) }
-                    val afterFile = remember(bestProof.afterImageUri) { File(bestProof.afterImageUri ?: "") }
+                    val beforeFile = remember(bestProof.beforeImageUri) { FileUtils.toLocalFile(bestProof.beforeImageUri) ?: File("") }
+                    val afterFile = remember(bestProof.afterImageUri) { FileUtils.toLocalFile(bestProof.afterImageUri) ?: File("") }
 
                     Box(
                         modifier = Modifier

@@ -7,6 +7,7 @@ interface TaskRepository {
     fun getAllTasks(): Flow<List<Task>>
     suspend fun getAllTasksOnce(): List<Task>
     suspend fun createTask(task: Task): Long
+    suspend fun createTasks(tasks: List<Task>): List<Long>
     suspend fun updateTask(task: Task)
     suspend fun toggleTaskStatus(id: Long)
     /** Completes the task only if it is still open, so repeated taps cannot reopen it. */

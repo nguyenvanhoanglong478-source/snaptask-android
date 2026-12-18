@@ -55,6 +55,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.snaptask.app.data.preferences.FolderNames
 import com.snaptask.app.SnapTaskApplication
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.reminder.TaskReminderScheduler
@@ -306,9 +307,16 @@ class MainActivity : ComponentActivity() {
                         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                     }
 
-                    LaunchedEffect(tasks?.size) {
-                        val loaded = tasks ?: return@LaunchedEffect
-                        viewModel.syncDiscoveredFolders(loaded)
+                    // Chỉ chạy lại khi tập tên thư mục thật sự đổi (không phải mỗi lần tick xong hay sửa ghi chú).
+                    val discoveredFolderNames = remember(tasks) {
+                        tasks?.map { it.folderName.trim() }
+                            ?.filter { it.isNotEmpty() }
+                            ?.distinctBy { FolderNames.normalize(it) }
+                            ?.toSet()
+                    }
+                    LaunchedEffect(discoveredFolderNames) {
+                        val names = discoveredFolderNames ?: return@LaunchedEffect
+                        viewModel.syncDiscoveredFolderNames(names)
                     }
 
                     LaunchedEffect(currentScreen) {
@@ -547,7 +555,7 @@ class MainActivity : ComponentActivity() {
                                 shape = RoundedCornerShape(18.dp),
                                 containerColor = if (colors.isDark) colors.elevated else colors.text,
                                 contentColor = if (colors.isDark) colors.text else colors.surface,
-                                actionColor = if (colors.isDark) colors.flash else colors.flash
+                                actionColor = colors.flash
                             )
                         }
                     }

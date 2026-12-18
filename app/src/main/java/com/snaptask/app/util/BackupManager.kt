@@ -30,14 +30,22 @@ data class BackupImportPayload(
     val photoCount: Int
 )
 
+/** Trần dung lượng giải nén (đếm byte thực tế đọc ra, không tin `entry.size`). */
+data class BackupLimits(
+    val maxTotalBytes: Long = BackupManager.MAX_TOTAL_UNCOMPRESSED_BYTES,
+    val maxPhotoBytes: Long = BackupManager.MAX_SINGLE_PHOTO_BYTES,
+    val maxManifestBytes: Long = BackupManager.MAX_MANIFEST_BYTES
+)
+
 object BackupManager {
 
     private const val BACKUP_FORMAT_VERSION = 1
     private const val MANIFEST_ENTRY = "backup.json"
     private const val SNAPS_PREFIX = "snaps/"
     private const val MAX_ZIP_ENTRIES = 20_000
-    private const val MAX_MANIFEST_BYTES = 10 * 1024 * 1024
-    private const val MAX_SINGLE_PHOTO_BYTES = 15 * 1024 * 1024
+    internal const val MAX_MANIFEST_BYTES = 20L * 1024 * 1024
+    internal const val MAX_SINGLE_PHOTO_BYTES = 15L * 1024 * 1024
+    internal const val MAX_TOTAL_UNCOMPRESSED_BYTES = 256L * 1024 * 1024
 
     fun exportToUri(
         context: Context,
@@ -177,7 +185,24 @@ object BackupManager {
 
     fun importFromZipStream(
         inputStream: InputStream,
-        targetSnapsDir: File
+        targetSnapsDir: File,
+        limits: BackupLimits = BackupLimits()
+    ): BackupImportPayload {
+        // Chỉ ảnh do phiên nhập này bung ra mới bị xoá khi lỗi; ảnh cũ trên máy không bị đụng tới.
+        val createdFiles = mutableListOf<File>()
+        try {
+            return importFromZipStreamInternal(inputStream, targetSnapsDir, limits, createdFiles)
+        } catch (t: Throwable) {
+            createdFiles.forEach { runCatching { it.delete() } }
+            throw t
+        }
+    }
+
+    private fun importFromZipStreamInternal(
+        inputStream: InputStream,
+        targetSnapsDir: File,
+        limits: BackupLimits,
+        createdFiles: MutableList<File>
     ): BackupImportPayload {
         if (!targetSnapsDir.exists()) {
             targetSnapsDir.mkdirs()
@@ -188,6 +213,7 @@ object BackupManager {
         val restorePrefix = "restored_${System.currentTimeMillis()}_"
 
         var entryCount = 0
+        val budget = LongArray(1) // tổng byte đã giải nén trong phiên này
         ZipInputStream(inputStream.buffered()).use { zis ->
             while (true) {
                 val entry = zis.nextEntry ?: break
@@ -201,7 +227,7 @@ object BackupManager {
                 if (!entry.isDirectory) {
                     when {
                         entryName == MANIFEST_ENTRY -> {
-                            manifestJson = readBoundedBytes(zis, MAX_MANIFEST_BYTES)
+                            manifestJson = readBoundedBytes(zis, limits.maxManifestBytes, limits.maxTotalBytes, budget)
                                 .toString(Charsets.UTF_8)
                         }
                         entryName.startsWith(SNAPS_PREFIX) -> {
@@ -212,9 +238,11 @@ object BackupManager {
                             if (!canonicalDest.startsWith(canonicalSnapsRoot)) {
                                 throw SecurityException("Đường dẫn tệp không hợp lệ trong bản sao lưu.")
                             }
-                            copyBoundedToFile(zis, destFile, MAX_SINGLE_PHOTO_BYTES)
+                            createdFiles.add(destFile)
+                            copyBoundedToFile(zis, destFile, limits.maxPhotoBytes, limits.maxTotalBytes, budget)
                             extractedPhotoMap[entryName] = destFile.absolutePath
                         }
+                        else -> drainBounded(zis, limits.maxTotalBytes, budget)
                     }
                 }
                 zis.closeEntry()
@@ -293,36 +321,58 @@ object BackupManager {
         return cleaned.ifBlank { "photo_${System.nanoTime()}.webp" }
     }
 
-    private fun readBoundedBytes(input: InputStream, maxBytes: Int): ByteArray {
+    private fun chargeBudget(budget: LongArray, n: Int, maxTotal: Long) {
+        budget[0] += n
+        if (budget[0] > maxTotal) {
+            throw IllegalArgumentException(
+                "Bản sao lưu giải nén ra quá lớn (hơn ${maxTotal / (1024 * 1024)} MB), đã dừng để bảo vệ máy."
+            )
+        }
+    }
+
+    private fun readBoundedBytes(input: InputStream, maxBytes: Long, maxTotal: Long, budget: LongArray): ByteArray {
         val baos = ByteArrayOutputStream()
         val buf = ByteArray(4096)
-        var total = 0
+        var total = 0L
         while (true) {
             val n = input.read(buf)
-            if (n <= 0) break
+            if (n < 0) break
+            if (n == 0) continue
             total += n
             if (total > maxBytes) {
-                throw IllegalArgumentException("Dữ liệu sao lưu vượt quá dung lượng an toàn.")
+                throw IllegalArgumentException("Tệp dữ liệu trong bản sao lưu vượt quá dung lượng an toàn.")
             }
+            chargeBudget(budget, n, maxTotal)
             baos.write(buf, 0, n)
         }
         return baos.toByteArray()
     }
 
-    private fun copyBoundedToFile(input: InputStream, dest: File, maxBytes: Int) {
+    private fun copyBoundedToFile(input: InputStream, dest: File, maxBytes: Long, maxTotal: Long, budget: LongArray) {
         val buf = ByteArray(8192)
-        var total = 0
+        var total = 0L
         FileOutputStream(dest).use { fos ->
             while (true) {
                 val n = input.read(buf)
-                if (n <= 0) break
+                if (n < 0) break
+                if (n == 0) continue
                 total += n
                 if (total > maxBytes) {
-                    runCatching { dest.delete() }
                     throw IllegalArgumentException("Ảnh trong bản sao lưu vượt quá kích thước an toàn.")
                 }
+                chargeBudget(budget, n, maxTotal)
                 fos.write(buf, 0, n)
             }
+        }
+    }
+
+    /** Mục không dùng tới vẫn bị đếm byte, tránh "bom" giấu trong mục lạ. */
+    private fun drainBounded(input: InputStream, maxTotal: Long, budget: LongArray) {
+        val buf = ByteArray(8192)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            if (n > 0) chargeBudget(budget, n, maxTotal)
         }
     }
 

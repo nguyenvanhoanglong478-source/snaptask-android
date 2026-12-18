@@ -97,23 +97,6 @@ fun FloatingBottomDock(
     val dockShape = RoundedCornerShape(32.dp)
     val shutterSlotWidth = 56.dp
 
-    var dockRippleTrigger by remember { mutableIntStateOf(0) }
-    var dockRippleOriginX by remember { mutableFloatStateOf(0.5f) }
-    var previousTab by remember { mutableStateOf(activeTab) }
-
-    LaunchedEffect(activeTab) {
-        if (activeTab != previousTab) {
-            previousTab = activeTab
-            dockRippleOriginX = when (activeTab) {
-                DockTab.TODAY -> 0.12f
-                DockTab.CALENDAR -> 0.31f
-                DockTab.BOARD -> 0.69f
-                DockTab.FOLDERS -> 0.88f
-            }
-            dockRippleTrigger++
-        }
-    }
-
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -136,9 +119,7 @@ fun FloatingBottomDock(
                     shape = dockShape,
                     tone = GlassTone.Dock,
                     borderWidth = 0.75.dp,
-                    useBackdrop = true,
-                    rippleTrigger = dockRippleTrigger,
-                    rippleOriginX = dockRippleOriginX
+                    useBackdrop = true
                 )
                 .padding(horizontal = 5.dp, vertical = 5.dp)
         ) {
@@ -180,9 +161,7 @@ fun FloatingBottomDock(
                     .liquidGlass(
                         shape = RoundedCornerShape(26.dp),
                         tone = GlassTone.Selected,
-                        useBackdrop = false,
-                        rippleTrigger = dockRippleTrigger,
-                        rippleOriginX = 0.5f
+                        useBackdrop = false
                     )
             )
 
@@ -238,11 +217,7 @@ fun FloatingBottomDock(
                                 indication = null,
                                 role = Role.Button,
                                 onClickLabel = "Chụp việc mới",
-                                onClick = {
-                                    dockRippleOriginX = 0.5f
-                                    dockRippleTrigger++
-                                    onShutterClick()
-                                }
+                                onClick = onShutterClick
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -656,12 +631,8 @@ object SnapDateHelper {
         }
     }
 
-    fun isSameDay(aMillis: Long, bMillis: Long): Boolean {
-        val a = Calendar.getInstance().apply { timeInMillis = aMillis }
-        val b = Calendar.getInstance().apply { timeInMillis = bMillis }
-        return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
-            a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
-    }
+    fun isSameDay(aMillis: Long, bMillis: Long): Boolean =
+        com.snaptask.app.util.DateTimeUtils.isSameDay(aMillis, bMillis)
 
     fun vietnameseWeekdayFull(dayOfWeek: Int): String = when (dayOfWeek) {
         Calendar.MONDAY -> "Thứ Hai"

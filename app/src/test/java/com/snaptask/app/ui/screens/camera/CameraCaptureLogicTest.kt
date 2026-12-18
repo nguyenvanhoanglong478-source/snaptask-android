@@ -1,6 +1,7 @@
 package com.snaptask.app.ui.screens.camera
 
 import androidx.camera.core.ImageCapture
+import androidx.camera.view.PreviewView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -176,5 +177,17 @@ class CameraCaptureLogicTest {
         assertEquals("1×", CameraCaptureLogic.formatZoomLabel(1.0f))
         assertEquals("2×", CameraCaptureLogic.formatZoomLabel(2.02f))
         assertEquals("1.5×", CameraCaptureLogic.formatZoomLabel(1.49f))
+    }
+
+    @Test
+    fun previewImplementationMode_usesPerformanceOnLowRamAndCompatibleOtherwise() {
+        assertEquals(
+            PreviewView.ImplementationMode.PERFORMANCE,
+            CameraCaptureLogic.previewImplementationMode(isLowRam = true)
+        )
+        assertEquals(
+            PreviewView.ImplementationMode.COMPATIBLE,
+            CameraCaptureLogic.previewImplementationMode(isLowRam = false)
+        )
     }
 }
