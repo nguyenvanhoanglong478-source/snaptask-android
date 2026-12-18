@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.recap
 
+import androidx.compose.foundation.layout.widthIn
 import com.snaptask.app.util.FileUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -155,421 +156,428 @@ fun WeeklyRecapScreen(
         }
     }
 
-    LazyColumn(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(colors.bg)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentPadding = PaddingValues(bottom = 36.dp)
     ) {
-        item(key = "recap_topbar") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RoundIconButton(
-                    icon = SnapTaskIcons.ChevronLeft,
-                    contentDescription = "Quay lại",
-                    onClick = onBack
-                )
-                Text(
-                    text = weekRangeLabel,
-                    color = colors.textSecondary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
-                )
-                RoundIconButton(
-                    icon = SnapTaskIcons.HeatMap,
-                    contentDescription = "Mở bản đồ nhiệt",
-                    onClick = onOpenHeatmap
-                )
-            }
-        }
-
-        item(key = "recap_headline") {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
-                Text(
-                    text = "NHÌN LẠI TUẦN $weekNumber",
-                    color = colors.textSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.7.sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "${weekDoneTasks.size} việc xong,\nchuỗi $currentStreak ngày.",
-                    color = colors.text,
-                    fontSize = 30.sp,
-                    lineHeight = 36.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.8).sp
-                )
-            }
-        }
-
-        item(key = "recap_stats") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(colors.flash)
-                        .border(1.dp, Color(0x24181614), RoundedCornerShape(22.dp))
-                        .padding(14.dp)
-                ) {
-                    Text(
-                        text = weekDoneTasks.size.toString(),
-                        color = colors.onFlash,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "việc xong",
-                        color = colors.onFlash.copy(alpha = 0.85f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(colors.surface)
-                        .border(1.dp, colors.border, RoundedCornerShape(22.dp))
-                        .padding(14.dp)
-                ) {
-                    Text(
-                        text = if (avgMinutes > 0) "${avgMinutes}p" else "0p",
-                        color = colors.text,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "trung bình",
-                        color = colors.textSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(colors.surface)
-                        .border(1.dp, colors.border, RoundedCornerShape(22.dp))
-                        .padding(14.dp)
-                ) {
-                    Text(
-                        text = busiestWeekday,
-                        color = colors.text,
-                        fontSize = if (busiestWeekday.length > 3) 18.sp else 24.sp,
-                        lineHeight = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "chăm nhất",
-                        color = colors.textSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp)
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(colors.surface)
-                    .border(1.dp, colors.border, RoundedCornerShape(16.dp))
-                    .clickable(role = Role.Button, onClick = onOpenHeatmap)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
+        LazyColumn(
+            modifier = Modifier
+                .widthIn(max = 680.dp)
+                .fillMaxSize()
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(bottom = 36.dp)
+        ) {
+            item(key = "recap_topbar") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = SnapTaskIcons.HeatMap,
-                            contentDescription = null,
-                            tint = colors.text,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "Mở bản đồ nhiệt 12 tuần & cả năm",
-                            color = colors.text,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Icon(
-                        imageVector = SnapTaskIcons.ChevronRight,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
+                    RoundIconButton(
+                        icon = SnapTaskIcons.ChevronLeft,
+                        contentDescription = "Quay lại",
+                        onClick = onBack
+                    )
+                    Text(
+                        text = weekRangeLabel,
+                        color = colors.textSecondary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                    RoundIconButton(
+                        icon = SnapTaskIcons.HeatMap,
+                        contentDescription = "Mở bản đồ nhiệt",
+                        onClick = onOpenHeatmap
                     )
                 }
             }
-        }
 
-        item(key = "recap_highlight") {
-            Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp)) {
-                Text(
-                    text = "TRƯỚC / SAU ĐÁNG NHỚ",
-                    color = colors.textSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.7.sp,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
-                )
-
-                val bestProof = bestProofTask
-                if (bestProof != null) {
-                    val beforeFile = remember(bestProof.beforeImageUri) { FileUtils.toLocalFile(bestProof.beforeImageUri) ?: File("") }
-                    val afterFile = remember(bestProof.afterImageUri) { FileUtils.toLocalFile(bestProof.afterImageUri) ?: File("") }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(204.dp)
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(colors.surface)
-                            .border(1.dp, colors.border, RoundedCornerShape(28.dp))
-                            .clickable { onTaskClick(bestProof) }
-                    ) {
-                        Row(modifier = Modifier.fillMaxSize()) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(context)
-                                    .data(beforeFile)
-                                    .size(560)
-                                    .crossfade(true)
-                                    .build(),
-                                contentDescription = "Trước",
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                                contentScale = ContentScale.Crop
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(3.dp)
-                                    .fillMaxHeight()
-                                    .background(Color(0xFFFAFAF6))
-                            )
-                            AsyncImage(
-                                model = ImageRequest.Builder(context)
-                                    .data(afterFile)
-                                    .size(560)
-                                    .crossfade(true)
-                                    .build(),
-                                contentDescription = "Sau",
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        0.5f to Color.Transparent,
-                                        1.0f to Color(0xCC0A0A09)
-                                    )
-                                )
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(12.dp)
-                                .height(26.dp)
-                                .clip(CircleShape)
-                                .background(colors.bubble)
-                                .border(1.dp, Color(0x2EFFFFFF), CircleShape)
-                                .padding(horizontal = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "TRƯỚC",
-                                color = Color(0xFFFAFAF6),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(12.dp)
-                                .height(26.dp)
-                                .clip(CircleShape)
-                                .background(colors.flash)
-                                .padding(horizontal = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "SAU",
-                                color = colors.onFlash,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(12.dp)
-                                .clip(CircleShape)
-                                .background(colors.bubble)
-                                .border(1.dp, Color(0x2EFFFFFF), CircleShape)
-                                .padding(horizontal = 14.dp, vertical = 7.dp)
-                        ) {
-                            Text(
-                                text = "${bestProof.title} · ${SnapDateHelper.durationMinutes(bestProof)} phút",
-                                color = Color(0xFFFAFAF6),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(colors.surface)
-                            .border(1.dp, colors.border, RoundedCornerShape(24.dp))
-                            .padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "Chưa có cặp ảnh Trước / Sau",
-                            color = colors.text,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Khi hoàn thành một việc, chọn \"Chụp ảnh kết quả\" để lưu lại thay đổi.",
-                            color = colors.textSecondary,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp
-                        )
-                    }
+            item(key = "recap_headline") {
+                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                    Text(
+                        text = "NHÌN LẠI TUẦN $weekNumber",
+                        color = colors.textSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.7.sp
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "${weekDoneTasks.size} việc xong,\nchuỗi $currentStreak ngày.",
+                        color = colors.text,
+                        fontSize = 30.sp,
+                        lineHeight = 36.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.8).sp
+                    )
                 }
             }
-        }
 
-        item(key = "recap_week_photos") {
-            Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp)) {
-                Text(
-                    text = "CẢ TUẦN · ${weekPhotoItems.size} ẢNH",
-                    color = colors.textSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.7.sp,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
-                )
-
-                if (weekPhotoItems.isEmpty()) {
+            item(key = "recap_stats") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Column(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .weight(1f)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(colors.flash)
+                            .border(1.dp, Color(0x24181614), RoundedCornerShape(22.dp))
+                            .padding(14.dp)
+                    ) {
+                        Text(
+                            text = weekDoneTasks.size.toString(),
+                            color = colors.onFlash,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "việc xong",
+                            color = colors.onFlash.copy(alpha = 0.85f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
                             .clip(RoundedCornerShape(22.dp))
                             .background(colors.surface)
                             .border(1.dp, colors.border, RoundedCornerShape(22.dp))
-                            .padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                            .padding(14.dp)
                     ) {
                         Text(
-                            text = "Tuần này chưa có ảnh hoàn thành",
+                            text = if (avgMinutes > 0) "${avgMinutes}p" else "0p",
                             color = colors.text,
-                            fontSize = 14.sp,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "trung bình",
+                            color = colors.textSecondary,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(colors.surface)
+                            .border(1.dp, colors.border, RoundedCornerShape(22.dp))
+                            .padding(14.dp)
+                    ) {
                         Text(
-                            text = "Chụp ảnh công việc hoàn tất để tổng hợp khoảnh khắc trong tuần.",
+                            text = busiestWeekday,
+                            color = colors.text,
+                            fontSize = if (busiestWeekday.length > 3) 18.sp else 24.sp,
+                            lineHeight = 28.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "chăm nhất",
                             color = colors.textSecondary,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        weekPhotoItems.chunked(3).forEach { row ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.surface)
+                        .border(1.dp, colors.border, RoundedCornerShape(16.dp))
+                        .clickable(role = Role.Button, onClick = onOpenHeatmap)
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = SnapTaskIcons.HeatMap,
+                                contentDescription = null,
+                                tint = colors.text,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Mở bản đồ nhiệt 12 tuần & cả năm",
+                                color = colors.text,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Icon(
+                            imageVector = SnapTaskIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            item(key = "recap_highlight") {
+                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp)) {
+                    Text(
+                        text = "TRƯỚC / SAU ĐÁNG NHỚ",
+                        color = colors.textSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.7.sp,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
+                    )
+
+                    val bestProof = bestProofTask
+                    if (bestProof != null) {
+                        val beforeFile = remember(bestProof.beforeImageUri) { FileUtils.toLocalFile(bestProof.beforeImageUri) ?: File("") }
+                        val afterFile = remember(bestProof.afterImageUri) { FileUtils.toLocalFile(bestProof.afterImageUri) ?: File("") }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(204.dp)
+                                .clip(RoundedCornerShape(28.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.border, RoundedCornerShape(28.dp))
+                                .clickable { onTaskClick(bestProof) }
+                        ) {
+                            Row(modifier = Modifier.fillMaxSize()) {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(context)
+                                        .data(beforeFile)
+                                        .size(560)
+                                        .crossfade(true)
+                                        .build(),
+                                    contentDescription = "Trước",
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .width(3.dp)
+                                        .fillMaxHeight()
+                                        .background(Color(0xFFFAFAF6))
+                                )
+                                AsyncImage(
+                                    model = ImageRequest.Builder(context)
+                                        .data(afterFile)
+                                        .size(560)
+                                        .crossfade(true)
+                                        .build(),
+                                    contentDescription = "Sau",
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            0.5f to Color.Transparent,
+                                            1.0f to Color(0xCC0A0A09)
+                                        )
+                                    )
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(12.dp)
+                                    .height(26.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.bubble)
+                                    .border(1.dp, Color(0x2EFFFFFF), CircleShape)
+                                    .padding(horizontal = 10.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                for (colIdx in 0 until 3) {
-                                    if (colIdx < row.size) {
-                                        val (taskItem, file, wdLabel) = row[colIdx]
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .aspectRatio(1f)
-                                                .clip(RoundedCornerShape(18.dp))
-                                                .background(colors.surface)
-                                                .border(1.dp, colors.border, RoundedCornerShape(18.dp))
-                                                .clickable { onTaskClick(taskItem) }
-                                        ) {
-                                            AsyncImage(
-                                                model = ImageRequest.Builder(context)
-                                                    .data(file)
-                                                    .size(240)
-                                                    .crossfade(true)
-                                                    .build(),
-                                                contentDescription = taskItem.title,
-                                                modifier = Modifier.fillMaxSize(),
-                                                contentScale = ContentScale.Crop
-                                            )
+                                Text(
+                                    text = "TRƯỚC",
+                                    color = Color(0xFFFAFAF6),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(12.dp)
+                                    .height(26.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.flash)
+                                    .padding(horizontal = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "SAU",
+                                    color = colors.onFlash,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(12.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.bubble)
+                                    .border(1.dp, Color(0x2EFFFFFF), CircleShape)
+                                    .padding(horizontal = 14.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = "${bestProof.title} · ${SnapDateHelper.durationMinutes(bestProof)} phút",
+                                    color = Color(0xFFFAFAF6),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.border, RoundedCornerShape(24.dp))
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Chưa có cặp ảnh Trước / Sau",
+                                color = colors.text,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Khi hoàn thành một việc, chọn \"Chụp ảnh kết quả\" để lưu lại thay đổi.",
+                                color = colors.textSecondary,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp
+                            )
+                        }
+                    }
+                }
+            }
+
+            item(key = "recap_week_photos") {
+                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp)) {
+                    Text(
+                        text = "CẢ TUẦN · ${weekPhotoItems.size} ẢNH",
+                        color = colors.textSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.7.sp,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
+                    )
+
+                    if (weekPhotoItems.isEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.border, RoundedCornerShape(22.dp))
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Tuần này chưa có ảnh hoàn thành",
+                                color = colors.text,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Chụp ảnh công việc hoàn tất để tổng hợp khoảnh khắc trong tuần.",
+                                color = colors.textSecondary,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp
+                            )
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            weekPhotoItems.chunked(3).forEach { row ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    for (colIdx in 0 until 3) {
+                                        if (colIdx < row.size) {
+                                            val (taskItem, file, wdLabel) = row[colIdx]
                                             Box(
                                                 modifier = Modifier
-                                                    .align(Alignment.BottomStart)
-                                                    .padding(6.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Color(0xC7181614))
-                                                    .border(1.dp, Color(0x24FFFFFF), CircleShape)
-                                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                                                    .weight(1f)
+                                                    .aspectRatio(1f)
+                                                    .clip(RoundedCornerShape(18.dp))
+                                                    .background(colors.surface)
+                                                    .border(1.dp, colors.border, RoundedCornerShape(18.dp))
+                                                    .clickable { onTaskClick(taskItem) }
                                             ) {
-                                                Text(
-                                                    text = wdLabel,
-                                                    color = Color(0xFFFAFAF6),
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.Bold
+                                                AsyncImage(
+                                                    model = ImageRequest.Builder(context)
+                                                        .data(file)
+                                                        .size(240)
+                                                        .crossfade(true)
+                                                        .build(),
+                                                    contentDescription = taskItem.title,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    contentScale = ContentScale.Crop
                                                 )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.BottomStart)
+                                                        .padding(6.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color(0xC7181614))
+                                                        .border(1.dp, Color(0x24FFFFFF), CircleShape)
+                                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                                ) {
+                                                    Text(
+                                                        text = wdLabel,
+                                                        color = Color(0xFFFAFAF6),
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
                                             }
+                                        } else {
+                                            Spacer(modifier = Modifier.weight(1f))
                                         }
-                                    } else {
-                                        Spacer(modifier = Modifier.weight(1f))
                                     }
                                 }
                             }

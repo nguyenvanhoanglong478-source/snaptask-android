@@ -68,4 +68,29 @@ class BootReminderPlannerTest {
     fun `summary title mentions the count`() {
         assertEquals("Bạn đã lỡ 3 nhắc việc lúc máy tắt", MissedReminderNotifier.titleFor(3))
     }
+
+    @Test
+    fun `pruneEntries keeps the newest entries regardless of input order`() {
+        val entries = listOf("1:500", "2:100", "3:900", "4:300", "5:700", "6:200")
+        val kept = FiredReminderLog.pruneEntries(entries, maxEntries = 3)
+        assertEquals(setOf("3:900", "5:700", "1:500"), kept)
+    }
+
+    @Test
+    fun `pruneEntries leaves small sets untouched and tolerates malformed entries`() {
+        val small = setOf("1:10", "2:20")
+        assertEquals(small, FiredReminderLog.pruneEntries(small, maxEntries = 3))
+        val mixed = FiredReminderLog.pruneEntries(listOf("garbage", "1:50", "2:60"), maxEntries = 2)
+        assertEquals(setOf("1:50", "2:60"), mixed)
+    }
+
+    @Test
+    fun `pruneEntries default cap is 200`() {
+        val many = (1L..250L).map { "$it:$it" }.shuffled()
+        val kept = FiredReminderLog.pruneEntries(many)
+        assertEquals(200, kept.size)
+        assertTrue("250:250" in kept)
+        assertTrue("51:51" in kept)
+        assertTrue("50:50" !in kept)
+    }
 }

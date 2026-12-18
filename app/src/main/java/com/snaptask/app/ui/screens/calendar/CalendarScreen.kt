@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.calendar
 
+import androidx.compose.foundation.layout.widthIn
 import com.snaptask.app.util.FileUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -109,7 +110,7 @@ fun CalendarScreen(
         displayMonth = c.get(Calendar.MONTH)
     }
 
-    fun shiftMonth(delta: Int) {
+    val shiftMonth: (Int) -> Unit = { delta ->
         val cal = Calendar.getInstance().apply {
             set(Calendar.YEAR, displayYear)
             set(Calendar.MONTH, displayMonth)
@@ -185,7 +186,9 @@ fun CalendarScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier
+                .widthIn(max = 680.dp)
                 .fillMaxSize()
+                .align(Alignment.TopCenter)
                 .statusBarsPadding(),
             contentPadding = PaddingValues(bottom = 136.dp)
         ) {

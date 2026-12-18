@@ -371,33 +371,30 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    fun requestNotificationPermissionIfNeeded(fromReminder: Boolean) {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-                        if (ContextCompat.checkSelfPermission(
+                    val requestNotificationPermissionIfNeeded: (Boolean) -> Unit = { fromReminder ->
+                        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            ContextCompat.checkSelfPermission(
                                 this@MainActivity,
                                 Manifest.permission.POST_NOTIFICATIONS
-                            ) == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            return
-                        }
+                            ) != PackageManager.PERMISSION_GRANTED
                         val alreadyPrompted = if (fromReminder) {
                             hasPromptedOnReminderThisSession
                         } else {
                             hasPromptedNotifications
                         }
-                        if (alreadyPrompted) return
-
-                        hasPromptedNotifications = true
-                        themePrefs.edit().putBoolean(KEY_NOTIF_PROMPTED, true).apply()
-                        if (fromReminder) {
-                            hasPromptedOnReminderThisSession = true
+                        if (needsPermission && !alreadyPrompted) {
+                            hasPromptedNotifications = true
+                            themePrefs.edit().putBoolean(KEY_NOTIF_PROMPTED, true).apply()
+                            if (fromReminder) {
+                                hasPromptedOnReminderThisSession = true
+                            }
+                            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
-                        notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
 
                     LaunchedEffect(currentScreen, pendingTaskIdState.value) {
                         if (currentScreen == ScreenState.HOME && pendingTaskIdState.value == null) {
-                            requestNotificationPermissionIfNeeded(fromReminder = false)
+                            requestNotificationPermissionIfNeeded(false)
                         }
                     }
 
@@ -417,7 +414,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    fun openAfterProofWithCheck(task: Task, origin: ScreenState) {
+                    val openAfterProofWithCheck: (Task, ScreenState) -> Unit = { task, origin ->
                         selectedTaskId = task.id
                         afterProofOriginScreen = origin
                         if (origin != ScreenState.DETAIL) {
@@ -436,13 +433,13 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    fun openTaskDetail(task: Task, origin: ScreenState) {
+                    val openTaskDetail: (Task, ScreenState) -> Unit = { task, origin ->
                         selectedTaskId = task.id
                         detailOriginScreen = origin
                         currentScreen = ScreenState.DETAIL
                     }
 
-                    fun handleDockSelect(tab: DockTab) {
+                    val handleDockSelect: (DockTab) -> Unit = { tab ->
                         selectedTaskId = null
                         currentScreen = when (tab) {
                             DockTab.TODAY -> ScreenState.HOME
@@ -469,7 +466,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onSaveCameraTask = { newTask, cadence ->
                                 if (newTask.hasReminder) {
-                                    requestNotificationPermissionIfNeeded(fromReminder = true)
+                                    requestNotificationPermissionIfNeeded(true)
                                 }
                                 viewModel.saveCameraTask(newTask, cadence) {
                                     currentScreen = ScreenState.HOME
@@ -477,7 +474,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onSaveQuickNote = { noteTask ->
                                 if (noteTask.hasReminder) {
-                                    requestNotificationPermissionIfNeeded(fromReminder = true)
+                                    requestNotificationPermissionIfNeeded(true)
                                 }
                                 viewModel.saveQuickNote(noteTask) {
                                     currentScreen = ScreenState.HOME
@@ -487,7 +484,7 @@ class MainActivity : ComponentActivity() {
                             onToggleTaskStatus = viewModel::toggleTaskStatus,
                             onSaveTaskDetail = { updated, repeat ->
                                 if (updated.hasReminder) {
-                                    requestNotificationPermissionIfNeeded(fromReminder = true)
+                                    requestNotificationPermissionIfNeeded(true)
                                 }
                                 viewModel.saveTaskDetail(updated, repeat)
                             },
@@ -503,8 +500,8 @@ class MainActivity : ComponentActivity() {
                                     currentScreen = ScreenState.DETAIL
                                 }
                             },
-                            onOpenTaskDetail = ::openTaskDetail,
-                            onOpenAfterProof = ::openAfterProofWithCheck,
+                            onOpenTaskDetail = openTaskDetail,
+                            onOpenAfterProof = openAfterProofWithCheck,
                             onOpenShareCard = { latestSnapshot ->
                                 viewModel.prepareShareCard(latestSnapshot, selectedTask) { id ->
                                     selectedTaskId = id
@@ -527,7 +524,7 @@ class MainActivity : ComponentActivity() {
                                 currentScreen = ScreenState.HOME
                                 selectedTaskId = null
                             },
-                            onSelectDockTab = ::handleDockSelect,
+                            onSelectDockTab = handleDockSelect,
                             onToggleTheme = viewModel::cycleThemeMode,
                             onToggleSmartUrgent = viewModel::toggleSmartUrgent,
                             onToggleSmartProof = viewModel::toggleSmartProof,

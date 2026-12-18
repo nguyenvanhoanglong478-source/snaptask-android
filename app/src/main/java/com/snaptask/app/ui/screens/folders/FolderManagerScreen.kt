@@ -165,7 +165,7 @@ fun FolderManagerScreen(
     var editMakeDefault by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
 
-    fun openNewFolderSheet() {
+    val openNewFolderSheet: () -> Unit = {
         editingId = null
         editName = ""
         editIconKey = FolderPreferencesRepository.ICON_KEYS.first()
@@ -175,7 +175,7 @@ fun FolderManagerScreen(
         showEditorSheet = true
     }
 
-    fun openEditFolderSheet(folder: CustomFolder) {
+    val openEditFolderSheet: (CustomFolder) -> Unit = { folder ->
         editingId = folder.id
         editName = folder.name
         editIconKey = folder.iconKey
@@ -243,7 +243,7 @@ fun FolderManagerScreen(
                                 interactionSource = createFolderInteraction,
                                 indication = null,
                                 role = Role.Button,
-                                onClick = ::openNewFolderSheet
+                                onClick = openNewFolderSheet
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -553,7 +553,7 @@ fun FolderManagerScreen(
                             interactionSource = addFolderInteraction,
                             indication = null,
                             role = Role.Button,
-                            onClick = ::openNewFolderSheet
+                            onClick = openNewFolderSheet
                         ),
                     contentAlignment = Alignment.Center
                 ) {

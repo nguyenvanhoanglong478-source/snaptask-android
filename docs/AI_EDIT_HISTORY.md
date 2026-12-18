@@ -5,6 +5,24 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-18 · Claude (Claude Code) · Phase 3: dọn hàm cục bộ, vá tiểu tiết, tablet, hạ tầng
+
+- **Nhánh:** `fix/phase3-polish-tablet-infra`, tách từ `main` tại `58c21dc`. Chưa gộp.
+- **Ràng buộc giữ nguyên:** giao diện điện thoại (< 680dp), màu Vermilion Paper, thông số Liquid Glass; Room vẫn v4; không đổi `versionCode`/`versionName`; không thêm quyền `INTERNET`.
+- **Đã làm (đường dẫn tính từ `app/src/main/java/com/snaptask/app/`):**
+  1. **5A-1** Bỏ 10 hàm cục bộ trong `@Composable` của gói `ui/`: `MainActivity.kt` (4: `requestNotificationPermissionIfNeeded`, `openAfterProofWithCheck`, `openTaskDetail`, `handleDockSelect`), `FolderManagerScreen.kt` (2), `ShareCardScreen.kt` (2), `HomeScreen.kt` (1), `CalendarScreen.kt` (1). Cộng với các hàm đã bỏ ở Phase 1 là toàn bộ. `CameraXEngine.capturePhoto` còn `restoreAfterCapture` nhưng nằm trong lớp điều khiển, không phải `@Composable`.
+  2. **5A-2** `FiredReminderLog.pruneEntries` sắp theo mốc giờ rồi mới `takeLast`; `QuickNoteBottomSheet` dùng `effectiveFolder`; `SnapTaskViewModel.importBackup`, `TaskRepositoryImpl.spawnNextRepeatIfNeeded` dùng `FolderNames`; `BackupManager.registerPhoto` dùng `FileUtils.toLocalFile`.
+  3. **5A-3** `TaskReminderScheduler` đã an toàn (không có quyền thì dùng `setAndAllowWhileIdle`, bắt mọi `SecurityException`), không sửa. `ReminderPickerDialog` hiện thêm dòng gợi ý bật Báo thức chính xác ở chế độ Thông báo (chỉ Android 12+ khi thiếu quyền).
+  4. **5A-4** `widthIn(max = 680.dp)` căn giữa cho `CalendarScreen`, `HeatmapScreen`, `WeeklyRecapScreen` (bọc thêm một `Box` nền), `TaskDetailScreen`; `FolderManagerScreen` đã có sẵn.
+  5. **5A-5** Thêm `LICENSE` (MIT 2026), `gradlew` và `gradle/wrapper/gradle-wrapper.jar` (Gradle 8.9), `.github/workflows/release.yml` (tag `v*` hoặc chạy tay: test, lint, kiểm schema, ký bằng keystore từ secrets, build APK/AAB, kiểm trần 12 MiB/ABI, tạo GitHub Release). Đồng bộ `README.md`, `PROGRESS.md`, checklist "Chưa làm".
+- **Cần giữ:**
+  - Không viết `fun` cục bộ trong `@Composable`, kể cả trong `setContent`. Lambda kiểu hàm không dùng được tham số có tên và `return` trần.
+  - Màn rộng (>= 680dp) giới hạn nội dung 680dp; điện thoại không đổi gì.
+  - `release.yml` và `build_apk.yml` giữ cùng cách giải mã keystore.
+- **Kiểm tra:** xem CI của nhánh. Chưa chạy thử trên máy thật.
+
+---
+
 ## 2026-12-18 · Claude (Claude Code) · Phase 2: độ bền dữ liệu, hiệu năng máy RAM thấp, nhắc bù
 
 - **Nhánh:** `fix/phase2-reliability-perf`, tách từ `main` tại `dc78a79`. **Đã gộp vào `main`.**
@@ -114,8 +132,8 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 ### 5. Chưa làm
 
 - [ ] **Keystore phát hành** (chủ dự án tự làm): thêm secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`. Sao lưu `.zip` trong app trước khi chuyển sang bản ký khoá mới.
-- [ ] Nhắc việc đến giờ lúc máy tắt bị bỏ qua.
-- [ ] Chưa có quyền báo thức chính xác thì nhắc việc có thể trễ.
+- [x] Nhắc việc đến giờ lúc máy tắt: nay nhắc bù trong 24 giờ khi khởi động lại (Phase 2).
+- [x] Chưa có quyền báo thức chính xác: bộ lập lịch dự phòng an toàn và hộp thoại nhắc giờ có dòng hướng dẫn bật quyền, cả chế độ Thông báo (Phase 3).
 - [ ] File sao lưu `.zip` không mã hoá.
-- [ ] Vẫn đổi được tên thư mục trùng với thư mục khác.
+- [x] Đổi tên thư mục trùng thư mục khác: đã chặn, so khớp tiếng Việt qua `FolderNames` (Phase 2).
 - [ ] Tách các file màn hình lớn, chuyển chữ sang `strings.xml` (hoãn vì đụng đến giao diện).

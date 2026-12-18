@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.detail
 
+import androidx.compose.foundation.layout.widthIn
 import com.snaptask.app.util.FileUtils
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -282,7 +283,9 @@ fun TaskDetailScreen(
     ) {
         Column(
             modifier = Modifier
+                .widthIn(max = 680.dp)
                 .fillMaxSize()
+                .align(Alignment.TopCenter)
                 .verticalScroll(scrollState)
                 .statusBarsPadding()
                 .imePadding()

@@ -290,7 +290,7 @@ fun HomeScreen(
         }
     }
 
-    fun triggerDoneStamp(task: Task) {
+    val triggerDoneStamp: (Task) -> Unit = { task ->
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         scope.launch {
             stampedTaskId = task.id

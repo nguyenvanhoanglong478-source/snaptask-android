@@ -189,8 +189,8 @@ fun ReminderPickerDialog(
                 }
             }
 
-            // Exact alarm permission guidance on Android 12+ when Alarm mode is selected
-            if (selectedType == "ALARM" && !exactAlarmsEnabled) {
+            // Exact alarm permission guidance on Android 12+ (Alarm and Notification modes)
+            if ((selectedType == "ALARM" || selectedType == "NOTIFICATION") && !exactAlarmsEnabled) {
                 Spacer(modifier = Modifier.height(10.dp))
                 val alarmWarnInteraction = remember { MutableInteractionSource() }
                 Box(
@@ -211,7 +211,11 @@ fun ReminderPickerDialog(
                         .padding(10.dp)
                 ) {
                     Text(
-                        text = "Chưa bật quyền Báo thức chính xác. Chạm để cấp quyền giúp chuông reo đúng giây.",
+                        text = if (selectedType == "ALARM") {
+                            "Chưa bật quyền Báo thức chính xác. Chạm để cấp quyền giúp chuông reo đúng giây."
+                        } else {
+                            "Chưa bật Báo thức chính xác — nhắc việc có thể trễ vài phút. Chạm để bật."
+                        },
                         color = colors.urgent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold

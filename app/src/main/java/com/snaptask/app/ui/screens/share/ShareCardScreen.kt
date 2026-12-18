@@ -113,9 +113,8 @@ fun ShareCardScreen(
         }
     }
 
-    fun exportAndDispatch(target: ShareTarget) {
-        if (isExporting) return
-        scope.launch {
+    val exportAndDispatch: (ShareTarget) -> Unit = { target ->
+        if (!isExporting) scope.launch {
             isExporting = true
             var bitmap: Bitmap? = null
             try {
@@ -207,7 +206,7 @@ fun ShareCardScreen(
         }
     }
 
-    fun saveToGallery() {
+    val saveToGallery: () -> Unit = {
         val needsPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
             PackageManager.PERMISSION_GRANTED
