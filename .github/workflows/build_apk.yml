@@ -50,6 +50,13 @@ jobs:
       - name: Run Android Lint
         run: ./gradlew lintDebug --no-configuration-cache --stacktrace
 
+      - name: DIAG lint outputs
+        if: always()
+        run: |
+          ls -la app/build/reports || true
+          find app/build -name 'lint-results*' -o -name 'lint-report*' | head -20
+          find app/build -path '*lint*' -name '*.xml' | head -20
+
       - name: Verify Lint Results (0 Fatal / 0 Error)
         shell: bash
         run: |
