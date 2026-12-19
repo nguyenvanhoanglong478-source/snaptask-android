@@ -7,7 +7,7 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ## 2026-12-18 · Claude (Claude Code) · Bước 5C-1: pure refactor, tách các tệp màn hình & đồ hoạ lớn
 
-- **Nhánh:** `refactor/modularize-large-screens`, tách từ `main` tại `fc5a299`. **Chưa gộp vào `main`.**
+- **Nhánh:** `refactor/modularize-large-screens`, tách từ `main` tại `fc5a299`. **Đã gộp vào `main`.**
 - **Bản chất:** chỉ di chuyển code, không đổi hành vi, bố cục, màu Vermilion Paper hay bất kỳ thông số/shader Liquid Glass nào (`CameraOverlay` blur 0, rim 1.04, backdrop 1080/480px, 4-tap RGSS, `FilterQuality.Medium`, guard `!isLowRam`). Không đổi Room (`app/schemas/` sạch), `versionCode`/`versionName`, thư viện hay quyền.
 - **Cách làm:** các khai báo top-level được chuyển nguyên văn sang tệp mới cùng package (đã đối chiếu từng dòng với bản gốc, chỉ khác `private` thành `internal` khi phải dùng chéo tệp). Với 2 màn camera, các khối UI trong hàm composable khổng lồ được cắt thành composable `internal` có tham số; state vẫn nằm ở màn hình, các lambda dài (`onCaptured`, lưu việc) được đưa thành `val ...: () -> Unit` ở màn hình. Không có `fun` cục bộ mới trong `@Composable`.
 - **Bảng số dòng (trước → sau):**
