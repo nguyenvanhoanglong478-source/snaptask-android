@@ -5,6 +5,22 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-20 · Antigravity · Hoàn thiện `v3.6.0` (`versionCode = 26`): nền tảng song ngữ Việt/Anh, `assembleDebugAndroidTest` trên CI & căn chỉnh Tablet
+
+- **Nhánh:** `main` (tiếp nối sau `b0d4158`).
+- **Nội dung đã sửa và lý do:**
+  1. **Nâng cấp cổng CI (`.github/workflows/build_apk.yml`, `.github/workflows/release.yml`):** Thay `compileDebugAndroidTestKotlin` bằng `assembleDebugAndroidTest` (thêm luôn vào `release.yml`) và chặn cứng `MissingTranslation`, `ExtraTranslation`, `StringFormatMatches` trong bước kiểm tra Lint.
+  2. **Căn chỉnh Tablet (`HomeScreen.kt`, `ShareCardScreen.kt`):** Bọc cụm nội dung sticky floating header của `HomeScreen` (giữ gradient tràn viền) và nội dung `ShareCardScreen` bằng `widthIn(max = 680.dp)` căn giữa.
+  3. **Nền tảng song ngữ Việt/Anh & mã lỗi sao lưu có kiểu (`values/strings.xml`, `values-en/strings.xml`, `BackupCrypto.kt`, `BackupManager.kt`, `SnapTaskViewModel.kt`):**
+     - Tạo `values-en/strings.xml` khớp 1-1 với `values/strings.xml` (đầy đủ thứ `T2..CN` / `Mon..Sun`, Lịch, Trang chủ, Sao lưu/Khôi phục, Nhắc bị lỡ, hộp thoại quyền/pin).
+     - Bổ sung `BackupErrorCode` và `BackupException` (kế thừa `IOException`) và hàm `resolveBackupErrorMessage` / `formatImportSummary(context, ...)` để lỗi sai mật khẩu hoặc vượt trần giải nén trên máy tiếng Anh không bao giờ bị ghi đè bởi thông điệp ngoại lệ tiếng Việt viết cứng.
+     - Nối `CalendarScreen`, `HomeHeader`, `FeedEmptyCard`, `BackupReminderBanner`, `BackupDialogs`, `MissedReminderNotifier`, `ReminderPickerDialog` sang `R.string.*` (giữ nguyên `titleFor(count)` và `formatImportSummary(imported, skipped, photos)` tương thích ngược với test JVM thuần).
+  4. **Kiểm thử & tài liệu:** Khóa `qualifiers = "vi"` trong `ComposeComponentsUiTest`, thêm `BilingualI18nUiTest` (`qualifiers = "en"`), cập nhật `BackupManagerTest` kiểm tra `BackupErrorCode.UNZIP_LIMIT_EXCEEDED`, thêm hướng dẫn cài JDK 17 bằng `winget` trong `docs/RELEASE_SIGNING.md`, nâng `versionCode = 26` / `versionName = "3.6.0"` và cập nhật `CHANGELOG.md`, `README.md`, `PROGRESS.md`.
+- **Quy tắc cần giữ đã bảo toàn:** Không chạm `LiquidGlass*`, `CameraXEngine` (giữ nguyên kính 0-blur), không thêm `fun` cục bộ trong `@Composable`, không đổi schema Room v4 (`app/schemas/` sạch).
+- **Kiểm chứng:** Thực hiện qua GitHub Actions `build_apk.yml` (`testDebugUnitTest`, `assembleDebugAndroidTest`, `lintDebug`, `assembleDebug`, `assembleRelease`, `bundleRelease`, `Verify Room schemas are committed`).
+
+---
+
 ## 2026-12-20 · Antigravity · Hoàn thiện `v3.5.0` (`versionCode = 25`): Camera xoay ngang, gợi ý pin OEM, sạch cảnh báo Lint code, Compose UI tests & hướng dẫn Keystore
 
 - **Nhánh:** `main` (tiếp nối sau `3c30ba6`).

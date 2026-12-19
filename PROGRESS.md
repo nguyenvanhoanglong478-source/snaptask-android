@@ -1,6 +1,6 @@
 # Tiến độ phát triển dự án (Project Progress)
 
-Cập nhật lần cuối: **2026-12-20** · Phiên bản hiện tại: **`v3.5.0` (`versionCode = 25`)** · Nhánh chính: **`main`**
+Cập nhật lần cuối: **2026-12-20** · Phiên bản hiện tại: **`v3.6.0` (`versionCode = 26`)** · Nhánh chính: **`main`**
 
 ---
 
@@ -15,14 +15,14 @@ Cập nhật lần cuối: **2026-12-20** · Phiên bản hiện tại: **`v3.5.
 | **Lưu trữ Room v4 & An toàn dữ liệu** | Hoàn thành | 4 chỉ mục truy vấn, migration tường minh `v1/v2/v3 -> v4` không mất dữ liệu, dọn ảnh mồ côi khi khởi động, loại bỏ disk/SAF I/O trên Main Thread UI; sao lưu `.zip` và `.snaptask` (AES-256-GCM) có trần giải nén, bảo vệ tệp tạm đang xử lý (`activeTempFiles`), đếm đúng ảnh khôi phục và tự dọn ảnh khi nhập lỗi; tên thư mục so khớp tiếng Việt Unicode (NFC). |
 | **3 Widget màn hình chính (Glance 1.1.1)** | Hoàn thành | `SnapTaskWidget`, `LocketFocusWidget`, `NotionStackWidget` lắng nghe `Flow` thời gian thực, mở task chuẩn BAL Android 12+, đầy đủ luật R8 & layout dự phòng. |
 | **Nhắc nhở, Báo thức & Quyền riêng tư** | Hoàn thành | Tách `setAlarmClock` cho Báo thức vs `setExactAndAllowWhileIdle` cho Thông báo, ẩn nội dung ngoài màn hình khóa (`VISIBILITY_PRIVATE` kèm `setPublicVersion` cho cả nhắc việc thường và nhắc việc bị lỡ), nhắc bù nhẹ nhàng khi khởi động lại, gợi ý bật Báo thức chính xác và tắt hạn chế pin chuẩn Google Play, gỡ quyền bị Play chặn, bổ sung `PRIVACY_POLICY.md`. |
-| **Ổn định, Kiểm thử & CI/CD** | Hoàn thành | AGP `8.7.3` + Gradle `8.9` + `targetSdk 35`, JVM Unit Tests + Robolectric Compose UI Tests, biên dịch `androidTest` trong CI và workflow Emulator API 34 (`ui_tests.yml`), sạch cảnh báo Lint code (`ModifierParameter`), Release APK `< 12 MiB` per-ABI, Play Bundle `.aab`, tài liệu tạo khóa ký (`docs/RELEASE_SIGNING.md`). |
+| **Ổn định, Kiểm thử & CI/CD** | Hoàn thành | AGP `8.7.3` + Gradle `8.9` + `targetSdk 35`, JVM Unit Tests + Robolectric Compose UI Tests (song ngữ `vi`/`en`), `assembleDebugAndroidTest` trong `build_apk.yml` & `release.yml`, workflow Emulator API 34 (`ui_tests.yml`), chặn lỗi Lint `MissingTranslation`/`ExtraTranslation`/`StringFormatMatches`, Release APK `< 12 MiB` per-ABI, Play Bundle `.aab`, tài liệu tạo khóa ký (`docs/RELEASE_SIGNING.md`). |
 
 ---
 
 ## 2. Chỉ số chất lượng hiện tại
 
 - **Cơ sở dữ liệu:** Room `version = 4` với 4 chỉ mục và migration bảo toàn dữ liệu từ các phiên bản `1`, `2`, `3`.
-- **Kiểm thử tự động:** Các bộ kiểm thử JVM JUnit4 & Robolectric (bao gồm `ComposeComponentsUiTest`, `NotificationPermissionHelperTest`, `Converters`, `TaskEntity`, `TaskRepositoryImpl`, `TaskReminderScheduler`, `CameraCaptureLogic`, `LiquidGlassSafety`, `VermilionTheme`, `DateTimeUtils`, `ImageCompressor`, `BackupManager`, `ImportSummary`, `CrashLogStore`, `WidgetBitmapHelper`, `WidgetTaskSelector`) và smoke test `androidTest` (`SnapTaskAppSmokeTest`).
+- **Kiểm thử tự động:** Các bộ kiểm thử JVM JUnit4 & Robolectric (bao gồm `ComposeComponentsUiTest` `vi`, `BilingualI18nUiTest` `en`, `NotificationPermissionHelperTest`, `Converters`, `TaskEntity`, `TaskRepositoryImpl`, `TaskReminderScheduler`, `CameraCaptureLogic`, `LiquidGlassSafety`, `VermilionTheme`, `DateTimeUtils`, `ImageCompressor`, `BackupManager`, `ImportSummary`, `CrashLogStore`, `WidgetBitmapHelper`, `WidgetTaskSelector`) và smoke test `androidTest` (`SnapTaskAppSmokeTest`).
 - **Phát hành Google Play:** Hỗ trợ ký Release keystore qua biến môi trường/GitHub Secrets, xuất đồng thời per-ABI Release APK (`< 12 MiB`) và Release `.aab`.
 
 ---

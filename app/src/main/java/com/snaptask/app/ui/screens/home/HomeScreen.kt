@@ -573,8 +573,14 @@ fun HomeScreen(
                     )
                 )
                 .statusBarsPadding()
-                .padding(bottom = 10.dp)
+                .padding(bottom = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 680.dp)
+                    .fillMaxWidth()
+            ) {
             HomeHeader(
                 nowMillis = nowBucketMillis,
                 isDarkTheme = isDarkTheme,
@@ -833,6 +839,7 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
             }
         }
     }

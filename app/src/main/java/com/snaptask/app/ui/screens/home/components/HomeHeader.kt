@@ -23,7 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -85,7 +87,7 @@ fun HomeHeader(
                 )
                 Icon(
                     imageVector = SnapTaskIcons.ChevronRight,
-                    contentDescription = "Mở lịch tháng",
+                    contentDescription = stringResource(R.string.home_open_calendar),
                     tint = colors.textSecondary,
                     modifier = Modifier.size(14.dp)
                 )
@@ -95,7 +97,7 @@ fun HomeHeader(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Việc hôm nay",
+                    text = stringResource(R.string.home_title_today),
                     color = colors.text,
                     fontSize = 26.sp,
                     lineHeight = 31.sp,
@@ -133,7 +135,9 @@ fun HomeHeader(
             val activeAccentColor = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
             RoundIconButton(
                 icon = if (isSearchOpen) SnapTaskIcons.Close else SnapTaskIcons.Search,
-                contentDescription = if (isSearchOpen) "Đóng tìm kiếm" else "Tìm kiếm công việc",
+                contentDescription = stringResource(
+                    if (isSearchOpen) R.string.home_close_search else R.string.home_search_tasks
+                ),
                 onClick = onToggleSearch,
                 size = 40.dp,
                 iconSize = 16.dp,
@@ -144,7 +148,7 @@ fun HomeHeader(
 
             RoundIconButton(
                 icon = if (isDarkTheme) SnapTaskIcons.Sun else SnapTaskIcons.Moon,
-                contentDescription = "Chuyển chế độ giao diện sáng, tối hoặc theo hệ thống",
+                contentDescription = stringResource(R.string.home_toggle_theme),
                 onClick = onToggleTheme,
                 size = 40.dp,
                 iconSize = 17.dp,
@@ -152,6 +156,7 @@ fun HomeHeader(
             )
 
             // Liquid Glass Streak / Recap pill matching the approved preview
+            val recapLabel = stringResource(R.string.home_weekly_recap)
             Box(
                 modifier = Modifier
                     .heightIn(min = 38.dp)
@@ -167,7 +172,7 @@ fun HomeHeader(
                         interactionSource = streakInteraction,
                         indication = null,
                         role = Role.Button,
-                        onClickLabel = "Nhìn lại tuần",
+                        onClickLabel = recapLabel,
                         onClick = onOpenRecap
                     )
                     .padding(horizontal = if (currentStreakDays > 0) 11.dp else 0.dp),
@@ -179,7 +184,7 @@ fun HomeHeader(
                 ) {
                     Icon(
                         imageVector = SnapTaskIcons.Flame,
-                        contentDescription = "Nhìn lại tuần",
+                        contentDescription = recapLabel,
                         tint = if (currentStreakDays > 0) colors.flash else colors.text,
                         modifier = Modifier.size(17.dp)
                     )

@@ -7,4 +7,91 @@
     <string name="widget_notion_stack_name">SnapTask - Notion Stack (4x2)</string>
     <string name="widget_notion_stack_desc">Bảng tiến độ trực quan: ảnh task ưu tiên kèm danh sách checklist 3 việc tiếp theo.</string>
     <string name="widget_error_subtitle">Chạm để mở và đồng bộ việc cần làm</string>
+
+    <string name="day_mon_short">T2</string>
+    <string name="day_tue_short">T3</string>
+    <string name="day_wed_short">T4</string>
+    <string name="day_thu_short">T5</string>
+    <string name="day_fri_short">T6</string>
+    <string name="day_sat_short">T7</string>
+    <string name="day_sun_short">CN</string>
+
+    <string name="calendar_title">Lịch</string>
+    <string name="calendar_prev_month">Tháng trước</string>
+    <string name="calendar_next_month">Tháng sau</string>
+    <string name="calendar_today">Hôm nay</string>
+
+    <string name="backup_export_success">Đã sao lưu %1$d việc và %2$d ảnh!</string>
+    <string name="backup_export_success_protected">Đã sao lưu %1$d việc và %2$d ảnh (có mật khẩu)!</string>
+    <string name="backup_error_export_failed">Sao lưu thất bại. Vui lòng kiểm tra bộ nhớ thiết bị và thử lại.</string>
+    <string name="backup_error_session_expired">Phiên đặt mật khẩu đã hết, bạn hãy chọn Xuất sao lưu lại nhé.</string>
+    <string name="backup_error_wrong_password">Sai mật khẩu hoặc tệp sao lưu đã bị sửa hoặc hỏng.</string>
+    <string name="backup_error_unzip_limit">Bản sao lưu giải nén ra quá lớn, đã dừng để bảo vệ thiết bị.</string>
+    <string name="backup_error_import_failed">Khôi phục thất bại. Tệp sao lưu không hợp lệ hoặc bị hỏng.</string>
+    <string name="backup_import_all_skipped">Không có việc mới nào được thêm (đã bỏ qua %1$d việc trùng).</string>
+    <string name="backup_import_partial">Đã khôi phục %1$d việc (%2$d ảnh), bỏ qua %3$d việc trùng.</string>
+    <string name="backup_import_success">Đã khôi phục %1$d việc và %2$d ảnh!</string>
+
+    <string name="backup_dialog_title">Sao lưu dữ liệu</string>
+    <string name="backup_choice_zip_title">Xuất nhanh (.zip)</string>
+    <string name="backup_choice_zip_subtitle">Không mật khẩu, mở được bằng mọi công cụ giải nén.</string>
+    <string name="backup_choice_protected_title">Đặt mật khẩu bảo vệ (.snaptask)</string>
+    <string name="backup_choice_protected_subtitle">Mã hóa AES-256, cần mật khẩu để khôi phục.</string>
+    <string name="backup_password_placeholder">Mật khẩu</string>
+    <string name="backup_password_confirm_placeholder">Nhập lại mật khẩu</string>
+    <string name="backup_password_warning">SnapTask không lưu mật khẩu này. Nếu quên sẽ không khôi phục được tệp.</string>
+    <string name="backup_password_too_short">Mật khẩu cần ít nhất %1$d ký tự.</string>
+    <string name="backup_password_mismatch">Hai ô mật khẩu chưa khớp.</string>
+    <string name="backup_restore_title">Bản sao lưu có mật khẩu</string>
+    <string name="backup_restore_body">Nhập mật khẩu đã đặt lúc sao lưu để khôi phục.</string>
+    <string name="backup_restore_wrong_password">Sai mật khẩu hoặc tệp đã bị sửa. Thử nhập lại nhé.</string>
+    <string name="backup_restoring">Đang khôi phục…</string>
+    <string name="action_restore">Khôi phục</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_continue">Tiếp tục</string>
+    <string name="action_show">Hiện</string>
+    <string name="action_hide">Ẩn</string>
+
+    <string name="backup_reminder_title">Đã lâu chưa sao lưu</string>
+    <string name="backup_reminder_body">Sao lưu để không mất việc và ảnh khi đổi hoặc mất máy.</string>
+    <string name="action_later">Để sau</string>
+    <string name="action_backup_now">Sao lưu ngay</string>
+
+    <string name="home_title_today">Việc hôm nay</string>
+    <string name="home_open_calendar">Mở lịch tháng</string>
+    <string name="home_search_tasks">Tìm kiếm công việc</string>
+    <string name="home_close_search">Đóng tìm kiếm</string>
+    <string name="home_toggle_theme">Chuyển chế độ giao diện sáng, tối hoặc theo hệ thống</string>
+    <string name="home_weekly_recap">Nhìn lại tuần</string>
+
+    <string name="empty_search_title">Không tìm thấy kết quả</string>
+    <string name="empty_search_body">Không có việc nào khớp với “%1$s”. Thử từ khóa khác hoặc xóa bộ lọc.</string>
+    <string name="empty_first_run_title">Chưa có việc nào</string>
+    <string name="empty_first_run_body">Chụp nhanh góc cần làm hoặc tạo một ghi chú ngắn để bắt đầu ngày mới.</string>
+    <string name="empty_done_title">Chưa có việc hoàn thành</string>
+    <string name="empty_done_body">Đánh dấu xong một việc bất kỳ để lưu kết quả và ảnh Trước / Sau tại đây.</string>
+    <string name="empty_urgent_title">Không có việc gấp hay trễ hạn</string>
+    <string name="empty_urgent_body">Mọi lịch nhắc và hạn chót hiện tại đều đang ổn định.</string>
+    <string name="empty_proof_title">Chưa có cặp ảnh Trước / Sau</string>
+    <string name="empty_proof_body">Chụp thêm ảnh kết quả khi hoàn thành để lưu thành thẻ so sánh.</string>
+    <string name="empty_folder_title">Thư mục này còn trống</string>
+    <string name="empty_folder_body">Chụp ảnh việc mới vào thư mục hoặc xóa bộ lọc để xem toàn bộ danh sách.</string>
+    <string name="empty_all_done_title">Hôm nay chưa có việc mới</string>
+    <string name="empty_all_done_body">Các việc trước đây đã xong hết. Chụp việc mới hoặc thêm ghi chú để tiếp tục.</string>
+    <string name="action_clear_filter">Xóa bộ lọc</string>
+    <string name="action_snap_new_task">Chụp việc mới</string>
+    <string name="action_quick_note">Ghi chú chữ</string>
+
+    <string name="missed_reminder_public_single">Bạn có 1 nhắc việc bị lỡ lúc máy tắt</string>
+    <string name="missed_reminder_public_many">Bạn có %1$d nhắc việc bị lỡ lúc máy tắt</string>
+    <string name="missed_reminder_title_single">Bạn đã lỡ nhắc: %1$s</string>
+    <string name="missed_reminder_body_single">Nhắc lúc máy tắt. Chạm để mở việc này.</string>
+    <string name="missed_reminder_title_many">Bạn đã lỡ %1$d nhắc việc lúc máy tắt</string>
+    <string name="missed_reminder_summary_more">và %1$d việc khác</string>
+    <string name="task_default_title">Việc cần làm</string>
+
+    <string name="reminder_notif_disabled_warning">Quyền thông báo đang TẮT. Chạm vào đây để bật trong Cài đặt!</string>
+    <string name="reminder_exact_alarm_warning">Chưa bật quyền Báo thức chính xác. Chạm để cấp quyền giúp chuông reo đúng giây.</string>
+    <string name="reminder_exact_notif_warning">Chưa bật Báo thức chính xác, nhắc việc có thể trễ vài phút. Chạm để bật.</string>
+    <string name="reminder_battery_opt_hint">Máy có thể trì hoãn nhắc giờ khi tắt màn hình. Chạm để tắt hạn chế pin cho SnapTask.</string>
 </resources>

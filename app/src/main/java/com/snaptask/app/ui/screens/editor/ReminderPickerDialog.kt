@@ -33,7 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -183,7 +185,7 @@ fun ReminderPickerDialog(
                         .padding(10.dp)
                 ) {
                     Text(
-                        text = "Quyền thông báo đang TẮT. Chạm vào đây để bật trong Cài đặt!",
+                        text = stringResource(R.string.reminder_notif_disabled_warning),
                         color = colors.urgent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -213,11 +215,13 @@ fun ReminderPickerDialog(
                         .padding(10.dp)
                 ) {
                     Text(
-                        text = if (selectedType == "ALARM") {
-                            "Chưa bật quyền Báo thức chính xác. Chạm để cấp quyền giúp chuông reo đúng giây."
-                        } else {
-                            "Chưa bật Báo thức chính xác, nhắc việc có thể trễ vài phút. Chạm để bật."
-                        },
+                        text = stringResource(
+                            if (selectedType == "ALARM") {
+                                R.string.reminder_exact_alarm_warning
+                            } else {
+                                R.string.reminder_exact_notif_warning
+                            }
+                        ),
                         color = colors.urgent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -247,7 +251,7 @@ fun ReminderPickerDialog(
                         .padding(10.dp)
                 ) {
                     Text(
-                        text = "Máy có thể trì hoãn nhắc giờ khi tắt màn hình. Chạm để tắt hạn chế pin cho SnapTask.",
+                        text = stringResource(R.string.reminder_battery_opt_hint),
                         color = colors.textSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium

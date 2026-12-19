@@ -1,0 +1,97 @@
+<resources>
+    <string name="app_name">SnapTask</string>
+    <string name="widget_name">SnapTask - Focus Note</string>
+    <string name="widget_description">View and quickly complete photo tasks directly from your home screen.</string>
+    <string name="widget_locket_focus_name">SnapTask - Locket Focus (2x2)</string>
+    <string name="widget_locket_focus_desc">Show the pinned task photo, complete it, or switch tasks right from your home screen.</string>
+    <string name="widget_notion_stack_name">SnapTask - Notion Stack (4x2)</string>
+    <string name="widget_notion_stack_desc">Visual progress card: featured task photo with your next 3 checklist tasks.</string>
+    <string name="widget_error_subtitle">Tap to open and sync your tasks</string>
+
+    <string name="day_mon_short">Mon</string>
+    <string name="day_tue_short">Tue</string>
+    <string name="day_wed_short">Wed</string>
+    <string name="day_thu_short">Thu</string>
+    <string name="day_fri_short">Fri</string>
+    <string name="day_sat_short">Sat</string>
+    <string name="day_sun_short">Sun</string>
+
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_prev_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_today">Today</string>
+
+    <string name="backup_export_success">Backed up %1$d tasks and %2$d photos!</string>
+    <string name="backup_export_success_protected">Backed up %1$d tasks and %2$d photos (password protected)!</string>
+    <string name="backup_error_export_failed">Backup failed. Please check device storage and try again.</string>
+    <string name="backup_error_session_expired">Password session expired. Please choose Export backup again.</string>
+    <string name="backup_error_wrong_password">Wrong password, or the backup file was modified or corrupted.</string>
+    <string name="backup_error_unzip_limit">Backup exceeds the safe extraction size limit and was stopped.</string>
+    <string name="backup_error_import_failed">Restore failed. The backup file is invalid or corrupted.</string>
+    <string name="backup_import_all_skipped">No new tasks added (skipped %1$d duplicates).</string>
+    <string name="backup_import_partial">Restored %1$d tasks (%2$d photos), skipped %3$d duplicates.</string>
+    <string name="backup_import_success">Restored %1$d tasks and %2$d photos!</string>
+
+    <string name="backup_dialog_title">Back up data</string>
+    <string name="backup_choice_zip_title">Quick export (.zip)</string>
+    <string name="backup_choice_zip_subtitle">No password, opens with any zip tool.</string>
+    <string name="backup_choice_protected_title">Password protected (.snaptask)</string>
+    <string name="backup_choice_protected_subtitle">AES-256 encrypted, password required to restore.</string>
+    <string name="backup_password_placeholder">Password</string>
+    <string name="backup_password_confirm_placeholder">Confirm password</string>
+    <string name="backup_password_warning">SnapTask does not store this password. If forgotten, the file cannot be restored.</string>
+    <string name="backup_password_too_short">Password must be at least %1$d characters.</string>
+    <string name="backup_password_mismatch">Passwords do not match.</string>
+    <string name="backup_restore_title">Password-protected backup</string>
+    <string name="backup_restore_body">Enter the password used when creating this backup to restore.</string>
+    <string name="backup_restore_wrong_password">Wrong password or corrupted file. Please try again.</string>
+    <string name="backup_restoring">Restoring…</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_show">Show</string>
+    <string name="action_hide">Hide</string>
+
+    <string name="backup_reminder_title">Time to back up</string>
+    <string name="backup_reminder_body">Back up so you do not lose tasks and photos if you switch or lose your phone.</string>
+    <string name="action_later">Later</string>
+    <string name="action_backup_now">Back up now</string>
+
+    <string name="home_title_today">Today</string>
+    <string name="home_open_calendar">Open calendar</string>
+    <string name="home_search_tasks">Search tasks</string>
+    <string name="home_close_search">Close search</string>
+    <string name="home_toggle_theme">Switch between light, dark, or system theme</string>
+    <string name="home_weekly_recap">Weekly recap</string>
+
+    <string name="empty_search_title">No matching tasks</string>
+    <string name="empty_search_body">No tasks match “%1$s”. Try another keyword or clear the filter.</string>
+    <string name="empty_first_run_title">No tasks yet</string>
+    <string name="empty_first_run_body">Snap something you need to do or add a quick note to get started.</string>
+    <string name="empty_done_title">No completed tasks yet</string>
+    <string name="empty_done_body">Complete any task to save its result and Before / After proof here.</string>
+    <string name="empty_urgent_title">No urgent or overdue tasks</string>
+    <string name="empty_urgent_body">All current reminders and due dates are on track.</string>
+    <string name="empty_proof_title">No Before / After pairs yet</string>
+    <string name="empty_proof_body">Capture an after photo when finishing a task to create a comparison card.</string>
+    <string name="empty_folder_title">This folder is empty</string>
+    <string name="empty_folder_body">Snap a new task into this folder or clear the filter to view all tasks.</string>
+    <string name="empty_all_done_title">All caught up for today</string>
+    <string name="empty_all_done_body">Previous tasks are done. Snap a new task or add a note to keep going.</string>
+    <string name="action_clear_filter">Clear filter</string>
+    <string name="action_snap_new_task">Snap task</string>
+    <string name="action_quick_note">Quick note</string>
+
+    <string name="missed_reminder_public_single">You have 1 missed task reminder while powered off</string>
+    <string name="missed_reminder_public_many">You have %1$d missed task reminders while powered off</string>
+    <string name="missed_reminder_title_single">Missed reminder: %1$s</string>
+    <string name="missed_reminder_body_single">Scheduled while powered off. Tap to open this task.</string>
+    <string name="missed_reminder_title_many">You missed %1$d task reminders while powered off</string>
+    <string name="missed_reminder_summary_more">and %1$d more</string>
+    <string name="task_default_title">Task</string>
+
+    <string name="reminder_notif_disabled_warning">Notifications are OFF. Tap here to enable them in Settings.</string>
+    <string name="reminder_exact_alarm_warning">Exact alarms are disabled. Tap to allow alarms to ring on time.</string>
+    <string name="reminder_exact_notif_warning">Exact alarms are disabled, so reminders may arrive a few minutes late. Tap to enable.</string>
+    <string name="reminder_battery_opt_hint">Your phone may delay reminders when the screen is off. Tap to allow unrestricted battery for SnapTask.</string>
+</resources>

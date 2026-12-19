@@ -42,7 +42,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -201,7 +203,7 @@ fun CalendarScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Lịch",
+                        text = stringResource(R.string.calendar_title),
                         color = colors.text,
                         fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -256,7 +258,7 @@ fun CalendarScreen(
                 ) {
                     SquareIconButton(
                         icon = SnapTaskIcons.ChevronLeft,
-                        contentDescription = "Tháng trước",
+                        contentDescription = stringResource(R.string.calendar_prev_month),
                         onClick = { shiftMonth(-1) },
                         size = 40.dp,
                         iconSize = 18.dp
@@ -271,7 +273,7 @@ fun CalendarScreen(
                     )
                     SquareIconButton(
                         icon = SnapTaskIcons.ChevronRight,
-                        contentDescription = "Tháng sau",
+                        contentDescription = stringResource(R.string.calendar_next_month),
                         onClick = { shiftMonth(1) },
                         size = 40.dp,
                         iconSize = 18.dp
@@ -290,7 +292,15 @@ fun CalendarScreen(
                         .fillMaxWidth()
                         .padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp)
                 ) {
-                    listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN").forEach { wd ->
+                    listOf(
+                        stringResource(R.string.day_mon_short),
+                        stringResource(R.string.day_tue_short),
+                        stringResource(R.string.day_wed_short),
+                        stringResource(R.string.day_thu_short),
+                        stringResource(R.string.day_fri_short),
+                        stringResource(R.string.day_sat_short),
+                        stringResource(R.string.day_sun_short)
+                    ).forEach { wd ->
                         Text(
                             text = wd,
                             color = colors.textMuted,

@@ -28,7 +28,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -50,6 +52,12 @@ internal fun validateBackupPassword(password: String, confirm: String): String? 
     else -> null
 }
 
+internal fun validateBackupPasswordErrorRes(password: String, confirm: String): Int? = when {
+    password.length < MIN_BACKUP_PASSWORD_LENGTH -> R.string.backup_password_too_short
+    password != confirm -> R.string.backup_password_mismatch
+    else -> null
+}
+
 @Composable
 internal fun BackupExportDialog(
     onDismiss: () -> Unit,
@@ -62,7 +70,7 @@ internal fun BackupExportDialog(
     var confirm by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     var showError by remember { mutableStateOf(false) }
-    val error = if (useProtection) validateBackupPassword(password, confirm) else null
+    val errorRes = if (useProtection) validateBackupPasswordErrorRes(password, confirm) else null
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -74,7 +82,7 @@ internal fun BackupExportDialog(
                 .padding(20.dp)
         ) {
             Text(
-                text = "Sao lưu dữ liệu",
+                text = stringResource(R.string.backup_dialog_title),
                 color = colors.text,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.ExtraBold
@@ -82,15 +90,15 @@ internal fun BackupExportDialog(
             Spacer(modifier = Modifier.height(12.dp))
 
             BackupChoiceRow(
-                title = "Xuất nhanh (.zip)",
-                subtitle = "Không mật khẩu, mở được bằng mọi công cụ giải nén.",
+                title = stringResource(R.string.backup_choice_zip_title),
+                subtitle = stringResource(R.string.backup_choice_zip_subtitle),
                 selected = !useProtection,
                 onClick = { useProtection = false }
             )
             Spacer(modifier = Modifier.height(8.dp))
             BackupChoiceRow(
-                title = "Đặt mật khẩu bảo vệ (.snaptask)",
-                subtitle = "Mã hóa AES-256, cần mật khẩu để khôi phục.",
+                title = stringResource(R.string.backup_choice_protected_title),
+                subtitle = stringResource(R.string.backup_choice_protected_subtitle),
                 selected = useProtection,
                 onClick = { useProtection = true }
             )
@@ -100,7 +108,7 @@ internal fun BackupExportDialog(
                 BackupPasswordField(
                     value = password,
                     onValueChange = { password = it },
-                    placeholder = "Mật khẩu",
+                    placeholder = stringResource(R.string.backup_password_placeholder),
                     visible = visible,
                     onToggleVisible = { visible = !visible }
                 )
@@ -108,21 +116,25 @@ internal fun BackupExportDialog(
                 BackupPasswordField(
                     value = confirm,
                     onValueChange = { confirm = it },
-                    placeholder = "Nhập lại mật khẩu",
+                    placeholder = stringResource(R.string.backup_password_confirm_placeholder),
                     visible = visible,
                     onToggleVisible = { visible = !visible }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "SnapTask không lưu mật khẩu này — quên sẽ không khôi phục được tệp.",
+                    text = stringResource(R.string.backup_password_warning),
                     color = colors.textSecondary,
                     fontSize = 12.sp,
                     lineHeight = 17.sp
                 )
-                if (showError && error != null) {
+                if (showError && errorRes != null) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = error,
+                        text = if (errorRes == R.string.backup_password_too_short) {
+                            stringResource(errorRes, MIN_BACKUP_PASSWORD_LENGTH)
+                        } else {
+                            stringResource(errorRes)
+                        },
                         color = colors.urgent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -136,21 +148,21 @@ internal fun BackupExportDialog(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 BackupDialogButton(
-                    label = "Hủy",
+                    label = stringResource(R.string.action_cancel),
                     tone = GlassTone.Neutral,
                     emphasized = false,
                     modifier = Modifier.weight(1f),
                     onClick = onDismiss
                 )
                 BackupDialogButton(
-                    label = "Tiếp tục",
+                    label = stringResource(R.string.action_continue),
                     tone = GlassTone.Accent,
                     emphasized = true,
                     modifier = Modifier.weight(1f),
                     onClick = {
                         if (!useProtection) {
                             onExportPlain()
-                        } else if (error == null) {
+                        } else if (errorRes == null) {
                             onExportProtected(password)
                         } else {
                             showError = true
@@ -183,14 +195,14 @@ internal fun BackupRestorePasswordDialog(
                 .padding(20.dp)
         ) {
             Text(
-                text = "Bản sao lưu có mật khẩu",
+                text = stringResource(R.string.backup_restore_title),
                 color = colors.text,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.ExtraBold
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Nhập mật khẩu đã đặt lúc sao lưu để khôi phục.",
+                text = stringResource(R.string.backup_restore_body),
                 color = colors.textSecondary,
                 fontSize = 14.sp,
                 lineHeight = 20.sp
@@ -199,14 +211,14 @@ internal fun BackupRestorePasswordDialog(
             BackupPasswordField(
                 value = password,
                 onValueChange = { password = it },
-                placeholder = "Mật khẩu",
+                placeholder = stringResource(R.string.backup_password_placeholder),
                 visible = visible,
                 onToggleVisible = { visible = !visible }
             )
             if (wrongPassword) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Sai mật khẩu hoặc tệp đã bị sửa. Thử nhập lại nhé.",
+                    text = stringResource(R.string.backup_restore_wrong_password),
                     color = colors.urgent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
@@ -218,7 +230,7 @@ internal fun BackupRestorePasswordDialog(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 BackupDialogButton(
-                    label = "Hủy",
+                    label = stringResource(R.string.action_cancel),
                     tone = GlassTone.Neutral,
                     emphasized = false,
                     modifier = Modifier.weight(1f),
@@ -226,7 +238,9 @@ internal fun BackupRestorePasswordDialog(
                     onClick = onDismiss
                 )
                 BackupDialogButton(
-                    label = if (isWorking) "Đang khôi phục…" else "Khôi phục",
+                    label = stringResource(
+                        if (isWorking) R.string.backup_restoring else R.string.action_restore
+                    ),
                     tone = GlassTone.Accent,
                     emphasized = true,
                     modifier = Modifier.weight(1f),
@@ -290,7 +304,7 @@ private fun BackupPasswordField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         trailingIcon = {
             Text(
-                text = if (visible) "Ẩn" else "Hiện",
+                text = stringResource(if (visible) R.string.action_hide else R.string.action_show),
                 color = colors.textSecondary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,

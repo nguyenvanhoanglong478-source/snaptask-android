@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.snaptask.app.R
 import com.snaptask.app.SnapTaskApplication
 import com.snaptask.app.data.preferences.FolderNames
 import com.snaptask.app.data.preferences.FolderConfig
@@ -13,6 +14,8 @@ import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.data.repository.TaskRepository
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.util.BackupAuthException
+import com.snaptask.app.util.BackupErrorCode
+import com.snaptask.app.util.BackupException
 import com.snaptask.app.util.BackupManager
 import com.snaptask.app.util.OneShotSecret
 import com.snaptask.app.util.DateTimeUtils
@@ -305,7 +308,7 @@ class SnapTaskViewModel(
     }
 
     fun exportBackup(destinationUri: Uri, password: String? = null) {
-        launchSafely("Sao lưu thất bại. Vui lòng kiểm tra bộ nhớ thiết bị và thử lại.") {
+        launchSafely(appContext.getString(R.string.backup_error_export_failed)) {
             val passwordChars = password?.takeIf { it.isNotEmpty() }?.toCharArray()
             val result = try {
                 withContext(Dispatchers.IO) {
@@ -324,8 +327,12 @@ class SnapTaskViewModel(
                 passwordChars?.fill('\u0000')
             }
             folderPrefs.recordBackupSuccess(System.currentTimeMillis())
-            val protectedNote = if (passwordChars != null) " (có mật khẩu)" else ""
-            emitFeedback("Đã sao lưu ${result.taskCount} việc và ${result.photoCount} ảnh$protectedNote!")
+            val msgRes = if (passwordChars != null) {
+                R.string.backup_export_success_protected
+            } else {
+                R.string.backup_export_success
+            }
+            emitFeedback(appContext.getString(msgRes, result.taskCount, result.photoCount))
         }
     }
 
@@ -352,7 +359,7 @@ class SnapTaskViewModel(
                     android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, destinationUri)
                 }
             }
-            emitFeedback("Phiên đặt mật khẩu đã hết, bạn hãy chọn Xuất sao lưu lại nhé.")
+            emitFeedback(appContext.getString(R.string.backup_error_session_expired))
             return
         }
         exportBackup(destinationUri, password)
@@ -363,18 +370,20 @@ class SnapTaskViewModel(
     }
 
     fun importBackup(sourceUri: Uri, password: String? = null) {
-        launchSafely("Khôi phục thất bại. Tệp sao lưu không hợp lệ hoặc bị hỏng.") {
+        viewModelScope.launch {
             val passwordChars = password?.takeIf { it.isNotEmpty() }?.toCharArray()
             try {
                 importBackupInternal(sourceUri, passwordChars)
+            } catch (e: CancellationException) {
+                throw e
             } catch (t: Throwable) {
                 if (t is BackupAuthException && passwordChars != null) {
                     // Sai mật khẩu: giữ hộp thoại, báo lỗi để nhập lại mà không phải chọn lại tệp.
                     _restorePrompt.value = RestorePrompt(sourceUri, wrongPassword = true)
-                    return@launchSafely
+                    return@launch
                 }
                 _restorePrompt.value = null
-                throw t
+                emitFeedback(resolveBackupErrorMessage(appContext, t))
             } finally {
                 passwordChars?.fill('\u0000')
             }
@@ -434,7 +443,7 @@ class SnapTaskViewModel(
             _restorePrompt.value = null
             SnapTaskWidgetUpdater.requestUpdate(appContext)
             val (imported, skipped, photos) = summary
-            emitFeedback(formatImportSummary(imported, skipped, photos))
+            emitFeedback(formatImportSummary(appContext, imported, skipped, photos))
         }
     }
 
@@ -500,4 +509,28 @@ internal fun formatImportSummary(imported: Int, skipped: Int, photos: Int): Stri
             "Đã khôi phục $imported việc ($photos ảnh), bỏ qua $skipped việc trùng."
         else ->
             "Đã khôi phục $imported việc và $photos ảnh!"
+    }
+
+internal fun formatImportSummary(
+    context: Context,
+    imported: Int,
+    skipped: Int,
+    photos: Int
+): String = when {
+    imported == 0 && skipped > 0 ->
+        context.getString(R.string.backup_import_all_skipped, skipped)
+    skipped > 0 ->
+        context.getString(R.string.backup_import_partial, imported, photos, skipped)
+    else ->
+        context.getString(R.string.backup_import_success, imported, photos)
+}
+
+internal fun resolveBackupErrorMessage(context: Context, error: Throwable): String =
+    when {
+        error is BackupAuthException ->
+            context.getString(R.string.backup_error_wrong_password)
+        error is BackupException && error.errorCode == BackupErrorCode.UNZIP_LIMIT_EXCEEDED ->
+            context.getString(R.string.backup_error_unzip_limit)
+        else ->
+            context.getString(R.string.backup_error_import_failed)
     }

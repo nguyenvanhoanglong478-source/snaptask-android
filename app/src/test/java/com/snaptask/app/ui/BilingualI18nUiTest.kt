@@ -1,0 +1,112 @@
+package com.snaptask.app.ui
+
+import android.app.Application
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import com.snaptask.app.ui.screens.home.components.BackupReminderBanner
+import com.snaptask.app.ui.screens.home.components.FeedEmptyCard
+import com.snaptask.app.ui.screens.home.components.HomeHeader
+import com.snaptask.app.ui.theme.SnapTaskTheme
+import com.snaptask.app.util.BackupAuthException
+import com.snaptask.app.util.BackupErrorCode
+import com.snaptask.app.util.BackupException
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [30], qualifiers = "en")
+class BilingualI18nUiTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun englishLocale_rendersLocalizedHomeHeaderEmptyCardAndBackupBanner() {
+        var snapClicks = 0
+        var searchClicks = 0
+        var backupNowClicks = 0
+
+        composeRule.setContent {
+            SnapTaskTheme(darkTheme = false) {
+                androidx.compose.foundation.layout.Column {
+                    HomeHeader(
+                        nowMillis = 1734652800000L,
+                        isDarkTheme = false,
+                        isSearchOpen = false,
+                        onToggleSearch = { searchClicks++ },
+                        onOpenCalendar = {},
+                        onToggleTheme = {},
+                        onOpenRecap = {},
+                        doneTodayCount = 1,
+                        totalTodayCount = 3,
+                        currentStreakDays = 2
+                    )
+                    FeedEmptyCard(
+                        isFirstRun = true,
+                        filterKey = "all",
+                        onClearFilter = {},
+                        onOpenCamera = { snapClicks++ },
+                        onOpenQuickNote = {}
+                    )
+                    BackupReminderBanner(
+                        onBackupNow = { backupNowClicks++ },
+                        onLater = {}
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
+        composeRule.onNodeWithText("No tasks yet").assertIsDisplayed()
+        composeRule.onNodeWithText("Time to back up").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Search tasks").performClick()
+        composeRule.onNodeWithText("Snap task").performClick()
+        composeRule.onNodeWithText("Back up now").performClick()
+
+        assertEquals(1, searchClicks)
+        assertEquals(1, snapClicks)
+        assertEquals(1, backupNowClicks)
+    }
+
+    @Test
+    fun englishLocale_backupErrorsAndImportSummaryIgnoreVietnameseExceptionMessages() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+
+        assertEquals(
+            "Wrong password, or the backup file was modified or corrupted.",
+            resolveBackupErrorMessage(context, BackupAuthException("Sai mật khẩu tiếng Việt"))
+        )
+        assertEquals(
+            "Backup exceeds the safe extraction size limit and was stopped.",
+            resolveBackupErrorMessage(
+                context,
+                BackupException(BackupErrorCode.UNZIP_LIMIT_EXCEEDED, "Giải nén quá lớn tiếng Việt")
+            )
+        )
+        assertEquals(
+            "Restore failed. The backup file is invalid or corrupted.",
+            resolveBackupErrorMessage(context, IllegalStateException("Lỗi tiếng Việt"))
+        )
+        assertEquals(
+            "No new tasks added (skipped 4 duplicates).",
+            formatImportSummary(context, imported = 0, skipped = 4, photos = 0)
+        )
+        assertEquals(
+            "Restored 2 tasks (3 photos), skipped 1 duplicates.",
+            formatImportSummary(context, imported = 2, skipped = 1, photos = 3)
+        )
+        assertEquals(
+            "Restored 5 tasks and 7 photos!",
+            formatImportSummary(context, imported = 5, skipped = 0, photos = 7)
+        )
+    }
+}

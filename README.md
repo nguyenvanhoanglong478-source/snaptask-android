@@ -1,4 +1,4 @@
-# SnapTask Android (v3.5.0)
+# SnapTask Android (v3.6.0)
 
 Ứng dụng quản lý công việc bằng hình ảnh kết hợp trải nghiệm chụp tức thì kiểu **Locket** với cấu trúc tổ chức theo thư mục, bảng Kanban, lịch tháng và bản đồ nhiệt kiểu **Notion**. Thiết kế theo ngôn ngữ **Vermilion Paper** (Sáng / Tối) kèm hiệu ứng quang học **Liquid Glass**, tối ưu cho cả máy Android RAM thấp (1GB đến 3GB).
 
@@ -29,7 +29,8 @@
   - Thao tác dọn tài liệu SAF khi mất phiên mật khẩu được đưa sang `Dispatchers.IO`; `MissedReminderNotifier` bổ sung `setPublicVersion` bảo vệ thông tin riêng tư trên màn hình khóa.
   - Workflow phát hành `.github/workflows/release.yml` tự chặn phát hành trên `refs/tags/*` nếu thiếu bí mật ký Release APK/AAB; xem hướng dẫn tạo khóa cố định tại [`docs/RELEASE_SIGNING.md`](docs/RELEASE_SIGNING.md).
   - 2 màn Camera hỗ trợ bố cục 2 cột gọn khi xoay ngang; hộp thoại nhắc giờ bổ sung gợi ý tắt hạn chế pin chuẩn Google Play.
-  - Sạch toàn bộ cảnh báo Lint code (`ModifierParameter`), mở rộng kiểm thử Compose UI trên JVM Robolectric cùng smoke test `androidTest` và workflow Emulator chạy tay (`.github/workflows/ui_tests.yml`).
+  - Nền tảng song ngữ Việt / Anh (`values/strings.xml` & `values-en/strings.xml`) cho các luồng chính (Lịch, Trang chủ, Sao lưu/Khôi phục, Nhắc bị lỡ, hộp thoại quyền/pin) kèm `BackupErrorCode` có kiểu và kiểm tra Lint `MissingTranslation` / `ExtraTranslation` / `StringFormatMatches` trong CI.
+  - Bố cục `HomeScreen` floating header và `ShareCardScreen` căn giữa `680dp` trên tablet; CI đóng gói đầy đủ `assembleDebugAndroidTest` trên mỗi push và release.
   - Tên thư mục so khớp tiếng Việt có dấu theo Unicode; đổi tên trùng bị chặn.
   - Nhắc việc bị lỡ lúc máy tắt được nhắc bù nhẹ nhàng khi khởi động lại; hộp thoại nhắc giờ hướng dẫn bật Báo thức chính xác.
   - Màn rộng (máy tính bảng, điện thoại gập) giới hạn nội dung `680dp`, điện thoại giữ nguyên.
@@ -54,7 +55,7 @@
 ```text
 snaptask-android/
 ├── .github/workflows/
-│   ├── build_apk.yml              # CI/CD: Unit Tests -> Compile androidTest -> Lint (0 Fatal/Error) -> Build APK -> Kiểm tra < 12 MiB
+│   ├── build_apk.yml              # CI/CD: Unit Tests -> assembleDebugAndroidTest -> Lint (0 Fatal/Error/i18n) -> Build APK -> < 12 MiB
 │   ├── release.yml                # Phát hành Release gắn tag v* (bắt buộc đủ 4 secret ký khóa)
 │   └── ui_tests.yml               # Chạy tay Compose UI smoke test trên Emulator API 34
 ├── app/

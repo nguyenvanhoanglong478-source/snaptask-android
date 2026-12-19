@@ -10,6 +10,12 @@ Tài liệu này hướng dẫn cách tạo một khóa ký (`.jks`) dùng lâu 
 
 ### Cách A: Dùng dòng lệnh `keytool` (có sẵn trong JDK 17 / Android Studio)
 
+Nếu máy Windows chưa có `keytool` / JDK 17 (có thể kiểm tra bằng `Get-Command keytool`), cài nhanh bằng `winget` trong PowerShell rồi mở lại cửa sổ PowerShell mới:
+
+```powershell
+winget install --id EclipseAdoptium.Temurin.17.JDK -e
+```
+
 Lưu tệp ra ngoài thư mục repo, ví dụ `C:\Users\<TenBan>\keys\snaptask-release.jks`:
 
 ```powershell

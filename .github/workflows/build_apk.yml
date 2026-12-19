@@ -47,8 +47,8 @@ jobs:
       - name: Run JVM Unit Tests
         run: ./gradlew testDebugUnitTest --no-configuration-cache --stacktrace
 
-      - name: Compile Android Instrumentation Tests
-        run: ./gradlew compileDebugAndroidTestKotlin --no-configuration-cache --stacktrace
+      - name: Assemble Android Instrumentation Test APK
+        run: ./gradlew assembleDebugAndroidTest --no-configuration-cache --stacktrace
 
       - name: Run Android Lint
         run: ./gradlew lintDebug --no-configuration-cache --stacktrace
@@ -70,11 +70,13 @@ jobs:
           issues = root.findall("issue")
           counts = {"Fatal": 0, "Error": 0, "Warning": 0, "Information": 0}
           failing = []
+          i18n_ids = {"MissingTranslation", "ExtraTranslation", "StringFormatMatches"}
 
           for issue in issues:
               sev = issue.attrib.get("severity", "Unknown")
+              issue_id = issue.attrib.get("id", "?")
               counts[sev] = counts.get(sev, 0) + 1
-              if sev in ("Fatal", "Error"):
+              if sev in ("Fatal", "Error") or issue_id in i18n_ids:
                   loc = issue.find("location")
                   where = ""
                   if loc is not None:
@@ -82,7 +84,7 @@ jobs:
                       ln = loc.attrib.get("line", "")
                       where = f" ({f}:{ln})" if ln else (f" ({f})" if f else "")
                   failing.append(
-                      f"[{sev}] {issue.attrib.get('id', '?')}: "
+                      f"[{sev}] {issue_id}: "
                       f"{issue.attrib.get('message', '')}{where}"
                   )
 
@@ -94,7 +96,7 @@ jobs:
           for item in failing:
               print(f"::error::{item}")
 
-          if counts["Fatal"] + counts["Error"] > 0:
+          if failing:
               sys.exit(1)
           PY
 

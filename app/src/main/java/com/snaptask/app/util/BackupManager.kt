@@ -460,7 +460,8 @@ object BackupManager {
     private fun chargeBudget(budget: LongArray, n: Int, maxTotal: Long) {
         budget[0] += n
         if (budget[0] > maxTotal) {
-            throw IllegalArgumentException(
+            throw BackupException(
+                BackupErrorCode.UNZIP_LIMIT_EXCEEDED,
                 "Bản sao lưu giải nén ra quá lớn (hơn ${maxTotal / (1024 * 1024)} MB), đã dừng để bảo vệ máy."
             )
         }

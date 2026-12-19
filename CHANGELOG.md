@@ -2,6 +2,18 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.6.0] - 2026-12-20
+### Nền tảng song ngữ Việt / Anh, cổng kiểm tra `assembleDebugAndroidTest` & căn chỉnh Tablet
+- **Cổng kiểm tra CI chặt hơn (`.github/workflows/build_apk.yml`, `.github/workflows/release.yml`):**
+  - Chuyển sang `./gradlew assembleDebugAndroidTest` để xác minh cả bước merge manifest và đóng gói APK kiểm thử trên mọi push và release.
+  - Bắt buộc Lint thất bại nếu phát sinh bất kỳ lỗi `MissingTranslation`, `ExtraTranslation` hoặc `StringFormatMatches` nào.
+- **Căn chỉnh bố cục Tablet (`HomeScreen.kt`, `ShareCardScreen.kt`):** Bọc phần nội dung của sticky floating header trong `HomeScreen` và bố cục `ShareCardScreen` bằng `widthIn(max = 680.dp)` căn giữa để thẳng hàng với danh sách bên dưới trên màn rộng.
+- **Nền tảng song ngữ Việt / Anh (`values/strings.xml`, `values-en/strings.xml`):**
+  - Bổ sung `values-en/strings.xml` đồng bộ 1-1 khóa và định dạng placeholder với `values/strings.xml`.
+  - Tách chuỗi sang `R.string.*` cho `CalendarScreen` (gồm hàng thứ `T2..CN` / `Mon..Sun`), `HomeHeader`, `FeedEmptyCard`, `BackupReminderBanner`, `BackupDialogs`, `MissedReminderNotifier`, gợi ý quyền/pin trong `ReminderPickerDialog` và thông báo xuất/nhập sao lưu trong `SnapTaskViewModel`.
+- **Mã lỗi sao lưu có kiểu (`BackupCrypto.kt`, `BackupManager.kt`, `SnapTaskViewModel.kt`):** Bổ sung `BackupErrorCode` và `BackupException` để khi máy chạy tiếng Anh, lỗi sai mật khẩu hoặc vượt trần giải nén luôn hiển thị chuỗi tiếng Anh chuẩn từ `R.string.*` thay vì lộ thông điệp ngoại lệ tiếng Việt viết cứng.
+- **Kiểm thử & tài liệu:** Khóa `qualifiers = "vi"` cho `ComposeComponentsUiTest`, bổ sung `BilingualI18nUiTest` (`qualifiers = "en"`), cập nhật `BackupManagerTest` kiểm tra `BackupErrorCode.UNZIP_LIMIT_EXCEEDED`, bổ sung lệnh cài JDK 17 bằng `winget` trong `docs/RELEASE_SIGNING.md`.
+
 ## [3.5.0] - 2026-12-20
 ### Bố cục Camera xoay ngang, hướng dẫn tối ưu pin, Compose UI Tests & sạch cảnh báo Lint code
 - **Bố cục ngang gọn cho 2 màn Camera (`CameraCreatorScreen.kt`, `CameraAfterProofScreen.kt`):** Tự chuyển sang bố cục 2 cột trái/phải khi ở chế độ xoay ngang chiều cao thấp (`screenWidthDp > screenHeightDp && screenHeightDp < 600`), giữ nguyên khung ngắm lớn bên trái và thanh điều khiển cuộn được bên phải. Tách `CameraCreatorViewfinderFrame` và `CameraAfterProofViewfinderFrame` thành composable top-level (không thêm `fun` cục bộ trong `@Composable`), giữ nguyên 100% bố cục dọc và Liquid Glass 0-blur.

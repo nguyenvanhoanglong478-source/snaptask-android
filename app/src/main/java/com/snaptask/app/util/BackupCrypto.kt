@@ -13,8 +13,26 @@ import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
+enum class BackupErrorCode {
+    WRONG_PASSWORD,
+    UNZIP_LIMIT_EXCEEDED,
+    INVALID_ARCHIVE,
+    IO_ERROR
+}
+
 /** Sai mật khẩu, hoặc tệp bị sửa / cắt cụt / hỏng thẻ xác thực GCM. */
-class BackupAuthException(message: String, cause: Throwable? = null) : IOException(message, cause)
+class BackupAuthException(
+    message: String,
+    cause: Throwable? = null,
+    val errorCode: BackupErrorCode = BackupErrorCode.WRONG_PASSWORD
+) : IOException(message, cause)
+
+/** Lỗi sao lưu/khôi phục kèm mã lỗi định danh để UI dịch đúng theo ngôn ngữ hệ thống. */
+class BackupException(
+    val errorCode: BackupErrorCode,
+    message: String,
+    cause: Throwable? = null
+) : IOException(message, cause)
 
 /**
  * Mã hóa sao lưu bằng mật khẩu, chỉ dùng API chuẩn JDK/Android (không thêm thư viện).
@@ -91,7 +109,7 @@ object BackupCrypto {
             }
             output.flush()
         } catch (e: GeneralSecurityException) {
-            throw IOException("Không thể mã hóa bản sao lưu.", e)
+            throw BackupException(BackupErrorCode.IO_ERROR, "Không thể mã hóa bản sao lưu.", e)
         } finally {
             key.fill(0)
         }
@@ -108,13 +126,30 @@ object BackupCrypto {
         try {
             readExactly(input, header)
         } catch (e: EOFException) {
-            throw IOException("Tệp sao lưu mã hóa bị cắt cụt hoặc không hợp lệ.", e)
+            throw BackupException(
+                BackupErrorCode.INVALID_ARCHIVE,
+                "Tệp sao lưu mã hóa bị cắt cụt hoặc không hợp lệ.",
+                e
+            )
         }
-        if (!hasEncryptedHeader(header)) throw IOException("Đây không phải tệp sao lưu mã hóa của SnapTask.")
-        if (header[8] != VERSION) throw IOException("Phiên bản tệp mã hóa chưa được hỗ trợ.")
+        if (!hasEncryptedHeader(header)) {
+            throw BackupException(
+                BackupErrorCode.INVALID_ARCHIVE,
+                "Đây không phải tệp sao lưu mã hóa của SnapTask."
+            )
+        }
+        if (header[8] != VERSION) {
+            throw BackupException(
+                BackupErrorCode.INVALID_ARCHIVE,
+                "Phiên bản tệp mã hóa chưa được hỗ trợ."
+            )
+        }
         val iterations = ByteBuffer.wrap(header, 9, 4).int
         if (iterations !in MIN_ITERATIONS..MAX_ITERATIONS) {
-            throw IOException("Tệp sao lưu có thông số mã hóa không hợp lệ.")
+            throw BackupException(
+                BackupErrorCode.INVALID_ARCHIVE,
+                "Tệp sao lưu có thông số mã hóa không hợp lệ."
+            )
         }
         val salt = header.copyOfRange(13, 13 + SALT_SIZE)
         val baseNonce = header.copyOfRange(13 + SALT_SIZE, HEADER_SIZE)
@@ -157,7 +192,10 @@ object BackupCrypto {
                 total += plain.size
                 if (total > maxTotalBytes) {
                     plain.fill(0)
-                    throw IOException("Bản sao lưu giải mã ra quá lớn, đã dừng để bảo vệ máy.")
+                    throw BackupException(
+                        BackupErrorCode.UNZIP_LIMIT_EXCEEDED,
+                        "Bản sao lưu giải mã ra quá lớn, đã dừng để bảo vệ máy."
+                    )
                 }
                 output.write(plain)
                 plain.fill(0)

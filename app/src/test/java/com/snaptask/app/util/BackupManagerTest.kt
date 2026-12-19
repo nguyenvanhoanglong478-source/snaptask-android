@@ -188,7 +188,8 @@ class BackupManagerTest {
                 BackupLimits(maxTotalBytes = 1_000L, maxPhotoBytes = 10_000L, maxManifestBytes = 10_000L)
             )
             fail("Expected total size limit to be enforced")
-        } catch (e: IllegalArgumentException) {
+        } catch (e: BackupException) {
+            assertEquals(BackupErrorCode.UNZIP_LIMIT_EXCEEDED, e.errorCode)
             assertTrue(e.message!!.contains("quá lớn"))
         }
 
@@ -244,7 +245,8 @@ class BackupManagerTest {
                 BackupLimits(maxTotalBytes = 10_000L, maxPhotoBytes = 10_000L, maxManifestBytes = 10_000L)
             )
             fail("Expected hidden entry to be counted")
-        } catch (e: IllegalArgumentException) {
+        } catch (e: BackupException) {
+            assertEquals(BackupErrorCode.UNZIP_LIMIT_EXCEEDED, e.errorCode)
             assertTrue(e.message!!.contains("quá lớn"))
         }
     }

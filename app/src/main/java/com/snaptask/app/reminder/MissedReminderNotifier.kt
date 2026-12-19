@@ -53,9 +53,9 @@ object MissedReminderNotifier {
         TaskReminderReceiver.ensureNotificationChannels(context)
 
         val publicText = if (missed.size == 1) {
-            "Bạn có 1 nhắc việc bị lỡ lúc máy tắt"
+            context.getString(R.string.missed_reminder_public_single)
         } else {
-            "Bạn có ${missed.size} nhắc việc bị lỡ lúc máy tắt"
+            context.getString(R.string.missed_reminder_public_many, missed.size)
         }
         val publicNotification = NotificationCompat.Builder(context, TaskReminderReceiver.CHANNEL_NOTIFICATION)
             .setSmallIcon(R.drawable.ic_stat_snaptask)
@@ -83,9 +83,12 @@ object MissedReminderNotifier {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 putExtra(TaskReminderScheduler.EXTRA_TASK_ID, task.id)
             }
+            val defaultTitle = context.getString(R.string.task_default_title)
             builder
-                .setContentTitle("Bạn đã lỡ nhắc: ${task.title.ifBlank { "Việc cần làm" }}")
-                .setContentText("Nhắc lúc máy tắt. Chạm để mở việc này.")
+                .setContentTitle(
+                    context.getString(R.string.missed_reminder_title_single, task.title.ifBlank { defaultTitle })
+                )
+                .setContentText(context.getString(R.string.missed_reminder_body_single))
                 .setContentIntent(
                     PendingIntent.getActivity(
                         context,
@@ -99,12 +102,17 @@ object MissedReminderNotifier {
             val open = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
+            val defaultTitle = context.getString(R.string.task_default_title)
             val inbox = NotificationCompat.InboxStyle()
-            missed.take(MAX_LISTED).forEach { inbox.addLine(it.title.ifBlank { "Việc cần làm" }) }
-            if (missed.size > MAX_LISTED) inbox.setSummaryText("và ${missed.size - MAX_LISTED} việc khác")
+            missed.take(MAX_LISTED).forEach { inbox.addLine(it.title.ifBlank { defaultTitle }) }
+            if (missed.size > MAX_LISTED) {
+                inbox.setSummaryText(
+                    context.getString(R.string.missed_reminder_summary_more, missed.size - MAX_LISTED)
+                )
+            }
             builder
-                .setContentTitle(titleFor(missed.size))
-                .setContentText(missed.take(MAX_LISTED).joinToString(", ") { it.title.ifBlank { "Việc cần làm" } })
+                .setContentTitle(context.getString(R.string.missed_reminder_title_many, missed.size))
+                .setContentText(missed.take(MAX_LISTED).joinToString(", ") { it.title.ifBlank { defaultTitle } })
                 .setStyle(inbox)
                 .setContentIntent(
                     PendingIntent.getActivity(

@@ -20,10 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.snaptask.app.R
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.theme.snapColors
@@ -47,13 +49,13 @@ internal fun BackupReminderBanner(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = "Đã lâu chưa sao lưu",
+            text = stringResource(R.string.backup_reminder_title),
             color = colors.text,
             fontSize = 14.sp,
             fontWeight = FontWeight.ExtraBold
         )
         Text(
-            text = "Sao lưu để không mất việc và ảnh khi đổi hoặc mất máy.",
+            text = stringResource(R.string.backup_reminder_body),
             color = colors.textSecondary,
             fontSize = 12.sp,
             lineHeight = 17.sp
@@ -83,7 +85,7 @@ internal fun BackupReminderBanner(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Để sau",
+                    text = stringResource(R.string.action_later),
                     color = colors.text,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
@@ -110,7 +112,7 @@ internal fun BackupReminderBanner(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Sao lưu ngay",
+                    text = stringResource(R.string.action_backup_now),
                     color = colors.onFlash,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.ExtraBold

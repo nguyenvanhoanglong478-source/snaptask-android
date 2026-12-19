@@ -22,7 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -57,32 +59,32 @@ fun FeedEmptyCard(
     }
     val (headline, body) = when {
         hasSearch -> Pair(
-            "Không tìm thấy kết quả",
-            "Không có việc nào khớp với “${searchQuery.trim()}”. Thử từ khóa khác hoặc xóa bộ lọc."
+            stringResource(R.string.empty_search_title),
+            stringResource(R.string.empty_search_body, searchQuery.trim())
         )
         isFirstRun -> Pair(
-            "Chưa có việc nào",
-            "Chụp nhanh góc cần làm hoặc tạo một ghi chú ngắn để bắt đầu ngày mới."
+            stringResource(R.string.empty_first_run_title),
+            stringResource(R.string.empty_first_run_body)
         )
         filterKey == "done" -> Pair(
-            "Chưa có việc hoàn thành",
-            "Đánh dấu xong một việc bất kỳ để lưu kết quả và ảnh Trước / Sau tại đây."
+            stringResource(R.string.empty_done_title),
+            stringResource(R.string.empty_done_body)
         )
         filterKey == "urgent" -> Pair(
-            "Không có việc gấp hay trễ hạn",
-            "Mọi lịch nhắc và hạn chót hiện tại đều đang ổn định."
+            stringResource(R.string.empty_urgent_title),
+            stringResource(R.string.empty_urgent_body)
         )
         filterKey == "proof" -> Pair(
-            "Chưa có cặp ảnh Trước / Sau",
-            "Chụp thêm ảnh kết quả khi hoàn thành để lưu thành thẻ so sánh."
+            stringResource(R.string.empty_proof_title),
+            stringResource(R.string.empty_proof_body)
         )
         filterKey.startsWith("folder:") -> Pair(
-            "Thư mục này còn trống",
-            "Chụp ảnh việc mới vào thư mục hoặc xóa bộ lọc để xem toàn bộ danh sách."
+            stringResource(R.string.empty_folder_title),
+            stringResource(R.string.empty_folder_body)
         )
         else -> Pair(
-            "Hôm nay chưa có việc mới",
-            "Các việc trước đây đã xong hết. Chụp việc mới hoặc thêm ghi chú để tiếp tục."
+            stringResource(R.string.empty_all_done_title),
+            stringResource(R.string.empty_all_done_body)
         )
     }
 
@@ -155,7 +157,7 @@ fun FeedEmptyCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Xóa bộ lọc",
+                        text = stringResource(R.string.action_clear_filter),
                         color = colors.onFlash,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -181,7 +183,7 @@ fun FeedEmptyCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Chụp việc mới",
+                        text = stringResource(R.string.action_snap_new_task),
                         color = colors.text,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
@@ -208,7 +210,7 @@ fun FeedEmptyCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Chụp việc mới",
+                        text = stringResource(R.string.action_snap_new_task),
                         color = colors.onFlash,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -234,7 +236,7 @@ fun FeedEmptyCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Ghi chú chữ",
+                        text = stringResource(R.string.action_quick_note),
                         color = colors.text,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
