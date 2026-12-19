@@ -347,8 +347,10 @@ class SnapTaskViewModel(
     fun exportProtectedBackup(destinationUri: Uri) {
         val password = consumeExportPassword()
         if (password.isNullOrEmpty()) {
-            runCatching {
-                android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, destinationUri)
+            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    android.provider.DocumentsContract.deleteDocument(appContext.contentResolver, destinationUri)
+                }
             }
             emitFeedback("Phiên đặt mật khẩu đã hết, bạn hãy chọn Xuất sao lưu lại nhé.")
             return
@@ -426,17 +428,13 @@ class SnapTaskViewModel(
                 }.toMap()
                 folderPrefs.setTaskRepeats(repeatsById)
                 val importedCount = createdIds.size
-                Triple(importedCount, skippedCount, payload.photoCount)
+                val importedPhotos = if (importedCount == 0) 0 else countUniqueTaskPhotos(toInsert)
+                Triple(importedCount, skippedCount, importedPhotos)
             }
             _restorePrompt.value = null
             SnapTaskWidgetUpdater.requestUpdate(appContext)
             val (imported, skipped, photos) = summary
-            val msg = if (skipped > 0) {
-                "Đã khôi phục $imported việc ($photos ảnh), bỏ qua $skipped việc trùng."
-            } else {
-                "Đã khôi phục $imported việc và $photos ảnh!"
-            }
-            emitFeedback(msg)
+            emitFeedback(formatImportSummary(imported, skipped, photos))
         }
     }
 
@@ -484,3 +482,22 @@ class SnapTaskViewModel(
             }
     }
 }
+
+internal fun countUniqueTaskPhotos(tasks: List<Task>): Int {
+    val uniqueUris = HashSet<String>()
+    tasks.forEach { task ->
+        task.beforeImageUri.trim().takeIf { it.isNotEmpty() }?.let(uniqueUris::add)
+        task.afterImageUri?.trim()?.takeIf { it.isNotEmpty() }?.let(uniqueUris::add)
+    }
+    return uniqueUris.size
+}
+
+internal fun formatImportSummary(imported: Int, skipped: Int, photos: Int): String =
+    when {
+        imported == 0 && skipped > 0 ->
+            "Không có việc mới nào được thêm (đã bỏ qua $skipped việc trùng)."
+        skipped > 0 ->
+            "Đã khôi phục $imported việc ($photos ảnh), bỏ qua $skipped việc trùng."
+        else ->
+            "Đã khôi phục $imported việc và $photos ảnh!"
+    }

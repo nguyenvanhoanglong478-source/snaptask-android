@@ -1,4 +1,4 @@
-# SnapTask Android (v3.3.4)
+# SnapTask Android (v3.4.0)
 
 Ứng dụng quản lý công việc bằng hình ảnh kết hợp trải nghiệm chụp tức thì kiểu **Locket** với cấu trúc tổ chức theo thư mục, bảng Kanban, lịch tháng và bản đồ nhiệt kiểu **Notion**. Thiết kế theo ngôn ngữ **Vermilion Paper** (Sáng / Tối) kèm hiệu ứng quang học **Liquid Glass**, tối ưu cho cả máy Android RAM thấp (1GB đến 3GB).
 
@@ -25,7 +25,9 @@
 
 - **Độ bền & ổn định (gần đây):**
   - Liquid Glass ở màn chụp ảnh không làm mờ, viền sắc, chống răng cưa (RGSS) với nền live thích ứng `1080px` / `480px`; máy RAM thấp dùng khung ngắm `SurfaceView`.
-  - Sao lưu `.zip` có trần dung lượng giải nén (chống Zip Bomb) và tự dọn ảnh khi khôi phục lỗi.
+  - Sao lưu `.zip` và `.snaptask` (AES-256-GCM) có trần dung lượng giải nén (chống Zip Bomb), theo dõi tệp tạm đang hoạt động (`activeTempFiles`) tránh xóa nhầm khi chạy song song, tự dọn ảnh khi khôi phục lỗi và đếm đúng số ảnh thực tế được thêm.
+  - Thao tác dọn tài liệu SAF khi mất phiên mật khẩu được đưa sang `Dispatchers.IO`; `MissedReminderNotifier` bổ sung `setPublicVersion` bảo vệ thông tin riêng tư trên màn hình khóa.
+  - Workflow phát hành `.github/workflows/release.yml` tự chặn phát hành trên `refs/tags/*` nếu thiếu bí mật ký Release APK/AAB.
   - Tên thư mục so khớp tiếng Việt có dấu theo Unicode; đổi tên trùng bị chặn.
   - Nhắc việc bị lỡ lúc máy tắt được nhắc bù nhẹ nhàng khi khởi động lại; hộp thoại nhắc giờ hướng dẫn bật Báo thức chính xác.
   - Màn rộng (máy tính bảng, điện thoại gập) giới hạn nội dung `680dp`, điện thoại giữ nguyên.
@@ -50,9 +52,10 @@
 ```text
 snaptask-android/
 ├── .github/workflows/
-│   └── build_apk.yml              # CI/CD: Unit Tests -> Lint (0 Fatal/Error) -> Build APK -> Kiểm tra < 12 MiB
+│   ├── build_apk.yml              # CI/CD: Unit Tests -> Lint (0 Fatal/Error) -> Build APK -> Kiểm tra < 12 MiB
+│   └── release.yml                # Phát hành Release gắn tag v* (bắt buộc đủ 4 secret ký khóa)
 ├── app/
-│   ├── schemas/                   # Room schema JSON (v3) cho kiểm tra migration
+│   ├── schemas/                   # Room schema JSON (v4) cho kiểm tra migration
 │   ├── proguard-rules.pro         # Luật R8 Full Mode (Room, Glance 1.1.1/Protobuf, CameraX, Reminder)
 │   ├── build.gradle.kts           # Cấu hình ABI splits, KSP, R8, phiên bản ứng dụng
 │   └── src/
@@ -71,7 +74,7 @@ snaptask-android/
 │       │   │   ├── util/          # ImageCompressor, FileUtils, DateTimeUtils, NotificationPermissionHelper
 │       │   │   └── widget/        # BaseFocusGlanceWidget, SnapTaskWidget, LocketFocusWidget, NotionStackWidget, Updater, Helpers
 │       │   └── res/               # Drawables, fonts, layouts, raw/keep.xml, values, widget xml
-│       └── test/                  # 66 JVM Unit Tests (11 bộ kiểm thử độc lập)
+│       └── test/                  # Bộ kiểm thử JVM Unit Tests (JUnit4 + Robolectric)
 ├── gradle/
 │   ├── libs.versions.toml         # Version catalog tập trung
 │   └── wrapper/

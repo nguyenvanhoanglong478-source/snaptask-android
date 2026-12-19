@@ -377,4 +377,21 @@ class BackupManagerTest {
         assertFalse(orphan.exists())
         assertTrue(other.exists())
     }
+
+    @Test
+    fun `active temp file is preserved while orphan temp files are cleaned`() {
+        val tempDir = tempFolder.newFolder("active_tmp")
+        val active = File(tempDir, "snaptask_backup_active.tmp").apply { writeBytes(byteArrayOf(1, 2)) }
+        val orphan = File(tempDir, "snaptask_backup_stale.tmp").apply { writeBytes(byteArrayOf(3, 4)) }
+        BackupManager.trackActiveTempFile(active)
+        try {
+            BackupManager.cleanupOrphanTempFiles(tempDir)
+            assertTrue(active.exists())
+            assertFalse(orphan.exists())
+        } finally {
+            BackupManager.untrackActiveTempFile(active)
+            active.delete()
+        }
+        assertFalse(active.exists())
+    }
 }

@@ -5,6 +5,22 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-20 · Antigravity · Dọn dẹp hậu kiểm toán & nâng bản `v3.4.0` (`versionCode = 24`)
+
+- **Nhánh:** `main` (tiếp nối sau `f40ab71`).
+- **Nội dung đã sửa và lý do:**
+  1. **Chặn phát hành ký khóa debug trên tag (`.github/workflows/release.yml`):** Kiểm tra đủ 4 secret (`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`); nếu thiếu bất kỳ biến nào khi chạy `refs/tags/*` thì dừng sớm với `::error::` và bỏ qua `Create GitHub Release` bằng biến môi trường `HAS_RELEASE_KEYSTORE`, chỉ cho phép fallback debug key khi chạy tay `workflow_dispatch`.
+  2. **Đưa SAF delete khỏi Main Thread (`SnapTaskViewModel.kt`):** Trong `exportProtectedBackup`, chuyển `DocumentsContract.deleteDocument` sang `viewModelScope.launch(Dispatchers.IO)` khi phiên mật khẩu đã hết.
+  3. **Bảo vệ tệp tạm sao lưu khi chạy song song (`BackupManager.kt`):** Bổ sung `activeTempFiles` đồng bộ với `createTrackedTempFile`, `trackActiveTempFile`, `untrackActiveTempFile` trước khi gọi `cleanupOrphanTempFiles` trong `exportEncrypted` và `importAuto` để tránh xóa nhầm tệp tạm của tiến trình đang chạy mà vẫn dọn sạch `.tmp` mồ côi.
+  4. **Hoàn thiện UX & kiểm thử (`SnapTaskViewModel.kt`, `MissedReminderNotifier.kt`, `BackupManagerTest.kt`, `ImportSummaryTest.kt`):**
+     - Bổ sung `countUniqueTaskPhotos` và `formatImportSummary` để đếm đúng số ảnh duy nhất thuộc các việc mới khôi phục (`toInsert`) và hiển thị rõ trường hợp mọi việc đều trùng.
+     - Thêm `setPublicVersion(...)` tiếng Việt không lộ tên việc cho thông báo nhắc bị lỡ (`MissedReminderNotifier.notify`).
+     - Nâng `versionCode = 24`, `versionName = "3.4.0"` (`app/build.gradle.kts`, fallback trong `SnapTaskApplication.kt`), cập nhật `CHANGELOG.md`, `README.md`, `PROGRESS.md`.
+- **Quy tắc cần giữ đã bảo toàn:** Giữ nguyên cấu hình Liquid Glass 0-blur màn chụp ảnh (`CameraOverlay`, `LiquidGlass*`, `CameraXEngine`), không thêm `fun` cục bộ trong `@Composable`, không đổi schema Room v4 (`app/schemas/` sạch).
+- **Kiểm chứng:** Thực hiện qua GitHub Actions `build_apk.yml` (`testDebugUnitTest`, `lintDebug`, `assembleDebug`, `assembleRelease`, `bundleRelease`, `Verify Room schemas are committed`).
+
+---
+
 ## 2026-12-18 · Claude (Claude Code) · Bước 5C-1: pure refactor, tách các tệp màn hình & đồ hoạ lớn
 
 - **Nhánh:** `refactor/modularize-large-screens`, tách từ `main` tại `fc5a299`. **Đã gộp vào `main`.**

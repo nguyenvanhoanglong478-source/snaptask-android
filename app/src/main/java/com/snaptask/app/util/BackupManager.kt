@@ -50,6 +50,8 @@ object BackupManager {
 
     private const val TEMP_PREFIX = "snaptask_backup_"
     private const val TEMP_SUFFIX = ".tmp"
+    private val activeTempFiles: MutableSet<String> =
+        java.util.Collections.synchronizedSet(mutableSetOf())
 
     /** [password] rỗng/null: xuất `.zip` thường như cũ; có mật khẩu: bọc bằng [BackupCrypto]. */
     fun exportToUri(
@@ -85,8 +87,8 @@ object BackupManager {
         password: CharArray,
         tempDir: File
     ): BackupExportResult {
+        val temp = createTrackedTempFile(tempDir)
         cleanupOrphanTempFiles(tempDir)
-        val temp = File.createTempFile(TEMP_PREFIX, TEMP_SUFFIX, tempDir)
         try {
             val result = FileOutputStream(temp).use { zipOut ->
                 exportToZipStream(tasks, folders, repeatByTaskId, zipOut)
@@ -98,6 +100,7 @@ object BackupManager {
             return result
         } finally {
             runCatching { temp.delete() }
+            untrackActiveTempFile(temp)
             cleanupOrphanTempFiles(tempDir)
         }
     }
@@ -161,8 +164,8 @@ object BackupManager {
         if (password == null || password.isEmpty()) {
             throw BackupAuthException("Bản sao lưu này được bảo vệ bằng mật khẩu.")
         }
+        val temp = createTrackedTempFile(tempDir)
         cleanupOrphanTempFiles(tempDir)
-        val temp = File.createTempFile(TEMP_PREFIX, TEMP_SUFFIX, tempDir)
         try {
             FileOutputStream(temp).use { out ->
                 BackupCrypto.decryptStream(pushback, out.buffered(), password)
@@ -172,13 +175,46 @@ object BackupManager {
             }
         } finally {
             runCatching { temp.delete() }
+            untrackActiveTempFile(temp)
             cleanupOrphanTempFiles(tempDir)
         }
     }
 
+    internal fun trackActiveTempFile(file: File) {
+        activeTempFiles.add(tempKey(file))
+    }
+
+    internal fun untrackActiveTempFile(file: File) {
+        activeTempFiles.remove(tempKey(file))
+    }
+
+    private fun createTrackedTempFile(tempDir: File): File {
+        tempDir.mkdirs()
+        while (true) {
+            val candidate = File(tempDir, "$TEMP_PREFIX${java.util.UUID.randomUUID()}$TEMP_SUFFIX")
+            trackActiveTempFile(candidate)
+            try {
+                if (candidate.createNewFile()) {
+                    return candidate
+                }
+                untrackActiveTempFile(candidate)
+            } catch (t: Throwable) {
+                untrackActiveTempFile(candidate)
+                throw t
+            }
+        }
+    }
+
+    private fun tempKey(file: File): String =
+        runCatching { file.canonicalPath }.getOrElse { file.absolutePath }
+
     internal fun cleanupOrphanTempFiles(dir: File) {
         dir.listFiles { f -> f.isFile && f.name.startsWith(TEMP_PREFIX) && f.name.endsWith(TEMP_SUFFIX) }
-            ?.forEach { runCatching { it.delete() } }
+            ?.forEach { file ->
+                if (tempKey(file) !in activeTempFiles) {
+                    runCatching { file.delete() }
+                }
+            }
     }
 
     fun exportToZipStream(

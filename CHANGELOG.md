@@ -2,6 +2,16 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.4.0] - 2026-12-20
+### Dọn dẹp, gia cố quy trình phát hành, đồng bộ IO & bảo vệ tệp tạm sao lưu
+- **Chặn phát hành Release ký sai khóa khi đẩy tag (`.github/workflows/release.yml`):** Buộc workflow `release.yml` dừng sớm với lỗi rõ ràng nếu thiếu bất kỳ secret ký Release nào (`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`) trên sự kiện `refs/tags/*`, chỉ giữ nhánh dự phòng debug key cho chạy thử `workflow_dispatch`.
+- **Đưa thao tác xóa tài liệu SAF ra khỏi Main Thread (`SnapTaskViewModel.kt`):** Khi phiên mật khẩu xuất sao lưu bị mất lúc mở picker hệ thống, gọi `DocumentsContract.deleteDocument` trong `viewModelScope.launch(Dispatchers.IO)` thay vì chạy đồng bộ trên Main Thread.
+- **Chống xóa nhầm tệp tạm sao lưu khi chạy song song (`BackupManager.kt`):** Theo dõi danh sách tệp tạm đang hoạt động (`activeTempFiles`) với `createTrackedTempFile` / `untrackActiveTempFile` trước khi gọi `cleanupOrphanTempFiles`, đồng thời vẫn dọn sạch các tệp `.tmp` mồ côi.
+- **Thống kê chính xác ảnh khôi phục & bảo vệ màn hình khóa (`SnapTaskViewModel.kt`, `MissedReminderNotifier.kt`):**
+  - Đếm số ảnh duy nhất thực sự thuộc các công việc mới được chèn (`countUniqueTaskPhotos`) và định dạng rõ thông báo khi toàn bộ việc trong bản sao lưu bị trùng (`formatImportSummary`).
+  - Bổ sung `setPublicVersion(...)` tiếng Việt không chứa nội dung riêng tư cho thông báo nhắc việc bị lỡ (`MissedReminderNotifier`) đang dùng `VISIBILITY_PRIVATE`.
+- **Kiểm thử JVM:** Bổ sung unit test cho cơ chế giữ tệp tạm đang hoạt động (`BackupManagerTest`) và logic đếm ảnh/thông báo khôi phục (`ImportSummaryTest`).
+
 ## [3.3.4] - 2026-12-16
 ### Sửa lỗi và giảm rủi ro mất dữ liệu (không đổi giao diện)
 - Chọn ảnh từ thư viện luôn thất bại (`ImageCompressor.compressUri`).

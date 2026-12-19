@@ -38,7 +38,7 @@ class SnapTaskApplication : Application() {
         @Suppress("DEPRECATION")
         val appVersion = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
-        }.getOrNull().orEmpty().ifBlank { "3.3.4" }
+        }.getOrNull().orEmpty().ifBlank { "3.4.0" }
         CrashLogStore.install(this, appVersion)
 
         database = AppDatabase.getInstance(this)

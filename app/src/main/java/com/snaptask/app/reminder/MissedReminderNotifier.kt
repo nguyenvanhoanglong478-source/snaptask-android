@@ -52,6 +52,20 @@ object MissedReminderNotifier {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         TaskReminderReceiver.ensureNotificationChannels(context)
 
+        val publicText = if (missed.size == 1) {
+            "Bạn có 1 nhắc việc bị lỡ lúc máy tắt"
+        } else {
+            "Bạn có ${missed.size} nhắc việc bị lỡ lúc máy tắt"
+        }
+        val publicNotification = NotificationCompat.Builder(context, TaskReminderReceiver.CHANNEL_NOTIFICATION)
+            .setSmallIcon(R.drawable.ic_stat_snaptask)
+            .setColor(TaskReminderReceiver.VERMILION_ACCENT)
+            .setContentTitle("SnapTask")
+            .setContentText(publicText)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
+
         val builder = NotificationCompat.Builder(context, TaskReminderReceiver.CHANNEL_NOTIFICATION)
             .setSmallIcon(R.drawable.ic_stat_snaptask)
             .setColor(TaskReminderReceiver.VERMILION_ACCENT)
@@ -59,6 +73,7 @@ object MissedReminderNotifier {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicNotification)
 
         val notificationId: Int
         if (missed.size == 1) {
