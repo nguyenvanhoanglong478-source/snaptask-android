@@ -342,7 +342,7 @@ fun SnapSegmentedControl(
         val slotWidth = ((maxWidth - gap * (count - 1)) / count).coerceAtLeast(0.dp)
         val indicatorOffset by animateDpAsState(
             targetValue = (slotWidth + gap) * safeIndex,
-            animationSpec = SnapMotion.DropletDockSpring,
+            animationSpec = spring(dampingRatio = 0.60f, stiffness = 290f),
             label = "SegmentedPillOffset"
         )
 

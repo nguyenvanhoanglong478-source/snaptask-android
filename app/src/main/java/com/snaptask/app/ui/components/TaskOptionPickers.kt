@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.snaptask.app.R
 import com.snaptask.app.data.preferences.CustomFolder
-import com.snaptask.app.domain.model.FolderNames
+import com.snaptask.app.data.preferences.FolderNames
 import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
