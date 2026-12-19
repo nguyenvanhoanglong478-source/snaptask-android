@@ -1,11 +1,15 @@
 package com.snaptask.app.ui
 
 import android.app.Application
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.snaptask.app.ui.screens.home.components.BackupReminderBanner
 import com.snaptask.app.ui.screens.home.components.FeedEmptyCard
@@ -22,7 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [30], qualifiers = "en")
+@Config(sdk = [30], qualifiers = "en-w411dp-h915dp")
 class BilingualI18nUiTest {
 
     @get:Rule
@@ -36,7 +40,9 @@ class BilingualI18nUiTest {
 
         composeRule.setContent {
             SnapTaskTheme(darkTheme = false) {
-                androidx.compose.foundation.layout.Column {
+                androidx.compose.foundation.layout.Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
                     HomeHeader(
                         nowMillis = 1734652800000L,
                         isDarkTheme = false,
@@ -68,9 +74,9 @@ class BilingualI18nUiTest {
         composeRule.onNodeWithText("No tasks yet").assertIsDisplayed()
         composeRule.onNodeWithText("Time to back up").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Search tasks").performClick()
-        composeRule.onNodeWithText("Snap task").performClick()
-        composeRule.onNodeWithText("Back up now").performClick()
+        composeRule.onNodeWithContentDescription("Search tasks").performScrollTo().performClick()
+        composeRule.onNodeWithText("Snap task").performScrollTo().performClick()
+        composeRule.onNodeWithText("Back up now").performScrollTo().performClick()
 
         assertEquals(1, searchClicks)
         assertEquals(1, snapClicks)
