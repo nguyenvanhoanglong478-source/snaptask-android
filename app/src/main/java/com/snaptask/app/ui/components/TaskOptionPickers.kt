@@ -110,7 +110,7 @@ fun TaskFolderPickerDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 displayFolders.forEach { folder ->
-                    val isSelected = FolderNames.equals(folder.name, selectedFolderName)
+                    val isSelected = FolderNames.same(folder.name, selectedFolderName)
                     val rowInteraction = remember { MutableInteractionSource() }
                     val labelColor by animateColorAsState(
                         targetValue = if (isSelected) selectedColor else colors.text,
