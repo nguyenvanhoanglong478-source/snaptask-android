@@ -13,8 +13,8 @@ android {
         applicationId = "com.snaptask.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 24
-        versionName = "3.4.0"
+        versionCode = 25
+        versionName = "3.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -138,6 +138,7 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.androidx.ui.test.manifest)
 
     // CameraX
     implementation(libs.androidx.camera.core)
@@ -166,6 +167,12 @@ dependencies {
     testImplementation(libs.jsonTest)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.ui.test.junit4)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.ui.test.junit4)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.core)
 }
 
 ksp {

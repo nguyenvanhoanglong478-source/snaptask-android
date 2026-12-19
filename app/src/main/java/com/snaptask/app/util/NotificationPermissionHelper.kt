@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 
@@ -48,5 +49,24 @@ object NotificationPermissionHelper {
             if (runCatching { context.startActivity(genericIntent) }.isSuccess) return
         }
         openNotificationSettings(context)
+    }
+
+    fun isIgnoringBatteryOptimizations(context: Context): Boolean {
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return true
+        return runCatching { powerManager.isIgnoringBatteryOptimizations(context.packageName) }
+            .getOrDefault(true)
+    }
+
+    fun openBatteryOptimizationSettings(context: Context) {
+        val listIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        if (runCatching { context.startActivity(listIntent) }.isSuccess) return
+
+        val appDetailsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.parse("package:${context.packageName}")
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        runCatching { context.startActivity(appDetailsIntent) }
     }
 }

@@ -2,6 +2,16 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.5.0] - 2026-12-20
+### Bố cục Camera xoay ngang, hướng dẫn tối ưu pin, Compose UI Tests & sạch cảnh báo Lint code
+- **Bố cục ngang gọn cho 2 màn Camera (`CameraCreatorScreen.kt`, `CameraAfterProofScreen.kt`):** Tự chuyển sang bố cục 2 cột trái/phải khi ở chế độ xoay ngang chiều cao thấp (`screenWidthDp > screenHeightDp && screenHeightDp < 600`), giữ nguyên khung ngắm lớn bên trái và thanh điều khiển cuộn được bên phải. Tách `CameraCreatorViewfinderFrame` và `CameraAfterProofViewfinderFrame` thành composable top-level (không thêm `fun` cục bộ trong `@Composable`), giữ nguyên 100% bố cục dọc và Liquid Glass 0-blur.
+- **Hướng dẫn tối ưu pin / Doze thân thiện Google Play (`NotificationPermissionHelper.kt`, `ReminderPickerDialog.kt`):** Bổ sung `isIgnoringBatteryOptimizations` và `openBatteryOptimizationSettings` (dùng màn danh sách cài đặt chuẩn, không thêm quyền bị hạn chế); hiển thị gợi ý nhẹ trong hộp thoại nhắc giờ khi máy vẫn bật hạn chế pin cho SnapTask và cập nhật lại khi `ON_RESUME`.
+- **Sửa toàn bộ 4 cảnh báo Lint code (`ModifierParameter`) & nâng chuẩn chạm CTA (`FeedEmptyCard.kt`, `FolderManagerScreen.kt`, `HomeHeader.kt`, `TaskDetailScreen.kt`):** Đưa `modifier: Modifier = Modifier` làm tham số tùy chọn đầu tiên ở cả 4 composable và đổi chiều cao cố định `46dp` của 4 nút CTA trong `FeedEmptyCard` sang `heightIn(min = 48.dp)`.
+- **Mở rộng kiểm thử giao diện Compose & CI (`ComposeComponentsUiTest.kt`, `NotificationPermissionHelperTest.kt`, `SnapTaskAppSmokeTest.kt`, `build_apk.yml`, `ui_tests.yml`):**
+  - Thêm bài test Compose UI chạy trực tiếp trên JVM Robolectric (`sdk = 30`) cho `FeedEmptyCard`, `HomeHeader`, `BackupReminderBanner` và test intent cài đặt thông báo/pin/báo thức (`sdk = 34`).
+  - Thêm smoke test `androidTest` cho `MainActivity`, bổ sung bước biên dịch `compileDebugAndroidTestKotlin` trong `build_apk.yml` và workflow chạy tay Emulator API 34 (`.github/workflows/ui_tests.yml`).
+- **Tài liệu ký phát hành (`docs/RELEASE_SIGNING.md`):** Hướng dẫn chi tiết cách tạo Keystore `.jks` cố định, mã hóa Base64 trên PowerShell, nạp 4 GitHub Secrets và chuyển dữ liệu an toàn qua bản sao lưu `.snaptask`.
+
 ## [3.4.0] - 2026-12-20
 ### Dọn dẹp, gia cố quy trình phát hành, đồng bộ IO & bảo vệ tệp tạm sao lưu
 - **Chặn phát hành Release ký sai khóa khi đẩy tag (`.github/workflows/release.yml`):** Buộc workflow `release.yml` dừng sớm với lỗi rõ ràng nếu thiếu bất kỳ secret ký Release nào (`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`) trên sự kiện `refs/tags/*`, chỉ giữ nhánh dự phòng debug key cho chạy thử `workflow_dispatch`.

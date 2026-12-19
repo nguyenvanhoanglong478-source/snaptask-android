@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -37,11 +38,11 @@ import com.snaptask.app.ui.theme.snapColors
 fun FeedEmptyCard(
     isFirstRun: Boolean,
     filterKey: String,
-    searchQuery: String = "",
     onClearFilter: () -> Unit,
     onOpenCamera: () -> Unit,
     onOpenQuickNote: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchQuery: String = ""
 ) {
     val colors = MaterialTheme.snapColors
     val hasSearch = searchQuery.isNotBlank()
@@ -137,7 +138,7 @@ fun FeedEmptyCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(46.dp)
+                        .heightIn(min = 48.dp)
                         .liquidGlass(
                             shape = CircleShape,
                             tone = GlassTone.Accent,
@@ -163,7 +164,7 @@ fun FeedEmptyCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(46.dp)
+                        .heightIn(min = 48.dp)
                         .liquidGlass(
                             shape = CircleShape,
                             tone = GlassTone.Neutral,
@@ -190,7 +191,7 @@ fun FeedEmptyCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(46.dp)
+                        .heightIn(min = 48.dp)
                         .liquidGlass(
                             shape = CircleShape,
                             tone = GlassTone.Accent,
@@ -216,7 +217,7 @@ fun FeedEmptyCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(46.dp)
+                        .heightIn(min = 48.dp)
                         .liquidGlass(
                             shape = CircleShape,
                             tone = GlassTone.Neutral,

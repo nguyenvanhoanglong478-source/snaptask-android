@@ -103,11 +103,11 @@ fun FolderManagerScreen(
     onMoveFolder: (index: Int, delta: Int) -> Unit,
     onSaveFolder: (editingId: String?, name: String, iconKey: String, colorHex: Long, makeDefault: Boolean) -> Unit,
     onDeleteFolder: (id: String) -> Unit,
+    modifier: Modifier = Modifier,
     onExportBackup: ((Uri) -> Unit)? = null,
     onStageExportPassword: (String?) -> Unit = {},
     onExportProtectedBackup: ((Uri) -> Unit)? = null,
-    onImportBackup: ((Uri) -> Unit)? = null,
-    modifier: Modifier = Modifier
+    onImportBackup: ((Uri) -> Unit)? = null
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current

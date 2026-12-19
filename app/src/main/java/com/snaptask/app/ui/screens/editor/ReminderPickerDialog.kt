@@ -63,6 +63,7 @@ fun ReminderPickerDialog(
     var selectedType by remember { mutableStateOf(if (initialReminderType == "NONE") "NOTIFICATION" else initialReminderType) }
     var notificationsEnabled by remember { mutableStateOf(NotificationPermissionHelper.areNotificationsEnabled(context)) }
     var exactAlarmsEnabled by remember { mutableStateOf(NotificationPermissionHelper.canScheduleExactAlarms(context)) }
+    var ignoringBatteryOpt by remember { mutableStateOf(NotificationPermissionHelper.isIgnoringBatteryOptimizations(context)) }
 
     // Quay lại từ Cài đặt hệ thống thì cập nhật lại quyền ngay.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -71,6 +72,7 @@ fun ReminderPickerDialog(
             if (event == Lifecycle.Event.ON_RESUME) {
                 notificationsEnabled = NotificationPermissionHelper.areNotificationsEnabled(context)
                 exactAlarmsEnabled = NotificationPermissionHelper.canScheduleExactAlarms(context)
+                ignoringBatteryOpt = NotificationPermissionHelper.isIgnoringBatteryOptimizations(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -214,11 +216,41 @@ fun ReminderPickerDialog(
                         text = if (selectedType == "ALARM") {
                             "Chưa bật quyền Báo thức chính xác. Chạm để cấp quyền giúp chuông reo đúng giây."
                         } else {
-                            "Chưa bật Báo thức chính xác — nhắc việc có thể trễ vài phút. Chạm để bật."
+                            "Chưa bật Báo thức chính xác, nhắc việc có thể trễ vài phút. Chạm để bật."
                         },
                         color = colors.urgent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            // Play-safe battery optimization / OEM Doze guidance (uses settings list, never privileged request intent)
+            if ((selectedType == "ALARM" || selectedType == "NOTIFICATION") && !ignoringBatteryOpt) {
+                Spacer(modifier = Modifier.height(10.dp))
+                val batteryHintInteraction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .liquidGlass(
+                            shape = RoundedCornerShape(12.dp),
+                            tone = GlassTone.Neutral,
+                            interactionSource = batteryHintInteraction,
+                            pressedScale = 0.97f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = batteryHintInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) { NotificationPermissionHelper.openBatteryOptimizationSettings(context) }
+                        .padding(10.dp)
+                ) {
+                    Text(
+                        text = "Máy có thể trì hoãn nhắc giờ khi tắt màn hình. Chạm để tắt hạn chế pin cho SnapTask.",
+                        color = colors.textSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }

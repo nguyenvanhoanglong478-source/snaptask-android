@@ -5,6 +5,20 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-20 · Antigravity · Hoàn thiện `v3.5.0` (`versionCode = 25`): Camera xoay ngang, gợi ý pin OEM, sạch cảnh báo Lint code, Compose UI tests & hướng dẫn Keystore
+
+- **Nhánh:** `main` (tiếp nối sau `3c30ba6`).
+- **Nội dung đã sửa và lý do:**
+  1. **Sạch toàn bộ 4 cảnh báo Lint `ModifierParameter` & chuẩn vùng chạm `48dp`:** Đưa `modifier: Modifier = Modifier` làm tham số tùy chọn đầu tiên ở `FeedEmptyCard`, `FolderManagerScreen`, `HomeHeader`, `TaskDetailScreen`; đổi 4 nút CTA trong `FeedEmptyCard` từ `height(46.dp)` sang `heightIn(min = 48.dp)`.
+  2. **Gợi ý tối ưu pin / Doze thân thiện Google Play (`NotificationPermissionHelper.kt`, `ReminderPickerDialog.kt`):** Bổ sung `isIgnoringBatteryOptimizations` và `openBatteryOptimizationSettings` (không thêm quyền `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`); hiển thị gợi ý nhẹ trong `ReminderPickerDialog` khi chưa bỏ hạn chế pin, làm mới khi `ON_RESUME`, đồng thời bỏ dấu em-dash cũ trong chuỗi thông báo báo thức.
+  3. **Bố cục Camera xoay ngang (`CameraCreatorScreen.kt`, `CameraAfterProofScreen.kt`):** Tách `CameraCreatorViewfinderFrame` và `CameraAfterProofViewfinderFrame` thành composable top-level (không thêm `fun` cục bộ trong `@Composable`), bổ sung bố cục 2 cột gọn cho `screenWidthDp > screenHeightDp && screenHeightDp < 600` và giữ nguyên hoàn toàn bố cục dọc.
+  4. **Kiểm thử Compose UI & CI (`gradle/libs.versions.toml`, `app/build.gradle.kts`, `ComposeComponentsUiTest.kt`, `NotificationPermissionHelperTest.kt`, `SnapTaskAppSmokeTest.kt`, `build_apk.yml`, `ui_tests.yml`):** Thêm bài test Compose UI chạy trên Robolectric (`sdk = 30`), test mở cài đặt hệ thống (`sdk = 34`), smoke test `androidTest` cho `MainActivity`, bước biên dịch `compileDebugAndroidTestKotlin` trong `build_apk.yml` và workflow Emulator chạy tay API 34 (`ui_tests.yml`).
+  5. **Hướng dẫn ký phát hành & đồng bộ tài liệu:** Tạo `docs/RELEASE_SIGNING.md`, nâng `versionCode = 25` / `versionName = "3.5.0"` (`app/build.gradle.kts`, `SnapTaskApplication.kt`), cập nhật `CHANGELOG.md`, `README.md`, `PROGRESS.md`.
+- **Quy tắc cần giữ đã bảo toàn:** Không chạm `LiquidGlass*`, `CameraXEngine` (giữ nguyên kính 0-blur), không thêm `fun` cục bộ trong `@Composable`, không đổi schema Room v4 (`app/schemas/` sạch), không thêm quyền bị Google Play hạn chế.
+- **Kiểm chứng:** Thực hiện qua GitHub Actions `build_apk.yml` (`testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `lintDebug`, `assembleDebug`, `assembleRelease`, `bundleRelease`, `Verify Room schemas are committed`).
+
+---
+
 ## 2026-12-20 · Antigravity · Dọn dẹp hậu kiểm toán & nâng bản `v3.4.0` (`versionCode = 24`)
 
 - **Nhánh:** `main` (tiếp nối sau `f40ab71`).

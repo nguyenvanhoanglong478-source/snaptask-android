@@ -47,6 +47,9 @@ jobs:
       - name: Run JVM Unit Tests
         run: ./gradlew testDebugUnitTest --no-configuration-cache --stacktrace
 
+      - name: Compile Android Instrumentation Tests
+        run: ./gradlew compileDebugAndroidTestKotlin --no-configuration-cache --stacktrace
+
       - name: Run Android Lint
         run: ./gradlew lintDebug --no-configuration-cache --stacktrace
 

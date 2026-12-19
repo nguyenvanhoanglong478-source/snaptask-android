@@ -47,10 +47,10 @@ fun HomeHeader(
     onOpenCalendar: (Long) -> Unit,
     onToggleTheme: () -> Unit,
     onOpenRecap: () -> Unit,
+    modifier: Modifier = Modifier,
     doneTodayCount: Int = 0,
     totalTodayCount: Int = 0,
-    currentStreakDays: Int = 0,
-    modifier: Modifier = Modifier
+    currentStreakDays: Int = 0
 ) {
     val colors = MaterialTheme.snapColors
     val streakInteraction = remember { MutableInteractionSource() }

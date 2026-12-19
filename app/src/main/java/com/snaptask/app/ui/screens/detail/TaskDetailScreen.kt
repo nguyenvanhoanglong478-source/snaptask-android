@@ -46,14 +46,14 @@ import java.util.UUID
 fun TaskDetailScreen(
     task: Task,
     folders: List<CustomFolder>,
-    repeatCadence: RepeatCadence = RepeatCadence.fromKeyOrTag(task.tag),
     onBack: () -> Unit,
     onSaveTask: (Task, RepeatCadence?) -> Unit,
     onDeleteTask: (Task) -> Unit,
     onOpenAfterCamera: (Task) -> Unit,
     onOpenFolders: () -> Unit,
     onOpenShareCard: (Task) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    repeatCadence: RepeatCadence = RepeatCadence.fromKeyOrTag(task.tag)
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current

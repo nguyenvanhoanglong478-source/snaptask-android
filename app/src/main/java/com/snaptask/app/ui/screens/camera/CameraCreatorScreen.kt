@@ -7,9 +7,11 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,7 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
@@ -45,6 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview as ComposePreview
@@ -56,6 +62,7 @@ import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
+import com.snaptask.app.ui.components.LiquidGlassBackdropState
 import com.snaptask.app.ui.components.LiquidGlassSafety
 import com.snaptask.app.ui.components.LocalLiquidGlassBackdrop
 import com.snaptask.app.ui.components.SnapDateHelper
@@ -325,8 +332,10 @@ fun CameraCreatorScreen(
         onSaveTask(newTask, repeatCadence)
     }
 
-    val viewfinderShape = RoundedCornerShape(28.dp)
     val selectedChipTextColor = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
+    val configuration = LocalConfiguration.current
+    val isCompactLandscape =
+        configuration.screenWidthDp > configuration.screenHeightDp && configuration.screenHeightDp < 600
 
     Box(
         modifier = modifier
@@ -334,222 +343,183 @@ fun CameraCreatorScreen(
             .background(colors.bg)
             .imePadding()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Symmetrical 3-Zone Top Bar: [Left Progress] | [Center Folder] | [Right Flash + Folders]
-            CameraCreatorTopBar(
-                doneToday = doneToday,
-                totalToday = totalToday,
-                activeFolder = activeFolder,
-                cameraState = cameraState,
-                hasCameraPermission = hasCameraPermission,
-                cameraController = cameraController,
-                onGoHome = handleGoHome,
-                onCycleFolder = cycleFolder,
-                onOpenFolders = handleOpenFolders
-            )
-
-            // Polished Locket-Style Rounded Viewfinder Frame matching the approved preview (28dp radius)
-            Box(
+        if (isCompactLandscape) {
+            Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 14.dp, vertical = 4.dp)
-                    .shadow(
-                        elevation = 10.dp,
-                        shape = viewfinderShape,
-                        ambientColor = Color(0x1E000000),
-                        spotColor = Color(0x2B000000)
-                    )
-                    .clip(viewfinderShape)
-                    .background(colors.surface)
-                    .border(
-                        width = 1.dp,
-                        color = if (colors.isDark) Color(0x1CFFFFFF) else Color(0x1A181410),
-                        shape = viewfinderShape
-                    )
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Live preview uses safe TextureView bitmap sampling; captured photo uses GraphicsLayer.
-                val enableLiveCameraGlass = cameraState == CameraState.PREVIEWING && hasCameraPermission
-                val enablePhotoBackdrop = cameraState == CameraState.CAPTURED
-                Box(
+                CameraCreatorViewfinderFrame(
+                    cameraState = cameraState,
+                    hasCameraPermission = hasCameraPermission,
+                    cameraController = cameraController,
+                    viewfinderBackdrop = viewfinderBackdrop,
+                    capturedPhotoPath = capturedPhotoPath,
+                    isFromGallery = isFromGallery,
+                    isBusy = isBusy,
+                    title = title,
+                    onTitleChange = { title = it },
+                    onRequestCameraPermission = onRequestCameraPermission,
+                    onOpenGalleryPicker = openGalleryPicker,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .liquidGlassLiveBitmapHost(
-                            state = viewfinderBackdrop,
-                            enabled = enableLiveCameraGlass
-                        )
-                        .liquidGlassBackdropSource(
-                            state = viewfinderBackdrop,
-                            enabled = enablePhotoBackdrop
-                        )
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                Column(
+                    modifier = Modifier
+                        .widthIn(min = 250.dp, max = 310.dp)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    if (cameraState == CameraState.PREVIEWING) {
-                        if (hasCameraPermission) {
-                            CameraLivePreviewSurface(
-                                controller = cameraController,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            if (cameraController.showShutterFlash) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Color.White.copy(alpha = 0.45f))
-                                )
-                            }
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(colors.surface)
-                            )
-                        }
-                    } else {
-                        val photoFile = remember(capturedPhotoPath) {
-                            capturedPhotoPath?.let { File(it) }
-                        }
-                        if (photoFile != null) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(context)
-                                    .data(photoFile)
-                                    .crossfade(true)
-                                    .build(),
-                                contentDescription = "Ảnh nhiệm vụ vừa chụp",
-                                contentScale = ContentScale.Crop,
-                                onSuccess = { viewfinderBackdrop.invalidateFrame() },
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                        // Crisp subtle bottom scrim ONLY on captured photo so white caption stays legible
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(110.dp)
-                                .align(Alignment.BottomCenter)
-                                .background(
-                                    Brush.verticalGradient(
-                                        0.0f to Color.Transparent,
-                                        1.0f to Color(0x880D0B0A)
-                                    )
-                                )
+                    CameraCreatorTopBar(
+                        doneToday = doneToday,
+                        totalToday = totalToday,
+                        activeFolder = activeFolder,
+                        cameraState = cameraState,
+                        hasCameraPermission = hasCameraPermission,
+                        cameraController = cameraController,
+                        onGoHome = handleGoHome,
+                        onCycleFolder = cycleFolder,
+                        onOpenFolders = handleOpenFolders
+                    )
+
+                    if (cameraState == CameraState.CAPTURED) {
+                        CameraCreatorMetadataChips(
+                            reminderTime = reminderTime,
+                            selectedPriority = selectedPriority,
+                            repeatCadence = repeatCadence,
+                            selectedChipTextColor = selectedChipTextColor,
+                            onOpenReminderPicker = { showReminderPicker = true },
+                            onCyclePriority = cyclePriority,
+                            onCycleRepeat = cycleRepeat
                         )
                     }
-                }
 
-                // Crisp optical focus reticle over live preview
-                if (cameraState == CameraState.PREVIEWING && hasCameraPermission) {
-                    CameraFocusReticleOverlay(
-                        controller = cameraController,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-
-                // Real-time sculpted AGSL Liquid Glass HUD over BOTH live viewfinder & captured photo.
-                val provideBackdrop = enableLiveCameraGlass || enablePhotoBackdrop
-                CompositionLocalProvider(
-                    LocalLiquidGlassBackdrop provides if (provideBackdrop) viewfinderBackdrop else null
-                ) {
-                    if (cameraState == CameraState.PREVIEWING) {
-                        if (hasCameraPermission) {
-                            CameraFlashBadge(cameraController = cameraController)
-
-                            CameraLensControlPills(
-                                controller = cameraController,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = 70.dp)
-                            )
-
-                            // Persistent Liquid Glass caption input pill right at the bottom of the live viewfinder
-                            // (matching the approved preview; typed title carries straight into Captured state).
-                            CameraCaptionPill(
-                                title = title,
-                                onTitleChange = { title = it }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                            .height(78.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (cameraState == CameraState.PREVIEWING) {
+                            CameraCreatorShutterRow(
+                                cameraController = cameraController,
+                                hasCameraPermission = hasCameraPermission,
+                                isBusy = isBusy,
+                                onOpenGalleryPicker = openGalleryPicker,
+                                onPhotoCaptured = handlePhotoCaptured
                             )
                         } else {
-                            CameraPermissionPrompt(
-                                onRequestCameraPermission = onRequestCameraPermission,
+                            CameraCreatorCapturedActions(
+                                isBusy = isBusy,
+                                onRetake = discardUnsavedPhoto,
+                                onSave = handleSave,
                                 onOpenGalleryPicker = openGalleryPicker
                             )
                         }
-                    } else {
-                        // Captured Badge + Real Crystal Liquid Glass Caption Input over the photo
-                        CameraCapturedBadge(isFromGallery = isFromGallery)
-
-                        CameraCaptionPill(
-                            title = title,
-                            onTitleChange = { title = it }
-                        )
                     }
-                }
 
-                if (isBusy) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color(0x52000000)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            color = colors.flash,
-                            strokeWidth = 3.dp,
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
+                    CameraCreatorBottomPills(
+                        openCount = openCount,
+                        pendingThumbFiles = pendingThumbFiles,
+                        onGoHome = handleGoHome,
+                        onOpenQuickNote = { showQuickNoteSheet = true }
+                    )
                 }
             }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Symmetrical 3-Zone Top Bar: [Left Progress] | [Center Folder] | [Right Flash + Folders]
+                CameraCreatorTopBar(
+                    doneToday = doneToday,
+                    totalToday = totalToday,
+                    activeFolder = activeFolder,
+                    cameraState = cameraState,
+                    hasCameraPermission = hasCameraPermission,
+                    cameraController = cameraController,
+                    onGoHome = handleGoHome,
+                    onCycleFolder = cycleFolder,
+                    onOpenFolders = handleOpenFolders
+                )
 
-            // Symmetrical 3-Column Metadata Chips when Captured
-            if (cameraState == CameraState.CAPTURED) {
-                CameraCreatorMetadataChips(
-                    reminderTime = reminderTime,
-                    selectedPriority = selectedPriority,
-                    repeatCadence = repeatCadence,
-                    selectedChipTextColor = selectedChipTextColor,
-                    onOpenReminderPicker = { showReminderPicker = true },
-                    onCyclePriority = cyclePriority,
-                    onCycleRepeat = cycleRepeat
+                CameraCreatorViewfinderFrame(
+                    cameraState = cameraState,
+                    hasCameraPermission = hasCameraPermission,
+                    cameraController = cameraController,
+                    viewfinderBackdrop = viewfinderBackdrop,
+                    capturedPhotoPath = capturedPhotoPath,
+                    isFromGallery = isFromGallery,
+                    isBusy = isBusy,
+                    title = title,
+                    onTitleChange = { title = it },
+                    onRequestCameraPermission = onRequestCameraPermission,
+                    onOpenGalleryPicker = openGalleryPicker,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
+                )
+
+                // Symmetrical 3-Column Metadata Chips when Captured
+                if (cameraState == CameraState.CAPTURED) {
+                    CameraCreatorMetadataChips(
+                        reminderTime = reminderTime,
+                        selectedPriority = selectedPriority,
+                        repeatCadence = repeatCadence,
+                        selectedChipTextColor = selectedChipTextColor,
+                        onOpenReminderPicker = { showReminderPicker = true },
+                        onCyclePriority = cyclePriority,
+                        onCycleRepeat = cycleRepeat
+                    )
+                }
+
+                // Symmetrical Shutter / Save Row matching the approved preview (74dp double-ring shutter, 48dp side buttons)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .height(78.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (cameraState == CameraState.PREVIEWING) {
+                        CameraCreatorShutterRow(
+                            cameraController = cameraController,
+                            hasCameraPermission = hasCameraPermission,
+                            isBusy = isBusy,
+                            onOpenGalleryPicker = openGalleryPicker,
+                            onPhotoCaptured = handlePhotoCaptured
+                        )
+                    } else {
+                        CameraCreatorCapturedActions(
+                            isBusy = isBusy,
+                            onRetake = discardUnsavedPhoto,
+                            onSave = handleSave,
+                            onOpenGalleryPicker = openGalleryPicker
+                        )
+                    }
+                }
+
+                // Symmetrical 50/50 Bottom Pills
+                CameraCreatorBottomPills(
+                    openCount = openCount,
+                    pendingThumbFiles = pendingThumbFiles,
+                    onGoHome = handleGoHome,
+                    onOpenQuickNote = { showQuickNoteSheet = true }
                 )
             }
-
-            // Symmetrical Shutter / Save Row matching the approved preview (74dp double-ring shutter, 48dp side buttons)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .height(78.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (cameraState == CameraState.PREVIEWING) {
-                    CameraCreatorShutterRow(
-                        cameraController = cameraController,
-                        hasCameraPermission = hasCameraPermission,
-                        isBusy = isBusy,
-                        onOpenGalleryPicker = openGalleryPicker,
-                        onPhotoCaptured = handlePhotoCaptured
-                    )
-                } else {
-                    CameraCreatorCapturedActions(
-                        isBusy = isBusy,
-                        onRetake = discardUnsavedPhoto,
-                        onSave = handleSave,
-                        onOpenGalleryPicker = openGalleryPicker
-                    )
-                }
-            }
-
-            // Symmetrical 50/50 Bottom Pills
-            CameraCreatorBottomPills(
-                openCount = openCount,
-                pendingThumbFiles = pendingThumbFiles,
-                onGoHome = handleGoHome,
-                onOpenQuickNote = { showQuickNoteSheet = true }
-            )
         }
 
         SnackbarHost(
@@ -591,6 +561,165 @@ fun CameraCreatorScreen(
             },
             folders = folders
         )
+    }
+}
+
+@Composable
+internal fun CameraCreatorViewfinderFrame(
+    cameraState: CameraState,
+    hasCameraPermission: Boolean,
+    cameraController: CameraXSessionController,
+    viewfinderBackdrop: LiquidGlassBackdropState,
+    capturedPhotoPath: String?,
+    isFromGallery: Boolean,
+    isBusy: Boolean,
+    title: String,
+    onTitleChange: (String) -> Unit,
+    onRequestCameraPermission: () -> Unit,
+    onOpenGalleryPicker: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.snapColors
+    val context = LocalContext.current
+    val viewfinderShape = RoundedCornerShape(28.dp)
+
+    Box(
+        modifier = modifier
+            .shadow(
+                elevation = 10.dp,
+                shape = viewfinderShape,
+                ambientColor = Color(0x1E000000),
+                spotColor = Color(0x2B000000)
+            )
+            .clip(viewfinderShape)
+            .background(colors.surface)
+            .border(
+                width = 1.dp,
+                color = if (colors.isDark) Color(0x1CFFFFFF) else Color(0x1A181410),
+                shape = viewfinderShape
+            )
+    ) {
+        val enableLiveCameraGlass = cameraState == CameraState.PREVIEWING && hasCameraPermission
+        val enablePhotoBackdrop = cameraState == CameraState.CAPTURED
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .liquidGlassLiveBitmapHost(
+                    state = viewfinderBackdrop,
+                    enabled = enableLiveCameraGlass
+                )
+                .liquidGlassBackdropSource(
+                    state = viewfinderBackdrop,
+                    enabled = enablePhotoBackdrop
+                )
+        ) {
+            if (cameraState == CameraState.PREVIEWING) {
+                if (hasCameraPermission) {
+                    CameraLivePreviewSurface(
+                        controller = cameraController,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    if (cameraController.showShutterFlash) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.White.copy(alpha = 0.45f))
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.surface)
+                    )
+                }
+            } else {
+                val photoFile = remember(capturedPhotoPath) {
+                    capturedPhotoPath?.let { File(it) }
+                }
+                if (photoFile != null) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(photoFile)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = "Ảnh nhiệm vụ vừa chụp",
+                        contentScale = ContentScale.Crop,
+                        onSuccess = { viewfinderBackdrop.invalidateFrame() },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(110.dp)
+                        .align(Alignment.BottomCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Transparent,
+                                1.0f to Color(0x880D0B0A)
+                            )
+                        )
+                )
+            }
+        }
+
+        if (cameraState == CameraState.PREVIEWING && hasCameraPermission) {
+            CameraFocusReticleOverlay(
+                controller = cameraController,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        val provideBackdrop = enableLiveCameraGlass || enablePhotoBackdrop
+        CompositionLocalProvider(
+            LocalLiquidGlassBackdrop provides if (provideBackdrop) viewfinderBackdrop else null
+        ) {
+            if (cameraState == CameraState.PREVIEWING) {
+                if (hasCameraPermission) {
+                    CameraFlashBadge(cameraController = cameraController)
+
+                    CameraLensControlPills(
+                        controller = cameraController,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 70.dp)
+                    )
+
+                    CameraCaptionPill(
+                        title = title,
+                        onTitleChange = onTitleChange
+                    )
+                } else {
+                    CameraPermissionPrompt(
+                        onRequestCameraPermission = onRequestCameraPermission,
+                        onOpenGalleryPicker = onOpenGalleryPicker
+                    )
+                }
+            } else {
+                CameraCapturedBadge(isFromGallery = isFromGallery)
+
+                CameraCaptionPill(
+                    title = title,
+                    onTitleChange = onTitleChange
+                )
+            }
+        }
+
+        if (isBusy) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x52000000)),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    color = colors.flash,
+                    strokeWidth = 3.dp,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+        }
     }
 }
 
