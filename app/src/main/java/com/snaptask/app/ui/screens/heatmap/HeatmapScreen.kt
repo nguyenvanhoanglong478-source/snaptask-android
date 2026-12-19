@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.heatmap
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,6 +64,7 @@ import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.rememberExistingFiles
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.SnapSegmentedControl
+import com.snaptask.app.ui.components.SnapMotion
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -428,175 +430,184 @@ fun HeatmapScreen(
             }
 
             item(key = "matrix_card") {
-                val cellSize: Dp = if (rangeIndex == 0) 19.dp else 13.dp
-                val cellGap: Dp = if (rangeIndex == 0) 4.dp else 3.dp
-                val matrixScroll = rememberScrollState()
+                AnimatedContent(
+                    targetState = Pair(rangeIndex, weekColumns),
+                    transitionSpec = {
+                        SnapMotion.directionalOptionTransition(initialState.first, targetState.first)
+                    },
+                    contentKey = { it.first },
+                    label = "HeatmapRange"
+                ) { (targetRange, targetWeeks) ->
+                    val cellSize: Dp = if (targetRange == 0) 19.dp else 13.dp
+                    val cellGap: Dp = if (targetRange == 0) 4.dp else 3.dp
+                    val matrixScroll = rememberScrollState()
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 14.dp, end = 14.dp, top = 12.dp)
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(colors.surface)
-                        .border(1.dp, colors.border, RoundedCornerShape(26.dp))
-                        .padding(18.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 14.dp, top = 12.dp)
+                            .clip(RoundedCornerShape(26.dp))
+                            .background(colors.surface)
+                            .border(1.dp, colors.border, RoundedCornerShape(26.dp))
+                            .padding(18.dp)
                     ) {
-                        Text(
-                            text = "Mỗi ô là 1 ngày (bấm để xem)",
-                            color = colors.text,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (effectiveFolderFilter == "ALL") "Tất cả thư mục" else effectiveFolderFilter,
-                            color = colors.textMuted,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(end = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(cellGap)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            listOf("T2", "", "T4", "", "T6", "", "CN").forEach { label ->
-                                Box(
-                                    modifier = Modifier.height(cellSize),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    Text(
-                                        text = label,
-                                        color = colors.textMuted,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
+                            Text(
+                                text = "Mỗi ô là 1 ngày (bấm để xem)",
+                                color = colors.text,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (effectiveFolderFilter == "ALL") "Tất cả thư mục" else effectiveFolderFilter,
+                                color = colors.textMuted,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
 
+                        Spacer(modifier = Modifier.height(14.dp))
+
                         Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .horizontalScroll(matrixScroll),
-                            horizontalArrangement = Arrangement.spacedBy(cellGap)
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Bottom
                         ) {
-                            weekColumns.forEach { col ->
-                                Column(
-                                    horizontalAlignment = Alignment.Start,
-                                    verticalArrangement = Arrangement.spacedBy(cellGap)
-                                ) {
+                            Column(
+                                modifier = Modifier.padding(end = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(cellGap)
+                            ) {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                listOf("T2", "", "T4", "", "T6", "", "CN").forEach { label ->
                                     Box(
-                                        modifier = Modifier.height(16.dp),
+                                        modifier = Modifier.height(cellSize),
                                         contentAlignment = Alignment.CenterStart
                                     ) {
-                                        if (col.monthHeader.isNotEmpty()) {
-                                            Text(
-                                                text = col.monthHeader,
-                                                color = colors.textMuted,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                softWrap = false
-                                            )
-                                        }
+                                        Text(
+                                            text = label,
+                                            color = colors.textMuted,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     }
+                                }
+                            }
 
-                                    col.dayKeys.forEach { dayKeyOrNull ->
-                                        if (dayKeyOrNull == null) {
-                                            Spacer(modifier = Modifier.size(cellSize))
-                                        } else {
-                                            val count = completedByDay[dayKeyOrNull]?.size ?: 0
-                                            val isFuture = dayKeyOrNull > todayKey
-                                            val isSelected = dayKeyOrNull == selectedDayKey
-                                            val fill = when {
-                                                count <= 0 -> colors.hm0
-                                                count <= 2 -> colors.hm1
-                                                count <= 4 -> colors.hm2
-                                                count <= 6 -> colors.hm3
-                                                else -> colors.hm4
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .horizontalScroll(matrixScroll),
+                                horizontalArrangement = Arrangement.spacedBy(cellGap)
+                            ) {
+                                targetWeeks.forEach { col ->
+                                    Column(
+                                        horizontalAlignment = Alignment.Start,
+                                        verticalArrangement = Arrangement.spacedBy(cellGap)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.height(16.dp),
+                                            contentAlignment = Alignment.CenterStart
+                                        ) {
+                                            if (col.monthHeader.isNotEmpty()) {
+                                                Text(
+                                                    text = col.monthHeader,
+                                                    color = colors.textMuted,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    softWrap = false
+                                                )
                                             }
-                                            val cellShape = RoundedCornerShape(if (rangeIndex == 0) 5.dp else 3.5.dp)
+                                        }
 
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(cellSize)
-                                                    .alpha(if (isFuture) 0.32f else 1f)
-                                                    .clip(cellShape)
-                                                    .background(fill)
-                                                    .border(
-                                                        width = if (isSelected) 2.dp else 1.dp,
-                                                        color = when {
-                                                            isSelected -> colors.text
-                                                            count == 0 -> colors.hmBorder
-                                                            else -> Color.Transparent
-                                                        },
-                                                        shape = cellShape
-                                                    )
-                                                    .clickable(enabled = !isFuture) {
-                                                        selectedDayKey = dayKeyOrNull
-                                                    }
-                                            )
+                                        col.dayKeys.forEach { dayKeyOrNull ->
+                                            if (dayKeyOrNull == null) {
+                                                Spacer(modifier = Modifier.size(cellSize))
+                                            } else {
+                                                val count = completedByDay[dayKeyOrNull]?.size ?: 0
+                                                val isFuture = dayKeyOrNull > todayKey
+                                                val isSelected = dayKeyOrNull == selectedDayKey
+                                                val fill = when {
+                                                    count <= 0 -> colors.hm0
+                                                    count <= 2 -> colors.hm1
+                                                    count <= 4 -> colors.hm2
+                                                    count <= 6 -> colors.hm3
+                                                    else -> colors.hm4
+                                                }
+                                                val cellShape = RoundedCornerShape(if (targetRange == 0) 5.dp else 3.5.dp)
+
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(cellSize)
+                                                        .alpha(if (isFuture) 0.32f else 1f)
+                                                        .clip(cellShape)
+                                                        .background(fill)
+                                                        .border(
+                                                            width = if (isSelected) 2.dp else 1.dp,
+                                                            color = when {
+                                                                isSelected -> colors.text
+                                                                count == 0 -> colors.hmBorder
+                                                                else -> Color.Transparent
+                                                            },
+                                                            shape = cellShape
+                                                        )
+                                                        .clickable(enabled = !isFuture) {
+                                                            selectedDayKey = dayKeyOrNull
+                                                        }
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Số việc xong / ngày",
-                            color = colors.textMuted,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Spacer(modifier = Modifier.height(14.dp))
 
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "0",
+                                text = "Số việc xong / ngày",
                                 color = colors.textMuted,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
-                            listOf(colors.hm0, colors.hm1, colors.hm2, colors.hm3, colors.hm4).forEachIndexed { idx, c ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(13.dp)
-                                        .clip(RoundedCornerShape(3.5.dp))
-                                        .background(c)
-                                        .border(
-                                            width = if (idx == 0) 1.dp else 0.dp,
-                                            color = if (idx == 0) colors.hmBorder else Color.Transparent,
-                                            shape = RoundedCornerShape(3.5.dp)
-                                        )
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    text = "0",
+                                    color = colors.textMuted,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                listOf(colors.hm0, colors.hm1, colors.hm2, colors.hm3, colors.hm4).forEachIndexed { idx, c ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(13.dp)
+                                            .clip(RoundedCornerShape(3.5.dp))
+                                            .background(c)
+                                            .border(
+                                                width = if (idx == 0) 1.dp else 0.dp,
+                                                color = if (idx == 0) colors.hmBorder else Color.Transparent,
+                                                shape = RoundedCornerShape(3.5.dp)
+                                            )
+                                    )
+                                }
+                                Text(
+                                    text = "7+",
+                                    color = colors.textMuted,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
-                            Text(
-                                text = "7+",
-                                color = colors.textMuted,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
                         }
                     }
                 }

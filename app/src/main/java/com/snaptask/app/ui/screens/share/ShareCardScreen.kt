@@ -9,6 +9,8 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,6 +65,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.components.RoundIconButton
+import com.snaptask.app.ui.components.SnapMotion
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.rememberFileExists
 import com.snaptask.app.ui.theme.SnapTaskIcons
@@ -265,7 +268,11 @@ fun ShareCardScreen(
                 .padding(vertical = 12.dp),
             contentAlignment = Alignment.Center
         ) {
-            val cardAspect = if (formatIndex == 0) 9f / 13.8f else 1f
+            val cardAspect by animateFloatAsState(
+                targetValue = if (formatIndex == 0) 9f / 13.8f else 1f,
+                animationSpec = SnapMotion.ToggleSpring,
+                label = "ShareCardAspect"
+            )
             Column(
                 modifier = Modifier
                     .aspectRatio(cardAspect, matchHeightConstraintsFirst = formatIndex == 0)
@@ -297,55 +304,63 @@ fun ShareCardScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                if (formatIndex == 2) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        PosterPhotoSlot(
-                            file = beforeFile,
-                            tagText = "TRƯỚC",
-                            isAfter = false,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
-                        val afterExists = rememberFileExists(afterFile?.absolutePath)
-                        PosterPhotoSlot(
-                            file = if (afterExists) afterFile else beforeFile,
-                            tagText = if (afterExists) "SAU" else "HIỆN TẠI",
-                            isAfter = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        PosterPhotoSlot(
-                            file = beforeFile,
-                            tagText = "TRƯỚC",
-                            isAfter = false,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                        )
-                        val afterExists = rememberFileExists(afterFile?.absolutePath)
-                        PosterPhotoSlot(
-                            file = if (afterExists) afterFile else beforeFile,
-                            tagText = if (afterExists) "SAU" else "HIỆN TẠI",
-                            isAfter = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                        )
+                AnimatedContent(
+                    targetState = formatIndex,
+                    transitionSpec = {
+                        SnapMotion.directionalOptionTransition(initialState, targetState)
+                    },
+                    contentKey = { it == 2 },
+                    label = "ShareCardPhotoLayout",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) { targetFormat ->
+                    if (targetFormat == 2) {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            PosterPhotoSlot(
+                                file = beforeFile,
+                                tagText = "TRƯỚC",
+                                isAfter = false,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            val afterExists = rememberFileExists(afterFile?.absolutePath)
+                            PosterPhotoSlot(
+                                file = if (afterExists) afterFile else beforeFile,
+                                tagText = if (afterExists) "SAU" else "HIỆN TẠI",
+                                isAfter = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            PosterPhotoSlot(
+                                file = beforeFile,
+                                tagText = "TRƯỚC",
+                                isAfter = false,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+                            val afterExists = rememberFileExists(afterFile?.absolutePath)
+                            PosterPhotoSlot(
+                                file = if (afterExists) afterFile else beforeFile,
+                                tagText = if (afterExists) "SAU" else "HIỆN TẠI",
+                                isAfter = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+                        }
                     }
                 }
 

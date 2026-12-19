@@ -8,7 +8,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -85,6 +87,50 @@ object SnapMotion {
         ScreenState.BOARD -> DockTab.BOARD
         ScreenState.FOLDERS -> DockTab.FOLDERS
         else -> null
+    }
+
+    fun tabIndexForScreen(screen: ScreenState): Int = when (screen) {
+        ScreenState.HOME -> 0
+        ScreenState.CALENDAR, ScreenState.HEATMAP -> 1
+        ScreenState.BOARD -> 2
+        ScreenState.FOLDERS -> 3
+        else -> -1
+    }
+
+    fun dockTabContentTransition(from: ScreenState, to: ScreenState): ContentTransform {
+        val fromIdx = tabIndexForScreen(from)
+        val toIdx = tabIndexForScreen(to)
+        if (fromIdx >= 0 && toIdx >= 0 && fromIdx != toIdx) {
+            return directionalOptionTransition(fromIdx, toIdx)
+        }
+        return fadeIn(tween(170, easing = EmphasizedDecelerate)) togetherWith
+            fadeOut(tween(115, easing = StandardEasing))
+    }
+
+    fun directionalOptionTransition(fromIndex: Int, toIndex: Int): ContentTransform {
+        if (fromIndex == toIndex) {
+            return fadeIn(tween(170, easing = EmphasizedDecelerate)) togetherWith
+                fadeOut(tween(115, easing = StandardEasing))
+        }
+        val forward = toIndex > fromIndex
+        val enterOffset: (Int) -> Int = { full ->
+            val delta = (full * 0.045f).toInt().coerceAtLeast(1)
+            if (forward) delta else -delta
+        }
+        val exitOffset: (Int) -> Int = { full ->
+            val delta = (full * 0.025f).toInt().coerceAtLeast(1)
+            if (forward) -delta else delta
+        }
+        return (fadeIn(tween(170, easing = EmphasizedDecelerate)) +
+            slideInHorizontally(
+                animationSpec = tween(185, easing = EmphasizedDecelerate),
+                initialOffsetX = enterOffset
+            )) togetherWith
+            (fadeOut(tween(115, easing = StandardEasing)) +
+                slideOutHorizontally(
+                    animationSpec = tween(140, easing = StandardEasing),
+                    targetOffsetX = exitOffset
+                ))
     }
 
     fun screenTransition(from: ScreenState, to: ScreenState): ContentTransform {

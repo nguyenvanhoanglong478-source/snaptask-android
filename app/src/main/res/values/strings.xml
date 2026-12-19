@@ -19,7 +19,6 @@
     <string name="calendar_title">Lịch</string>
     <string name="calendar_prev_month">Tháng trước</string>
     <string name="calendar_next_month">Tháng sau</string>
-    <string name="calendar_today">Hôm nay</string>
 
     <string name="backup_export_success">Đã sao lưu %1$d việc và %2$d ảnh!</string>
     <string name="backup_export_success_protected">Đã sao lưu %1$d việc và %2$d ảnh (có mật khẩu)!</string>
@@ -94,4 +93,18 @@
     <string name="reminder_exact_alarm_warning">Chưa bật quyền Báo thức chính xác. Chạm để cấp quyền giúp chuông reo đúng giây.</string>
     <string name="reminder_exact_notif_warning">Chưa bật Báo thức chính xác, nhắc việc có thể trễ vài phút. Chạm để bật.</string>
     <string name="reminder_battery_opt_hint">Máy có thể trì hoãn nhắc giờ khi tắt màn hình. Chạm để tắt hạn chế pin cho SnapTask.</string>
+
+    <string name="picker_folder_title">Chọn thư mục</string>
+    <string name="picker_folder_subtitle">Phân loại công việc vào thư mục phù hợp</string>
+    <string name="picker_manage_folders">Quản lý thư mục</string>
+    <string name="picker_priority_title">Độ quan trọng</string>
+    <string name="picker_priority_subtitle">Chọn mức độ ưu tiên cho công việc</string>
+    <string name="priority_low_title">Thấp</string>
+    <string name="priority_low_desc">Việc nhẹ nhàng, có thể làm sau.</string>
+    <string name="priority_medium_title">Vừa</string>
+    <string name="priority_medium_desc">Mức ưu tiên tiêu chuẩn trong ngày.</string>
+    <string name="priority_high_title">Gấp</string>
+    <string name="priority_high_desc">Cần ưu tiên xử lý ngay.</string>
+    <string name="picker_field_folder">Thư mục</string>
+    <string name="picker_field_priority">Ưu tiên</string>
 </resources>

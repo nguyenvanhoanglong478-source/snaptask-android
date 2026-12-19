@@ -5,6 +5,23 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-20 · Antigravity · `v3.7.0` (`versionCode = 27`): chuyển cảnh tab/nút chọn, popup Thư mục & Độ quan trọng, đồng bộ nền Ghi chú nhanh
+
+- **Nhánh:** `main` (tiếp nối sau `ab8dc59`).
+- **Nội dung đã sửa và lý do:**
+  1. **Chuyển cảnh mượt giữa các tab & nút chọn (`SnapMotion.kt`, `SnapTaskNavHost.kt`, `SnapPopComponents.kt`, `BoardScreen.kt`, `CalendarScreen.kt`, `HeatmapScreen.kt`, `TaskDetailSections.kt`, `ShareCardScreen.kt`, `ReminderPickerDialog.kt`):**
+     - Bổ sung `tabIndexForScreen`, `dockTabContentTransition`, `directionalOptionTransition` và bọc `AnimatedContent` theo hướng lựa chọn cho nội dung giữa các tab trong `SnapTaskNavHost` (không chỉnh `FloatingBottomDock` hay `dockBackdropState`).
+     - Nâng cấp `SnapSegmentedControl` với viên thuốc `GlassTone.Selected` trượt mượt (`DropletDockSpring`) bằng `BoxWithConstraints` + `IntrinsicSize.Min`, áp dụng luôn cho lựa chọn Thông báo/Báo thức trong `ReminderPickerDialog` và animasi tỷ lệ `ShareCardScreen`.
+  2. **Popup chọn Thư mục & Độ quan trọng (`TaskOptionPickers.kt`, `CameraCreatorScreen.kt`, `TaskDetailScreen.kt`, `QuickNoteBottomSheet.kt`):**
+     - Tạo `TaskFolderPickerDialog` và `TaskPriorityPickerDialog` top-level với chuỗi song ngữ trong `values/strings.xml` & `values-en/strings.xml` (đồng thời gỡ `calendar_today` dư để sạch cảnh báo `UnusedResources`).
+     - Gắn popup thay cho chạm xoay vòng ở `CameraCreatorScreen`, `TaskDetailScreen` và thay hàng chip cuộn ngang trong `QuickNoteBottomSheet`.
+  3. **Đồng bộ màu nền Ghi chú nhanh & hộp thoại nhắc giờ (`QuickNoteBottomSheet.kt`, `ReminderPickerDialog.kt`):** Chuyển `containerColor` của `ModalBottomSheet` sang `colors.bg` (`tonalElevation = 0.dp`) khớp với màu nền toàn app ở Sáng/Tối, đổi nền các ô nhập bên trong `QuickNoteBottomSheet` sang `colors.surface`.
+  4. **Kiểm thử & phiên bản:** Thêm `TaskOptionPickersUiTest`, nâng `versionCode = 27`, `versionName = "3.7.0"`, cập nhật `CHANGELOG.md`, `README.md`, `PROGRESS.md`.
+- **Quy tắc cần giữ đã bảo toàn:** Không chạm `FloatingBottomDock`, `LiquidGlass*`, `CameraXEngine`, không thêm `fun` cục bộ trong `@Composable`, không đổi schema Room v4.
+- **Kiểm chứng:** Thực hiện qua GitHub Actions `build_apk.yml` (`testDebugUnitTest`, `assembleDebugAndroidTest`, `lintDebug`, `assembleDebug`, `assembleRelease`, `bundleRelease`, `Verify Room schemas are committed`).
+
+---
+
 ## 2026-12-20 · Antigravity · Hoàn thiện `v3.6.0` (`versionCode = 26`): nền tảng song ngữ Việt/Anh, `assembleDebugAndroidTest` trên CI & căn chỉnh Tablet
 
 - **Nhánh:** `main` (tiếp nối sau `b0d4158`).

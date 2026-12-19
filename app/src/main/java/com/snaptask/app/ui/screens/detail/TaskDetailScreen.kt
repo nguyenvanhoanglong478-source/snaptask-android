@@ -34,6 +34,8 @@ import com.snaptask.app.domain.model.SubTask
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.components.SnapDateHelper
+import com.snaptask.app.ui.components.TaskFolderPickerDialog
+import com.snaptask.app.ui.components.TaskPriorityPickerDialog
 import com.snaptask.app.ui.components.rememberFileExists
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
 import com.snaptask.app.ui.theme.snapColors
@@ -79,6 +81,8 @@ fun TaskDetailScreen(
     var showReminderPicker by remember { mutableStateOf(false) }
     var showUnsavedDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+    var showFolderPicker by remember { mutableStateOf(false) }
+    var showPriorityPicker by remember { mutableStateOf(false) }
     var fullscreenShowingAfter by remember { mutableStateOf<Boolean?>(null) }
     var isEditing by rememberSaveable { mutableStateOf(false) }
     var compareMode by rememberSaveable { mutableIntStateOf(0) }
@@ -270,24 +274,13 @@ fun TaskDetailScreen(
                     reminderTime = reminderTime,
                     currentFolder = currentFolder,
                     matchedFolder = matchedFolder,
-                    onCyclePriority = {
-                        val next = when (currentPriority) {
-                            TaskPriority.LOW -> TaskPriority.MEDIUM
-                            TaskPriority.MEDIUM -> TaskPriority.HIGH
-                            TaskPriority.HIGH -> TaskPriority.LOW
-                        }
-                        currentPriority = next
-                        if (!isEditing) {
-                            onSaveTask(currentSnapshot.copy(priority = next.name), currentRepeat)
-                        }
-                    },
+                    onCyclePriority = { showPriorityPicker = true },
                     onOpenReminderPicker = { showReminderPicker = true },
                     onFolderClick = {
-                        if (isEditing && folders.isNotEmpty()) {
-                            val curIdx = folders.indexOfFirst { it.name.equals(currentFolder, ignoreCase = true) }
-                            currentFolder = folders[(curIdx + 1) % folders.size].name
-                        } else {
+                        if (folders.isEmpty()) {
                             onOpenFolders()
+                        } else {
+                            showFolderPicker = true
                         }
                     }
                 )
@@ -444,6 +437,37 @@ fun TaskDetailScreen(
             initialShowingAfter = initialAfter,
             completionCaption = currentCompletionCaption.trim(),
             onDismiss = { fullscreenShowingAfter = null }
+        )
+    }
+
+    if (showFolderPicker) {
+        TaskFolderPickerDialog(
+            folders = folders,
+            selectedFolderName = currentFolder,
+            onSelectFolder = { chosen ->
+                currentFolder = chosen.name
+                if (!isEditing) {
+                    onSaveTask(currentSnapshot.copy(folderName = chosen.name), currentRepeat)
+                }
+            },
+            onManageFolders = {
+                showFolderPicker = false
+                onOpenFolders()
+            },
+            onDismiss = { showFolderPicker = false }
+        )
+    }
+
+    if (showPriorityPicker) {
+        TaskPriorityPickerDialog(
+            selectedPriority = currentPriority,
+            onSelectPriority = { chosen ->
+                currentPriority = chosen
+                if (!isEditing) {
+                    onSaveTask(currentSnapshot.copy(priority = chosen.name), currentRepeat)
+                }
+            },
+            onDismiss = { showPriorityPicker = false }
         )
     }
 }

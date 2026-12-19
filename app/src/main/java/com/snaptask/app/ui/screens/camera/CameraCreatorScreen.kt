@@ -71,6 +71,8 @@ import com.snaptask.app.ui.components.liquidGlassBackdropSource
 import com.snaptask.app.ui.components.liquidGlassLiveBitmapHost
 import com.snaptask.app.ui.components.rememberExistingFiles
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
+import com.snaptask.app.ui.components.TaskFolderPickerDialog
+import com.snaptask.app.ui.components.TaskPriorityPickerDialog
 import com.snaptask.app.ui.components.rememberLiquidGlassBackdropState
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
 import com.snaptask.app.ui.screens.home.components.QuickNoteBottomSheet
@@ -135,6 +137,8 @@ fun CameraCreatorScreen(
     var reminderType by rememberSaveable { mutableStateOf("NOTIFICATION") }
     var showReminderPicker by rememberSaveable { mutableStateOf(false) }
     var showQuickNoteSheet by rememberSaveable { mutableStateOf(false) }
+    var showFolderPicker by remember { mutableStateOf(false) }
+    var showPriorityPicker by remember { mutableStateOf(false) }
 
     // Chọn thư mục theo id (không theo vị trí) để thêm/xoá thư mục không làm nhảy nhầm.
     var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -163,13 +167,23 @@ fun CameraCreatorScreen(
     val isLowRam = remember(context) { isLowRamHardware(context) }
 
     // VSync-paced 30fps TextureView sampling eliminates beat-frequency stutter on live camera glass.
-    LaunchedEffect(cameraState, hasCameraPermission, showReminderPicker, showQuickNoteSheet, isLowRam) {
+    LaunchedEffect(
+        cameraState,
+        hasCameraPermission,
+        showReminderPicker,
+        showQuickNoteSheet,
+        showFolderPicker,
+        showPriorityPicker,
+        isLowRam
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             !isLowRam &&
             cameraState == CameraState.PREVIEWING &&
             hasCameraPermission &&
             !showReminderPicker &&
-            !showQuickNoteSheet
+            !showQuickNoteSheet &&
+            !showFolderPicker &&
+            !showPriorityPicker
         ) {
             delay(120L)
             var lastSampleNanos = 0L
@@ -239,8 +253,7 @@ fun CameraCreatorScreen(
             handleOpenFolders()
         } else {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            val currentIdx = folders.indexOfFirst { it.id == activeFolder?.id }.coerceAtLeast(0)
-            selectedFolderId = folders[(currentIdx + 1) % folders.size].id
+            showFolderPicker = true
         }
     }
 
@@ -291,8 +304,7 @@ fun CameraCreatorScreen(
     }
 
     val cyclePriority: () -> Unit = {
-        val nextIdx = (selectedPriority.ordinal + 1) % TaskPriority.entries.size
-        selectedPriority = TaskPriority.entries[nextIdx]
+        showPriorityPicker = true
     }
 
     val cycleRepeat: () -> Unit = {
@@ -560,6 +572,27 @@ fun CameraCreatorScreen(
                 onSaveQuickNote(newTask)
             },
             folders = folders
+        )
+    }
+
+    if (showFolderPicker) {
+        TaskFolderPickerDialog(
+            folders = folders,
+            selectedFolderName = activeFolder?.name ?: "",
+            onSelectFolder = { chosen -> selectedFolderId = chosen.id },
+            onManageFolders = {
+                showFolderPicker = false
+                handleOpenFolders()
+            },
+            onDismiss = { showFolderPicker = false }
+        )
+    }
+
+    if (showPriorityPicker) {
+        TaskPriorityPickerDialog(
+            selectedPriority = selectedPriority,
+            onSelectPriority = { chosen -> selectedPriority = chosen },
+            onDismiss = { showPriorityPicker = false }
         )
     }
 }

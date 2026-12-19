@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.detail
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -80,6 +81,7 @@ import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.RoundIconButton
 import com.snaptask.app.ui.components.SnapCheckbox
+import com.snaptask.app.ui.components.SnapMotion
 import com.snaptask.app.ui.components.SnapSegmentedControl
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
@@ -380,17 +382,25 @@ internal fun TaskDetailMediaSection(
     val context = LocalContext.current
 
     if (hasBefore && hasAfter && beforeFile != null && afterFile != null) {
-        BeforeAfterComparisonBox(
-            beforeFile = beforeFile,
-            afterFile = afterFile,
-            compareMode = compareMode,
-            splitFraction = splitFraction,
-            onSplitChange = onSplitChange,
-            isCardFlipped = isCardFlipped,
-            onToggleFlip = onToggleFlip,
-            onRetakeAfter = onOpenAfterCamera,
-            onOpenFullscreen = onOpenFullscreen
-        )
+        AnimatedContent(
+            targetState = compareMode,
+            transitionSpec = {
+                SnapMotion.directionalOptionTransition(initialState, targetState)
+            },
+            label = "DetailCompareMode"
+        ) { mode ->
+            BeforeAfterComparisonBox(
+                beforeFile = beforeFile,
+                afterFile = afterFile,
+                compareMode = mode,
+                splitFraction = splitFraction,
+                onSplitChange = onSplitChange,
+                isCardFlipped = isCardFlipped,
+                onToggleFlip = onToggleFlip,
+                onRetakeAfter = onOpenAfterCamera,
+                onOpenFullscreen = onOpenFullscreen
+            )
+        }
         Spacer(modifier = Modifier.height(10.dp))
         SnapSegmentedControl(
             options = listOf("Tách đôi", "Cạnh nhau", "Lật"),

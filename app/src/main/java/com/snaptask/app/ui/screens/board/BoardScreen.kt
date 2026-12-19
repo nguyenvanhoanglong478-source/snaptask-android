@@ -1,6 +1,7 @@
 package com.snaptask.app.ui.screens.board
 
 import com.snaptask.app.util.FileUtils
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,6 +69,7 @@ import com.snaptask.app.ui.components.rememberFileExists
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.components.SnapDateHelper
+import com.snaptask.app.ui.components.SnapMotion
 import com.snaptask.app.ui.components.SnapSegmentedControl
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.theme.SnapTaskIcons
@@ -249,76 +251,86 @@ fun BoardScreen(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
             )
 
-            LazyRow(
-                state = rowListState,
+            AnimatedContent(
+                targetState = Pair(groupMode, columns),
+                transitionSpec = {
+                    SnapMotion.directionalOptionTransition(initialState.first, targetState.first)
+                },
+                contentKey = { it.first },
+                label = "BoardGroupMode",
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 112.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(columns, key = { it.key }) { column ->
-                    BoardKanbanColumn(
-                        column = column,
-                        isLoading = isLoading,
-                        nowMillis = nowMillis,
-                        onTaskClick = onTaskClick,
-                        onToggleTaskStatus = onToggleTaskStatus,
-                        onOpenCamera = onOpenCamera
-                    )
-                }
+                    .fillMaxWidth()
+            ) { (targetGroupMode, targetColumns) ->
+                LazyRow(
+                    state = rowListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 112.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(targetColumns, key = { it.key }) { column ->
+                        BoardKanbanColumn(
+                            column = column,
+                            isLoading = isLoading,
+                            nowMillis = nowMillis,
+                            onTaskClick = onTaskClick,
+                            onToggleTaskStatus = onToggleTaskStatus,
+                            onOpenCamera = onOpenCamera
+                        )
+                    }
 
-                if (groupMode == 1) {
-                    item(key = "manage_folders_column") {
-                        val dashColor = colors.borderHighlight
-                        val addFolderColInteraction = remember { MutableInteractionSource() }
-                        Box(
-                            modifier = Modifier
-                                .width(220.dp)
-                                .height(180.dp)
-                                .liquidGlass(
-                                    shape = RoundedCornerShape(26.dp),
-                                    tone = GlassTone.Neutral,
-                                    interactionSource = addFolderColInteraction,
-                                    pressedScale = 0.96f,
-                                    useBackdrop = false
-                                )
-                                .clickable(
-                                    interactionSource = addFolderColInteraction,
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = onOpenFolders
-                                )
-                                .padding(2.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                drawRoundRect(
-                                    color = dashColor,
-                                    cornerRadius = CornerRadius(26.dp.toPx(), 26.dp.toPx()),
-                                    style = Stroke(
-                                        width = 1.5.dp.toPx(),
-                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 12f), 0f)
+                    if (targetGroupMode == 1) {
+                        item(key = "manage_folders_column") {
+                            val dashColor = colors.borderHighlight
+                            val addFolderColInteraction = remember { MutableInteractionSource() }
+                            Box(
+                                modifier = Modifier
+                                    .width(220.dp)
+                                    .height(180.dp)
+                                    .liquidGlass(
+                                        shape = RoundedCornerShape(26.dp),
+                                        tone = GlassTone.Neutral,
+                                        interactionSource = addFolderColInteraction,
+                                        pressedScale = 0.96f,
+                                        useBackdrop = false
                                     )
-                                )
-                            }
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(16.dp)
+                                    .clickable(
+                                        interactionSource = addFolderColInteraction,
+                                        indication = null,
+                                        role = Role.Button,
+                                        onClick = onOpenFolders
+                                    )
+                                    .padding(2.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = SnapTaskIcons.Plus,
-                                    contentDescription = null,
-                                    tint = colors.textSecondary,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                                Text(
-                                    text = "Thêm / Sửa thư mục",
-                                    color = colors.textSecondary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    drawRoundRect(
+                                        color = dashColor,
+                                        cornerRadius = CornerRadius(26.dp.toPx(), 26.dp.toPx()),
+                                        style = Stroke(
+                                            width = 1.5.dp.toPx(),
+                                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 12f), 0f)
+                                        )
+                                    )
+                                }
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.padding(16.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = SnapTaskIcons.Plus,
+                                        contentDescription = null,
+                                        tint = colors.textSecondary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Text(
+                                        text = "Thêm / Sửa thư mục",
+                                        color = colors.textSecondary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
                     }

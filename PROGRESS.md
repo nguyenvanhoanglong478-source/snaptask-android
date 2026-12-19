@@ -1,6 +1,6 @@
 # Tiến độ phát triển dự án (Project Progress)
 
-Cập nhật lần cuối: **2026-12-20** · Phiên bản hiện tại: **`v3.6.0` (`versionCode = 26`)** · Nhánh chính: **`main`**
+Cập nhật lần cuối: **2026-12-20** · Phiên bản hiện tại: **`v3.7.0` (`versionCode = 27`)** · Nhánh chính: **`main`**
 
 ---
 
@@ -8,7 +8,7 @@ Cập nhật lần cuối: **2026-12-20** · Phiên bản hiện tại: **`v3.6.
 
 | Phân hệ | Trạng thái | Ghi chú kỹ thuật |
 | :--- | :---: | :--- |
-| **Giao diện Vermilion Paper & Liquid Glass** | Hoàn thành | Bảng màu Giấy son `#F7F3EC` / Mực đêm `#11100E` đạt chuẩn WCAG AA; `BeVietnamPro` đủ 15/15 style Material 3; hỗ trợ 3 chế độ giao diện (**Hệ thống / Sáng / Tối**); tương thích tablet (`460dp` dock / `680dp` feed), vùng chạm `>= 48dp` & TalkBack semantics. |
+| **Giao diện Vermilion Paper & Liquid Glass** | Hoàn thành | Bảng màu Giấy son `#F7F3EC` / Mực đêm `#11100E` đạt chuẩn WCAG AA; `BeVietnamPro` đủ 15/15 style Material 3; hỗ trợ 3 chế độ giao diện (**Hệ thống / Sáng / Tối**); nền `QuickNoteBottomSheet` & `ReminderPickerDialog` đồng bộ `colors.bg`; chuyển cảnh mượt giữa các tab và `SnapSegmentedControl` trượt đàn hồi (giữ nguyên thanh Dock); popup chọn Thư mục & Độ quan trọng đồng bộ; tương thích tablet (`460dp` dock / `680dp` feed). |
 | **CameraX Capture, Lấy nét & Flash** | Hoàn thành | CameraX `1.4.1`, `androidx.exifinterface 1.3.7`, chống OOM trên ảnh siêu dài/panorama, lưu nháp `rememberSaveable` khi xoay máy, bố cục 2 cột gọn khi xoay ngang màn hình, Flash **Torch-Synced AE**, live backdrop VSync ~30fps (kính 0-blur, viền sắc, lấy mẫu RGSS ở mép cong, nền live thích ứng `1080px` / `480px`, 0 cấp phát rác); máy RAM thấp dùng `SurfaceView` cho khung ngắm. |
 | **Quy trình Trước / Sau & Chia sẻ** | Hoàn thành | Lớp ảnh Trước gióng góc khi chụp Sau, so sánh 3 chế độ, phóng to toàn màn hình (`TaskDetailDialogs.kt`) và xuất thẻ chia sẻ 9:16 / 1:1 (`SharePosterRenderer.kt`). |
 | **Quản lý công việc & Kiến trúc** | Hoàn thành | 10 màn hình qua `SnapTaskViewModel` + `SnackbarHost` xử lý lỗi tập trung; **Tìm kiếm**, **Sắp xếp**, **Lặp lại tự sinh kỳ mới**, xác nhận xóa kèm **Hoàn tác (Undo)** và **Sao lưu / Khôi phục `.zip`** cục bộ. |
@@ -22,7 +22,7 @@ Cập nhật lần cuối: **2026-12-20** · Phiên bản hiện tại: **`v3.6.
 ## 2. Chỉ số chất lượng hiện tại
 
 - **Cơ sở dữ liệu:** Room `version = 4` với 4 chỉ mục và migration bảo toàn dữ liệu từ các phiên bản `1`, `2`, `3`.
-- **Kiểm thử tự động:** Các bộ kiểm thử JVM JUnit4 & Robolectric (bao gồm `ComposeComponentsUiTest` `vi`, `BilingualI18nUiTest` `en`, `NotificationPermissionHelperTest`, `Converters`, `TaskEntity`, `TaskRepositoryImpl`, `TaskReminderScheduler`, `CameraCaptureLogic`, `LiquidGlassSafety`, `VermilionTheme`, `DateTimeUtils`, `ImageCompressor`, `BackupManager`, `ImportSummary`, `CrashLogStore`, `WidgetBitmapHelper`, `WidgetTaskSelector`) và smoke test `androidTest` (`SnapTaskAppSmokeTest`).
+- **Kiểm thử tự động:** Các bộ kiểm thử JVM JUnit4 & Robolectric (bao gồm `TaskOptionPickersUiTest`, `ComposeComponentsUiTest` `vi`, `BilingualI18nUiTest` `en`, `NotificationPermissionHelperTest`, `Converters`, `TaskEntity`, `TaskRepositoryImpl`, `TaskReminderScheduler`, `CameraCaptureLogic`, `LiquidGlassSafety`, `VermilionTheme`, `DateTimeUtils`, `ImageCompressor`, `BackupManager`, `ImportSummary`, `CrashLogStore`, `WidgetBitmapHelper`, `WidgetTaskSelector`) và smoke test `androidTest` (`SnapTaskAppSmokeTest`).
 - **Phát hành Google Play:** Hỗ trợ ký Release keystore qua biến môi trường/GitHub Secrets, xuất đồng thời per-ABI Release APK (`< 12 MiB`) và Release `.aab`.
 
 ---

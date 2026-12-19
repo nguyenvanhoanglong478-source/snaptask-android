@@ -2,6 +2,7 @@ package com.snaptask.app.ui.screens.home.components
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,13 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,12 +40,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.snaptask.app.R
 import com.snaptask.app.data.local.Converters
 import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.ui.screens.detail.mergePendingSubtask
@@ -57,6 +61,8 @@ import androidx.compose.ui.semantics.Role
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.RoundIconButton
 import com.snaptask.app.ui.components.SnapSwitch
+import com.snaptask.app.ui.components.TaskFolderPickerDialog
+import com.snaptask.app.ui.components.TaskPriorityPickerDialog
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
 import com.snaptask.app.ui.theme.SnapTaskIcons
@@ -96,16 +102,22 @@ fun QuickNoteBottomSheet(
     var reminderTime by rememberSaveable { mutableStateOf<Long?>(null) }
     var reminderType by rememberSaveable { mutableStateOf("NONE") }
     var showReminderDialog by rememberSaveable { mutableStateOf(false) }
+    var showFolderPicker by remember { mutableStateOf(false) }
+    var showPriorityPicker by remember { mutableStateOf(false) }
 
     val defaultFolderOptions = folderNames.ifEmpty { listOf(FALLBACK_FOLDER_NAME) }
     // Thư mục đã chọn luôn hợp lệ: danh sách nạp muộn hoặc thư mục bị xoá/đổi tên thì quay về mặc định.
     val effectiveFolder = if (selectedFolder in defaultFolderOptions) selectedFolder else defaultFolderName
+    val matchedFolder = folders.firstOrNull { it.name == effectiveFolder }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = colors.surface,
-        tonalElevation = 8.dp,
+        containerColor = colors.bg,
+        contentColor = colors.text,
+        tonalElevation = 0.dp,
+        scrimColor = Color(0x99000000),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -180,8 +192,8 @@ fun QuickNoteBottomSheet(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = colors.text,
                     unfocusedTextColor = colors.text,
-                    focusedContainerColor = colors.elevated,
-                    unfocusedContainerColor = colors.elevated,
+                    focusedContainerColor = colors.surface,
+                    unfocusedContainerColor = colors.surface,
                     focusedBorderColor = colors.flash,
                     unfocusedBorderColor = colors.border
                 ),
@@ -208,8 +220,8 @@ fun QuickNoteBottomSheet(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = colors.text,
                     unfocusedTextColor = colors.text,
-                    focusedContainerColor = colors.elevated,
-                    unfocusedContainerColor = colors.elevated,
+                    focusedContainerColor = colors.surface,
+                    unfocusedContainerColor = colors.surface,
                     focusedBorderColor = colors.flash,
                     unfocusedBorderColor = colors.border
                 ),
@@ -233,7 +245,9 @@ fun QuickNoteBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
-                        .background(colors.elevated, RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surface)
+                        .border(1.dp, colors.border, RoundedCornerShape(10.dp))
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -289,8 +303,8 @@ fun QuickNoteBottomSheet(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = colors.text,
                         unfocusedTextColor = colors.text,
-                        focusedContainerColor = colors.elevated,
-                        unfocusedContainerColor = colors.elevated,
+                        focusedContainerColor = colors.surface,
+                        unfocusedContainerColor = colors.surface,
                         focusedBorderColor = colors.flash,
                         unfocusedBorderColor = colors.border
                     ),
@@ -335,109 +349,133 @@ fun QuickNoteBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Folder Selection Chips
-            Text(
-                text = "Thư mục phân loại",
-                color = colors.textSecondary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(6.dp))
+            // Folder & Priority Popup Selectors
             val selectedChipTint = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(defaultFolderOptions) { folder ->
-                    val isSelected = effectiveFolder == folder
-                    val chipInteraction = remember { MutableInteractionSource() }
-                    Box(
-                        modifier = Modifier
-                            .liquidGlass(
-                                shape = CircleShape,
-                                tone = if (isSelected) GlassTone.Selected else GlassTone.Neutral,
-                                interactionSource = chipInteraction,
-                                pressedScale = 0.95f,
-                                useBackdrop = false
-                            )
-                            .clickable(
-                                interactionSource = chipInteraction,
-                                indication = null,
-                                role = Role.Tab
-                            ) { selectedFolder = folder }
-                            .padding(horizontal = 12.dp, vertical = 7.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                SnapTaskIcons.Folder,
-                                contentDescription = null,
-                                tint = if (isSelected) selectedChipTint else colors.textSecondary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = folder,
-                                color = if (isSelected) selectedChipTint else colors.text,
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
+            val folderDotColor = Color(matchedFolder?.colorHex ?: 0xFFCC321B)
+            val folderIcon = SnapTaskIcons.folderIconByKey(matchedFolder?.iconKey ?: "folder")
+            val isHighPrio = priority == TaskPriority.HIGH
+            val priorityTitleRes = when (priority) {
+                TaskPriority.LOW -> R.string.priority_low_title
+                TaskPriority.MEDIUM -> R.string.priority_medium_title
+                TaskPriority.HIGH -> R.string.priority_high_title
             }
+            val folderPickerInteraction = remember { MutableInteractionSource() }
+            val priorityPickerInteraction = remember { MutableInteractionSource() }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Priority Selection
-            Text(
-                text = "Mức độ ưu tiên",
-                color = colors.textSecondary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                TaskPriority.entries.forEach { p ->
-                    val isSelected = priority == p
-                    val prioInteraction = remember { MutableInteractionSource() }
-                    val label = when (p) {
-                        TaskPriority.LOW -> "Thấp"
-                        TaskPriority.MEDIUM -> "Bình thường"
-                        TaskPriority.HIGH -> "Gấp"
-                    }
-                    val prioTone = when {
-                        !isSelected -> GlassTone.Neutral
-                        p == TaskPriority.HIGH -> GlassTone.Urgent
-                        else -> GlassTone.Selected
-                    }
-                    val activeTextColor = when {
-                        !isSelected -> colors.text
-                        p == TaskPriority.HIGH -> colors.urgent
-                        else -> selectedChipTint
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .liquidGlass(
-                                shape = CircleShape,
-                                tone = prioTone,
-                                interactionSource = prioInteraction,
-                                pressedScale = 0.95f,
-                                useBackdrop = false
-                            )
-                            .clickable(
-                                interactionSource = prioInteraction,
-                                indication = null,
-                                role = Role.Tab
-                            ) { priorityName = p.name }
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 54.dp)
+                        .liquidGlass(
+                            shape = RoundedCornerShape(16.dp),
+                            tone = GlassTone.Neutral,
+                            interactionSource = folderPickerInteraction,
+                            pressedScale = 0.96f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = folderPickerInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) { showFolderPicker = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.picker_field_folder),
+                        color = colors.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(folderDotColor)
+                        )
+                        Icon(
+                            imageVector = folderIcon,
+                            contentDescription = null,
+                            tint = colors.text,
+                            modifier = Modifier.size(14.dp)
+                        )
                         Text(
-                            text = label,
-                            color = activeTextColor,
-                            fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold
+                            text = effectiveFolder,
+                            color = colors.text,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = SnapTaskIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 54.dp)
+                        .liquidGlass(
+                            shape = RoundedCornerShape(16.dp),
+                            tone = if (isHighPrio) GlassTone.Urgent else GlassTone.Neutral,
+                            interactionSource = priorityPickerInteraction,
+                            pressedScale = 0.96f,
+                            useBackdrop = false
+                        )
+                        .clickable(
+                            interactionSource = priorityPickerInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) { showPriorityPicker = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.picker_field_priority),
+                        color = if (isHighPrio) colors.urgent else colors.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = SnapTaskIcons.FlagPriority,
+                            contentDescription = null,
+                            tint = if (isHighPrio) colors.urgent else colors.text,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = stringResource(priorityTitleRes),
+                            color = if (isHighPrio) colors.urgent else colors.text,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = SnapTaskIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = if (isHighPrio) colors.urgent else colors.textMuted,
+                            modifier = Modifier.size(14.dp)
                         )
                     }
                 }
@@ -577,6 +615,23 @@ fun QuickNoteBottomSheet(
             onDismiss = {
                 showReminderDialog = false
             }
+        )
+    }
+
+    if (showFolderPicker) {
+        TaskFolderPickerDialog(
+            folders = folders,
+            selectedFolderName = effectiveFolder,
+            onSelectFolder = { chosen -> selectedFolder = chosen.name },
+            onDismiss = { showFolderPicker = false }
+        )
+    }
+
+    if (showPriorityPicker) {
+        TaskPriorityPickerDialog(
+            selectedPriority = priority,
+            onSelectPriority = { chosen -> priorityName = chosen.name },
+            onDismiss = { showPriorityPicker = false }
         )
     }
 }

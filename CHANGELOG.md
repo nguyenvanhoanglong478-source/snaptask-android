@@ -2,6 +2,16 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.7.0] - 2026-12-20
+### Chuyển cảnh mượt giữa các tab/nút chọn, Popup chọn Thư mục & Độ quan trọng, đồng bộ nền Ghi chú nhanh
+- **Chuyển cảnh mượt (giữ nguyên thanh Dock ổn định):**
+  - Thêm hiệu ứng trượt nhẹ kết hợp fade (`SnapMotion.dockTabContentTransition`, `SnapMotion.directionalOptionTransition`) giữa các tab trong `SnapTaskNavHost` (không đụng `FloatingBottomDock`).
+  - Nâng cấp `SnapSegmentedControl` với viên thuốc Liquid Glass trượt đàn hồi (`DropletDockSpring`) khi chuyển qua lại ở `CalendarScreen`, `BoardScreen`, `HeatmapScreen`, `ShareCardScreen`, `TaskDetailSections` và `ReminderPickerDialog`.
+  - Bọc `AnimatedContent` theo hướng lựa chọn cho lưới `CalendarScreen`, cột Kanban `BoardScreen`, bản đồ nhiệt `HeatmapScreen`, khung so sánh Trước/Sau `TaskDetailSections` và tỷ lệ/bố cục `ShareCardScreen`.
+- **Popup chọn Thư mục & Độ quan trọng (`TaskOptionPickers.kt`):** Tạo `TaskFolderPickerDialog` và `TaskPriorityPickerDialog` theo chuẩn Vermilion Paper + Liquid Glass, gắn đồng bộ vào `CameraCreatorScreen`, `TaskDetailScreen` và `QuickNoteBottomSheet` (có đủ chuỗi song ngữ Việt/Anh trong `values/strings.xml` & `values-en/strings.xml`).
+- **Đồng bộ nền Ghi chú nhanh & hộp thoại nhắc giờ (`QuickNoteBottomSheet.kt`, `ReminderPickerDialog.kt`):** Chuyển màu nền sheet sang `colors.bg` (`tonalElevation = 0.dp`) khớp hoàn toàn với màu nền toàn app ở cả chế độ Sáng và Tối, nâng tương phản các ô nhập liệu lên `colors.surface`.
+- **Dọn cảnh báo & kiểm thử:** Xóa khóa `calendar_today` dư (`0` `UnusedResources`), bổ sung `TaskOptionPickersUiTest` kiểm thử popup Thư mục, Độ quan trọng và `SnapSegmentedControl`.
+
 ## [3.6.0] - 2026-12-20
 ### Nền tảng song ngữ Việt / Anh, cổng kiểm tra `assembleDebugAndroidTest` & căn chỉnh Tablet
 - **Cổng kiểm tra CI chặt hơn (`.github/workflows/build_apk.yml`, `.github/workflows/release.yml`):**

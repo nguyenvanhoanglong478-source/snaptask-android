@@ -147,81 +147,90 @@ fun SnapTaskNavHost(
                                 enabled = activeDockTab != null
                             )
                     ) {
-                        when (lastDockScreen) {
-                            ScreenState.CALENDAR -> {
-                                CalendarScreen(
-                                    tasks = tasks,
-                                    isLoading = isLoadingTasks,
-                                    initialSelectedDateMillis = calendarFocusMillis,
-                                    onOpenHeatmap = onOpenHeatmap,
-                                    onOpenCamera = onOpenCamera,
-                                    onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.CALENDAR) },
-                                    onToggleTask = onToggleTaskStatus
-                                )
-                            }
+                        AnimatedContent(
+                            targetState = lastDockScreen,
+                            transitionSpec = {
+                                SnapMotion.dockTabContentTransition(initialState, targetState)
+                            },
+                            label = "DockTabContent",
+                            modifier = Modifier.fillMaxSize()
+                        ) { tabScreen ->
+                            when (tabScreen) {
+                                ScreenState.CALENDAR -> {
+                                    CalendarScreen(
+                                        tasks = tasks,
+                                        isLoading = isLoadingTasks,
+                                        initialSelectedDateMillis = calendarFocusMillis,
+                                        onOpenHeatmap = onOpenHeatmap,
+                                        onOpenCamera = onOpenCamera,
+                                        onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.CALENDAR) },
+                                        onToggleTask = onToggleTaskStatus
+                                    )
+                                }
 
-                            ScreenState.HEATMAP -> {
-                                HeatmapScreen(
-                                    tasks = tasks,
-                                    isLoading = isLoadingTasks,
-                                    folders = folderConfig.folders,
-                                    onOpenCalendar = onOpenCalendar
-                                )
-                            }
+                                ScreenState.HEATMAP -> {
+                                    HeatmapScreen(
+                                        tasks = tasks,
+                                        isLoading = isLoadingTasks,
+                                        folders = folderConfig.folders,
+                                        onOpenCalendar = onOpenCalendar
+                                    )
+                                }
 
-                            ScreenState.FOLDERS -> {
-                                FolderManagerScreen(
-                                    tasks = tasks,
-                                    folders = folderConfig.folders,
-                                    smartUrgentEnabled = folderConfig.smartUrgentEnabled,
-                                    smartProofEnabled = folderConfig.smartProofEnabled,
-                                    onToggleSmartUrgent = onToggleSmartUrgent,
-                                    onToggleSmartProof = onToggleSmartProof,
-                                    onMoveFolder = onMoveFolder,
-                                    onSaveFolder = onSaveFolder,
-                                    onDeleteFolder = onDeleteFolder,
-                                    onExportBackup = onExportBackup,
-                                    onStageExportPassword = onStageExportPassword,
-                                    onExportProtectedBackup = onExportProtectedBackup,
-                                    onImportBackup = onImportBackup
-                                )
-                            }
+                                ScreenState.FOLDERS -> {
+                                    FolderManagerScreen(
+                                        tasks = tasks,
+                                        folders = folderConfig.folders,
+                                        smartUrgentEnabled = folderConfig.smartUrgentEnabled,
+                                        smartProofEnabled = folderConfig.smartProofEnabled,
+                                        onToggleSmartUrgent = onToggleSmartUrgent,
+                                        onToggleSmartProof = onToggleSmartProof,
+                                        onMoveFolder = onMoveFolder,
+                                        onSaveFolder = onSaveFolder,
+                                        onDeleteFolder = onDeleteFolder,
+                                        onExportBackup = onExportBackup,
+                                        onStageExportPassword = onStageExportPassword,
+                                        onExportProtectedBackup = onExportProtectedBackup,
+                                        onImportBackup = onImportBackup
+                                    )
+                                }
 
-                            ScreenState.BOARD -> {
-                                BoardScreen(
-                                    tasks = tasks,
-                                    isLoading = isLoadingTasks,
-                                    folders = folderConfig.folders,
-                                    onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.BOARD) },
-                                    onToggleTaskStatus = onToggleTaskStatus,
-                                    onOpenCamera = onOpenCamera,
-                                    onOpenFolders = onOpenFolders
-                                )
-                            }
+                                ScreenState.BOARD -> {
+                                    BoardScreen(
+                                        tasks = tasks,
+                                        isLoading = isLoadingTasks,
+                                        folders = folderConfig.folders,
+                                        onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.BOARD) },
+                                        onToggleTaskStatus = onToggleTaskStatus,
+                                        onOpenCamera = onOpenCamera,
+                                        onOpenFolders = onOpenFolders
+                                    )
+                                }
 
-                            else -> {
-                                HomeScreen(
-                                    tasks = tasks,
-                                    isLoading = isLoadingTasks,
-                                    folders = folderConfig.folders,
-                                    smartUrgentEnabled = folderConfig.smartUrgentEnabled,
-                                    smartProofEnabled = folderConfig.smartProofEnabled,
-                                    repeatByTaskId = folderConfig.repeatByTaskId,
-                                    lastBackupAtMillis = folderConfig.lastBackupAtMillis,
-                                    backupReminderDismissedAtMillis = folderConfig.backupReminderDismissedAtMillis,
-                                    onDismissBackupReminder = onDismissBackupReminder,
-                                    isDarkTheme = isDarkTheme,
-                                    onToggleTheme = onToggleTheme,
-                                    onOpenCamera = onOpenCamera,
-                                    onOpenProofCamera = { task -> onOpenAfterProof(task, ScreenState.HOME) },
-                                    onQuickComplete = onQuickComplete,
-                                    onToggleTaskStatus = onToggleTaskStatus,
-                                    onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.HOME) },
-                                    onSaveQuickNote = onSaveQuickNote,
-                                    onOpenCalendar = onOpenCalendar,
-                                    onOpenRecap = onOpenRecap,
-                                    onOpenFolders = onOpenFolders
-                                )
+                                else -> {
+                                    HomeScreen(
+                                        tasks = tasks,
+                                        isLoading = isLoadingTasks,
+                                        folders = folderConfig.folders,
+                                        smartUrgentEnabled = folderConfig.smartUrgentEnabled,
+                                        smartProofEnabled = folderConfig.smartProofEnabled,
+                                        repeatByTaskId = folderConfig.repeatByTaskId,
+                                        lastBackupAtMillis = folderConfig.lastBackupAtMillis,
+                                        backupReminderDismissedAtMillis = folderConfig.backupReminderDismissedAtMillis,
+                                        onDismissBackupReminder = onDismissBackupReminder,
+                                        isDarkTheme = isDarkTheme,
+                                        onToggleTheme = onToggleTheme,
+                                        onOpenCamera = onOpenCamera,
+                                        onOpenProofCamera = { task -> onOpenAfterProof(task, ScreenState.HOME) },
+                                        onQuickComplete = onQuickComplete,
+                                        onToggleTaskStatus = onToggleTaskStatus,
+                                        onTaskClick = { task -> onOpenTaskDetail(task, ScreenState.HOME) },
+                                        onSaveQuickNote = onSaveQuickNote,
+                                        onOpenCalendar = onOpenCalendar,
+                                        onOpenRecap = onOpenRecap,
+                                        onOpenFolders = onOpenFolders
+                                    )
+                                }
                             }
                         }
                     }

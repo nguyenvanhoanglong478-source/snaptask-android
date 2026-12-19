@@ -19,7 +19,6 @@
     <string name="calendar_title">Calendar</string>
     <string name="calendar_prev_month">Previous month</string>
     <string name="calendar_next_month">Next month</string>
-    <string name="calendar_today">Today</string>
 
     <string name="backup_export_success">Backed up %1$d tasks and %2$d photos!</string>
     <string name="backup_export_success_protected">Backed up %1$d tasks and %2$d photos (password protected)!</string>
@@ -94,4 +93,18 @@
     <string name="reminder_exact_alarm_warning">Exact alarms are disabled. Tap to allow alarms to ring on time.</string>
     <string name="reminder_exact_notif_warning">Exact alarms are disabled, so reminders may arrive a few minutes late. Tap to enable.</string>
     <string name="reminder_battery_opt_hint">Your phone may delay reminders when the screen is off. Tap to allow unrestricted battery for SnapTask.</string>
+
+    <string name="picker_folder_title">Choose folder</string>
+    <string name="picker_folder_subtitle">Organize this task into a folder</string>
+    <string name="picker_manage_folders">Manage folders</string>
+    <string name="picker_priority_title">Priority level</string>
+    <string name="picker_priority_subtitle">Choose how urgent this task is</string>
+    <string name="priority_low_title">Low</string>
+    <string name="priority_low_desc">Relaxed task, can be done later.</string>
+    <string name="priority_medium_title">Medium</string>
+    <string name="priority_medium_desc">Standard priority for today.</string>
+    <string name="priority_high_title">High</string>
+    <string name="priority_high_desc">Needs immediate attention.</string>
+    <string name="picker_field_folder">Folder</string>
+    <string name="picker_field_priority">Priority</string>
 </resources>

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.RoundIconButton
+import com.snaptask.app.ui.components.SnapSegmentedControl
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -132,7 +133,9 @@ fun ReminderPickerDialog(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = colors.surface,
+        containerColor = colors.bg,
+        contentColor = colors.text,
+        tonalElevation = 0.dp,
         scrimColor = Color(0x99000000), // Modal scrim overlay
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
@@ -269,86 +272,13 @@ fun ReminderPickerDialog(
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Option Notification
-                val isNotif = selectedType == "NOTIFICATION"
-                val notifInteraction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .liquidGlass(
-                            shape = RoundedCornerShape(14.dp),
-                            tone = if (isNotif) GlassTone.Accent else GlassTone.Neutral,
-                            interactionSource = notifInteraction,
-                            pressedScale = 0.95f,
-                            useBackdrop = false
-                        )
-                        .clickable(
-                            interactionSource = notifInteraction,
-                            indication = null,
-                            role = Role.Tab
-                        ) { selectedType = "NOTIFICATION" }
-                        .padding(vertical = 12.dp, horizontal = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            SnapTaskIcons.Bell,
-                            contentDescription = "Notif",
-                            tint = if (isNotif) colors.onFlash else colors.text,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Thông báo nhẹ",
-                            color = if (isNotif) colors.onFlash else colors.text,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+            SnapSegmentedControl(
+                options = listOf("Thông báo nhẹ", "Báo thức lớn"),
+                selectedIndex = if (selectedType == "ALARM") 1 else 0,
+                onSelect = { idx ->
+                    selectedType = if (idx == 1) "ALARM" else "NOTIFICATION"
                 }
-
-                // Option Alarm
-                val isAlarm = selectedType == "ALARM"
-                val alarmInteraction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .liquidGlass(
-                            shape = RoundedCornerShape(14.dp),
-                            tone = if (isAlarm) GlassTone.Accent else GlassTone.Neutral,
-                            interactionSource = alarmInteraction,
-                            pressedScale = 0.95f,
-                            useBackdrop = false
-                        )
-                        .clickable(
-                            interactionSource = alarmInteraction,
-                            indication = null,
-                            role = Role.Tab
-                        ) { selectedType = "ALARM" }
-                        .padding(vertical = 12.dp, horizontal = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            SnapTaskIcons.AlarmClock,
-                            contentDescription = "Alarm",
-                            tint = if (isAlarm) colors.onFlash else colors.text,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Báo thức lớn",
-                            color = if (isAlarm) colors.onFlash else colors.text,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
+            )
 
             Spacer(modifier = Modifier.height(20.dp))
 

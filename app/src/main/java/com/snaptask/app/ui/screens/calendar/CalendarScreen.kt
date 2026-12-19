@@ -1,6 +1,7 @@
 package com.snaptask.app.ui.screens.calendar
 
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.AnimatedContent
 import com.snaptask.app.util.FileUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,6 +62,7 @@ import com.snaptask.app.ui.components.SnapCheckbox
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.components.SnapDateHelper
+import com.snaptask.app.ui.components.SnapMotion
 import com.snaptask.app.ui.components.SnapSegmentedControl
 import com.snaptask.app.ui.components.SquareIconButton
 import com.snaptask.app.ui.components.rememberExistingFiles
@@ -314,36 +316,51 @@ fun CalendarScreen(
             }
 
             item(key = "calendar_grid") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    monthCells.chunked(7).forEach { weekRow ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            weekRow.forEach { cell ->
-                                if (cell == null) {
-                                    Spacer(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .aspectRatio(1f / 1.08f)
-                                    )
-                                } else {
-                                    val (dayNum, dayKeyMillis) = cell
-                                    val dayTasks = tasksByDay[dayKeyMillis] ?: emptyList()
-                                    CalendarDayCell(
-                                        dayNumber = dayNum,
-                                        dayTasks = dayTasks,
-                                        isToday = dayKeyMillis == todayKey,
-                                        isSelected = dayKeyMillis == selectedDayKey,
-                                        photoMode = viewMode == 0,
-                                        onClick = { selectedDayKey = dayKeyMillis },
-                                        modifier = Modifier.weight(1f)
-                                    )
+                val monthOrder = displayYear * 12 + displayMonth
+                AnimatedContent(
+                    targetState = Triple(monthOrder, viewMode, monthCells),
+                    transitionSpec = {
+                        val monthCmp = targetState.first.compareTo(initialState.first)
+                        if (monthCmp != 0) {
+                            SnapMotion.directionalOptionTransition(initialState.first, targetState.first)
+                        } else {
+                            SnapMotion.directionalOptionTransition(initialState.second, targetState.second)
+                        }
+                    },
+                    contentKey = { Pair(it.first, it.second) },
+                    label = "CalendarGridContent"
+                ) { (_, targetViewMode, targetCells) ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        targetCells.chunked(7).forEach { weekRow ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                weekRow.forEach { cell ->
+                                    if (cell == null) {
+                                        Spacer(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .aspectRatio(1f / 1.08f)
+                                        )
+                                    } else {
+                                        val (dayNum, dayKeyMillis) = cell
+                                        val dayTasks = tasksByDay[dayKeyMillis] ?: emptyList()
+                                        CalendarDayCell(
+                                            dayNumber = dayNum,
+                                            dayTasks = dayTasks,
+                                            isToday = dayKeyMillis == todayKey,
+                                            isSelected = dayKeyMillis == selectedDayKey,
+                                            photoMode = targetViewMode == 0,
+                                            onClick = { selectedDayKey = dayKeyMillis },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
                                 }
                             }
                         }

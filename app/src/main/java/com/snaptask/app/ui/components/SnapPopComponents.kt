@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -317,7 +318,7 @@ private fun DockRailTab(
     }
 }
 
-// Equal-column Liquid Glass segmented control with tactile active pill.
+// Equal-column Liquid Glass segmented control with smoothly gliding active droplet pill.
 @Composable
 fun SnapSegmentedControl(
     options: List<String>,
@@ -328,61 +329,83 @@ fun SnapSegmentedControl(
     val colors = MaterialTheme.snapColors
     val outerShape = RoundedCornerShape(16.dp)
     val innerShape = RoundedCornerShape(12.dp)
+    val gap = 4.dp
+    val count = options.size.coerceAtLeast(1)
+    val safeIndex = selectedIndex.coerceIn(0, count - 1)
 
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .liquidGlass(shape = outerShape, tone = GlassTone.Neutral, useBackdrop = false)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(4.dp)
     ) {
-        options.forEachIndexed { idx, label ->
-            val selected = idx == selectedIndex
-            val interaction = remember { MutableInteractionSource() }
-            val activeSegTint = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
-            val txtColor by animateColorAsState(
-                targetValue = if (selected) activeSegTint else colors.textSecondary,
-                animationSpec = tween(150),
-                label = "SegTxt"
-            )
-            val segmentModifier = if (selected) {
-                Modifier.liquidGlass(
-                    shape = innerShape,
-                    tone = GlassTone.Selected,
-                    interactionSource = interaction,
-                    pressedScale = 0.97f,
-                    useBackdrop = false
+        val slotWidth = ((maxWidth - gap * (count - 1)) / count).coerceAtLeast(0.dp)
+        val indicatorOffset by animateDpAsState(
+            targetValue = (slotWidth + gap) * safeIndex,
+            animationSpec = SnapMotion.DropletDockSpring,
+            label = "SegmentedPillOffset"
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+        ) {
+            if (options.isNotEmpty() && slotWidth > 0.dp) {
+                Box(
+                    modifier = Modifier
+                        .offset(x = indicatorOffset)
+                        .width(slotWidth)
+                        .fillMaxHeight()
+                        .liquidGlass(
+                            shape = innerShape,
+                            tone = GlassTone.Selected,
+                            useBackdrop = false
+                        )
                 )
-            } else {
-                Modifier
-                    .pressScale(interaction, pressedScale = 0.97f)
-                    .clip(innerShape)
             }
 
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 42.dp)
-                    .semantics { this.selected = selected }
-                    .then(segmentModifier)
-                    .clickable(
-                        interactionSource = interaction,
-                        indication = null,
-                        role = Role.Tab
-                    ) { onSelect(idx) }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = label,
-                    color = txtColor,
-                    fontSize = 13.sp,
-                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                options.forEachIndexed { idx, label ->
+                    val selected = idx == safeIndex
+                    val interaction = remember { MutableInteractionSource() }
+                    val activeSegTint = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
+                    val txtColor by animateColorAsState(
+                        targetValue = if (selected) activeSegTint else colors.textSecondary,
+                        animationSpec = tween(160),
+                        label = "SegTxt"
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 42.dp)
+                            .semantics { this.selected = selected }
+                            .pressScale(interaction, pressedScale = 0.96f)
+                            .clip(innerShape)
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                role = Role.Tab
+                            ) { onSelect(idx) }
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            color = txtColor,
+                            fontSize = 13.sp,
+                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
     }
