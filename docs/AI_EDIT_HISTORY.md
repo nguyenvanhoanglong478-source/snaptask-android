@@ -5,6 +5,26 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-18 · Claude (Claude Code) · Bước 5C-1: pure refactor, tách các tệp màn hình & đồ hoạ lớn
+
+- **Nhánh:** `refactor/modularize-large-screens`, tách từ `main` tại `fc5a299`. **Chưa gộp vào `main`.**
+- **Bản chất:** chỉ di chuyển code, không đổi hành vi, bố cục, màu Vermilion Paper hay bất kỳ thông số/shader Liquid Glass nào (`CameraOverlay` blur 0, rim 1.04, backdrop 1080/480px, 4-tap RGSS, `FilterQuality.Medium`, guard `!isLowRam`). Không đổi Room (`app/schemas/` sạch), `versionCode`/`versionName`, thư viện hay quyền.
+- **Cách làm:** các khai báo top-level được chuyển nguyên văn sang tệp mới cùng package (đã đối chiếu từng dòng với bản gốc, chỉ khác `private` thành `internal` khi phải dùng chéo tệp). Với 2 màn camera, các khối UI trong hàm composable khổng lồ được cắt thành composable `internal` có tham số; state vẫn nằm ở màn hình, các lambda dài (`onCaptured`, lưu việc) được đưa thành `val ...: () -> Unit` ở màn hình. Không có `fun` cục bộ mới trong `@Composable`.
+- **Bảng số dòng (trước → sau):**
+
+| Tệp gốc | Trước | Sau | Tệp mới (số dòng) |
+|---|---|---|---|
+| `ui/components/LiquidGlass.kt` | 1372 | 474 | `LiquidGlassSpecs.kt` 297, `LiquidGlassBackdrop.kt` 268, `LiquidGlassShader.kt` 264, `LiquidGlassSafety.kt` 107 |
+| `ui/screens/camera/CameraXEngine.kt` | 1266 | 833 | `CameraPreviewSurface.kt` 332, `CameraCaptureLogic.kt` 123 |
+| `ui/screens/camera/CameraCreatorScreen.kt` | 1478 | 614 | `CameraCreatorHud.kt` 448, `CameraCreatorControls.kt` 303, `CameraCreatorCapturedView.kt` 341 |
+| `ui/screens/camera/CameraAfterProofScreen.kt` | 1022 | 499 | `CameraAfterProofHud.kt` 418, `CameraAfterProofControls.kt` 296 |
+| `ui/screens/detail/TaskDetailScreen.kt` | 656 | 449 | `TaskDetailHelpers.kt` 223 |
+
+- **Không tách:** `MainActivity.kt` (582 dòng, 1 lớp), `HomeScreen.kt` (869 dòng, 1 composable lớn), vì không có cụm tách sạch mà không phải sửa logic. `CameraXEngine.kt` vẫn giữ `CameraXSessionController` (558 dòng) như yêu cầu.
+- **Cần giữ:** tên composable/hàm `internal` mới trong package `ui.screens.camera` phải khác nhau (đã có `CameraFlashBadge` cho màn Trước và `CameraAfterProofFlashBadge` cho màn Sau, vì điều kiện hiển thị khác nhau); lambda `val` trong composable không dùng được `return` trần, phải gắn nhãn (`save@{ ... return@save }`).
+
+---
+
 ## 2026-12-18 · Claude (Claude Code) · Bước 5B: mã hoá sao lưu bằng mật khẩu tuỳ chọn + nhắc sao lưu định kỳ
 
 - **Nhánh:** `feat/backup-encryption-reminder`, tách từ `main` tại `f424f66`. **Đã gộp vào `main`.**
@@ -158,4 +178,5 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 - [x] Chưa có quyền báo thức chính xác: bộ lập lịch dự phòng an toàn và hộp thoại nhắc giờ có dòng hướng dẫn bật quyền, cả chế độ Thông báo (Phase 3).
 - [x] File sao lưu `.zip` không mã hoá: nay có tuỳ chọn đặt mật khẩu, mã hoá AES-256-GCM, đuôi `.snaptask` (Bước 5B).
 - [x] Đổi tên thư mục trùng thư mục khác: đã chặn, so khớp tiếng Việt qua `FolderNames` (Phase 2).
-- [ ] Tách các file màn hình lớn, chuyển chữ sang `strings.xml` (hoãn vì đụng đến giao diện).
+- [x] Tách các file màn hình lớn (Bước 5C-1, nhánh `refactor/modularize-large-screens`).
+- [ ] Chuyển chữ cứng sang `strings.xml` (hoãn vì đụng đến giao diện). `HomeScreen`, `MainActivity` và `TaskDetailSections` vẫn là hàm/lớp lớn, chưa tách.
