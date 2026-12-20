@@ -127,12 +127,13 @@ class MainActivity : ComponentActivity() {
             i.removeExtra(TaskReminderScheduler.EXTRA_TASK_ID)
             return
         }
+        if (i.getBooleanExtra(EXTRA_SHORTCUT_CONSUMED, false)) return
         when (i.action) {
             ACTION_OPEN_CAMERA,
             ACTION_OPEN_QUICK_NOTE,
             ACTION_OPEN_TODAY -> {
                 pendingShortcutActionState.value = i.action
-                i.action = null
+                i.putExtra(EXTRA_SHORTCUT_CONSUMED, true)
             }
         }
     }
@@ -685,6 +686,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_CAMERA = "com.snaptask.app.ACTION_OPEN_CAMERA"
         const val ACTION_OPEN_QUICK_NOTE = "com.snaptask.app.ACTION_OPEN_QUICK_NOTE"
         const val ACTION_OPEN_TODAY = "com.snaptask.app.ACTION_OPEN_TODAY"
+        private const val EXTRA_SHORTCUT_CONSUMED = "extra_shortcut_consumed"
         private const val KEY_NOTIF_PROMPTED = "notif_permission_prompted"
         private const val STATE_PENDING_TASK_ID = "state_pending_task_id"
         private const val STATE_PENDING_SHORTCUT_ACTION = "state_pending_shortcut_action"

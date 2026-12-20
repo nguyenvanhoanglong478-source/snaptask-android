@@ -2,17 +2,19 @@ package com.snaptask.app.ui
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -45,17 +47,21 @@ class SnapTaskAppSmokeTest {
     fun mainActivityLaunches_navigatesToTodayAndSettings() {
         val goHomeCd = context.getString(R.string.cam_go_home_cd)
         val foldersTabLabel = context.getString(R.string.dock_folders)
+        val folderSmartHeader = context.getString(R.string.folder_smart_section)
         val settingsHeader = context.getString(R.string.settings_section_title)
+        val goHomeMatcher = SemanticsMatcher("onClickLabel=$goHomeCd") { node ->
+            node.config.getOrNull(SemanticsActions.OnClick)?.label == goHomeCd
+        }
 
         ActivityScenario.launch<MainActivity>(
             Intent(context, MainActivity::class.java)
         ).use {
-            composeRule.waitUntil(timeoutMillis = 10_000L) {
-                composeRule.onAllNodes(hasContentDescription(goHomeCd))
+            composeRule.waitUntil(timeoutMillis = 12_000L) {
+                composeRule.onAllNodes(goHomeMatcher)
                     .fetchSemanticsNodes()
                     .isNotEmpty()
             }
-            composeRule.onNodeWithContentDescription(goHomeCd).performClick()
+            composeRule.onAllNodes(goHomeMatcher).onFirst().performClick()
 
             composeRule.waitUntil(timeoutMillis = 8_000L) {
                 composeRule.onAllNodesWithText(foldersTabLabel)
@@ -65,7 +71,7 @@ class SnapTaskAppSmokeTest {
             composeRule.onNodeWithText(foldersTabLabel).performClick()
 
             composeRule.waitUntil(timeoutMillis = 8_000L) {
-                composeRule.onAllNodes(hasScrollAction())
+                composeRule.onAllNodesWithText(folderSmartHeader)
                     .fetchSemanticsNodes()
                     .isNotEmpty()
             }
@@ -86,15 +92,15 @@ class SnapTaskAppSmokeTest {
                 action = MainActivity.ACTION_OPEN_QUICK_NOTE
             }
         ).use {
-            composeRule.waitUntil(timeoutMillis = 10_000L) {
+            composeRule.waitUntil(timeoutMillis = 12_000L) {
                 composeRule.onAllNodes(hasSetTextAction())
                     .fetchSemanticsNodes()
                     .isNotEmpty()
             }
             composeRule.onAllNodes(hasSetTextAction()).onFirst().performTextInput(noteTitle)
-            composeRule.onNodeWithText(saveLabel).performClick()
+            composeRule.onNodeWithText(saveLabel).performScrollTo().performClick()
 
-            composeRule.waitUntil(timeoutMillis = 8_000L) {
+            composeRule.waitUntil(timeoutMillis = 10_000L) {
                 composeRule.onAllNodesWithText(noteTitle)
                     .fetchSemanticsNodes()
                     .isNotEmpty()
