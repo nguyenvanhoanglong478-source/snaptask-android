@@ -14,7 +14,7 @@ object LocaleHelper {
     fun applyLanguage(context: Context, language: AppLanguage) {
         val prefs = context.applicationContext
             .getSharedPreferences(AppSettingsRepository.PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putString(AppSettingsRepository.KEY_LANGUAGE_TAG, language.tag).commit()
+        prefs.edit().putString(AppSettingsRepository.KEY_LANGUAGE_TAG, language.tag).apply()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val localeManager = context.getSystemService(LocaleManager::class.java)

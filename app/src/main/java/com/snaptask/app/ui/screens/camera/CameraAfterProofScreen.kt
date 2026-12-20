@@ -433,7 +433,6 @@ internal fun CameraAfterProofViewfinderFrame(
     cameraController: CameraXSessionController,
     viewfinderBackdrop: LiquidGlassBackdropState,
     beforeFile: File?,
-    captureBeforeOnly: Boolean = false,
     showGhostBeforeOverlay: Boolean,
     onToggleGhost: () -> Unit,
     capturedPhotoPath: String?,
@@ -441,7 +440,8 @@ internal fun CameraAfterProofViewfinderFrame(
     onCaptionChange: (String) -> Unit,
     isBusy: Boolean,
     onRequestCameraPermission: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    captureBeforeOnly: Boolean = false
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
