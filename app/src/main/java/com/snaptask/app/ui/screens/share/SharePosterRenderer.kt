@@ -237,6 +237,24 @@ private fun drawPhotoSlotOnCanvas(
     canvas.restore()
 }
 
+/**
+ * Cắt [text] cho vừa [maxWidthPx] theo bề rộng đo thật, thêm "…" khi phải cắt.
+ * Thuần JVM: [measureWidth] do người gọi cung cấp (vd. `Paint.measureText`) nên dễ test.
+ */
+internal fun ellipsizeToWidth(
+    text: String,
+    maxWidthPx: Float,
+    measureWidth: (String) -> Float
+): String {
+    if (text.isEmpty() || measureWidth(text) <= maxWidthPx) return text
+    val ellipsis = "…"
+    if (measureWidth(ellipsis) > maxWidthPx) return ""
+    var low = 0
+    var high = text.length
+    while (low < high) {
+        val mid = (low + high + 1) / 2
+        if (measureWidth(text.substring(0, mid).trimEnd() + ellipsis) <= maxWidthPx) low = mid else high = mid - 1
+    }
     var end = low
     // Không cắt giữa cặp surrogate (emoji).
     if (end in 1 until text.length && Character.isHighSurrogate(text[end - 1])) end--
