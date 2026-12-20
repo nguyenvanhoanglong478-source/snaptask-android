@@ -7,10 +7,15 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.snaptask.app.R
 import com.snaptask.app.SnapTaskApplication
+import com.snaptask.app.data.preferences.AppLanguage
+import com.snaptask.app.data.preferences.AppSettings
+import com.snaptask.app.data.preferences.AppSettingsRepository
 import com.snaptask.app.data.preferences.FolderNames
 import com.snaptask.app.data.preferences.FolderConfig
 import com.snaptask.app.data.preferences.FolderPreferencesRepository
+import com.snaptask.app.data.preferences.PhotoQualityPreset
 import com.snaptask.app.data.preferences.RepeatCadence
+import com.snaptask.app.data.preferences.StartDestination
 import com.snaptask.app.data.repository.TaskRepository
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.util.BackupAuthException
@@ -52,7 +57,8 @@ data class RestorePrompt(
 class SnapTaskViewModel(
     private val appContext: Context,
     private val repository: TaskRepository,
-    private val folderPrefs: FolderPreferencesRepository
+    private val folderPrefs: FolderPreferencesRepository,
+    private val appSettingsRepo: AppSettingsRepository = AppSettingsRepository(appContext)
 ) : ViewModel() {
 
     private val themePrefs = appContext.getSharedPreferences(THEME_PREFS_NAME, Context.MODE_PRIVATE)
@@ -65,6 +71,7 @@ class SnapTaskViewModel(
         )
 
     val folderConfig: StateFlow<FolderConfig> = folderPrefs.configFlow
+    val appSettings: StateFlow<AppSettings> = appSettingsRepo.settingsFlow
 
     private val _restorePrompt = MutableStateFlow<RestorePrompt?>(null)
     /** Khác null khi tệp khôi phục được mã hóa và cần (hoặc nhập lại) mật khẩu. */
@@ -84,14 +91,44 @@ class SnapTaskViewModel(
             THEME_LIGHT -> THEME_DARK
             else -> THEME_SYSTEM
         }
-        _themeMode.value = nextMode
-        themePrefs.edit().putString(KEY_THEME_MODE, nextMode).apply()
-        val label = when (nextMode) {
+        setThemeMode(nextMode)
+    }
+
+    fun setThemeMode(mode: String) {
+        val normalized = when (mode) {
+            THEME_LIGHT -> THEME_LIGHT
+            THEME_DARK -> THEME_DARK
+            else -> THEME_SYSTEM
+        }
+        if (_themeMode.value == normalized) return
+        _themeMode.value = normalized
+        themePrefs.edit().putString(KEY_THEME_MODE, normalized).apply()
+        val label = when (normalized) {
             THEME_LIGHT -> appContext.getString(R.string.theme_light_label)
             THEME_DARK -> appContext.getString(R.string.theme_dark_label)
             else -> appContext.getString(R.string.theme_system_label)
         }
         emitFeedback(appContext.getString(R.string.theme_changed_feedback, label))
+    }
+
+    fun setAppLanguage(language: AppLanguage) {
+        appSettingsRepo.setLanguage(language)
+    }
+
+    fun setStartDestination(destination: StartDestination) {
+        appSettingsRepo.setStartDestination(destination)
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        appSettingsRepo.setHapticsEnabled(enabled)
+    }
+
+    fun setPhotoQuality(preset: PhotoQualityPreset) {
+        appSettingsRepo.setPhotoQuality(preset)
+    }
+
+    fun setDefaultSnoozeMinutes(minutes: Int) {
+        appSettingsRepo.setDefaultSnoozeMinutes(minutes)
     }
 
     fun syncDiscoveredFolders(tasks: List<Task>) {
@@ -215,6 +252,59 @@ class SnapTaskViewModel(
                     }
                 )
             )
+        }
+    }
+
+    fun saveBeforePhoto(
+        targetTask: Task,
+        newBeforeUri: String,
+        onSaved: () -> Unit
+    ) {
+        launchSafely(appContext.getString(R.string.vm_err_save_detail)) {
+            val oldBeforeUri = targetTask.beforeImageUri
+            repository.updateTask(targetTask.copy(beforeImageUri = newBeforeUri))
+            if (oldBeforeUri.isNotBlank() && oldBeforeUri != newBeforeUri) {
+                withContext(Dispatchers.IO) {
+                    FileUtils.deleteTaskImages(oldBeforeUri, null)
+                }
+            }
+            onSaved()
+            emitFeedback(appContext.getString(R.string.vm_updated_before_photo))
+        }
+    }
+
+    fun bulkCompleteTasks(tasks: List<Task>) {
+        val openIds = tasks.filter { !it.isCompleted }.map { it.id }
+        if (openIds.isEmpty()) return
+        launchSafely(appContext.getString(R.string.vm_err_update_status)) {
+            repository.completeTasks(openIds)
+            val countStr = appContext.resources.getQuantityString(R.plurals.count_tasks, openIds.size, openIds.size)
+            emitFeedback(appContext.getString(R.string.vm_bulk_completed, countStr))
+        }
+    }
+
+    fun bulkMoveTasksToFolder(tasks: List<Task>, folderName: String) {
+        val ids = tasks.map { it.id }
+        if (ids.isEmpty() || folderName.isBlank()) return
+        launchSafely(appContext.getString(R.string.vm_err_rename_folder)) {
+            repository.moveTasksToFolder(ids, folderName)
+            val countStr = appContext.resources.getQuantityString(R.plurals.count_tasks, ids.size, ids.size)
+            emitFeedback(
+                appContext.getString(
+                    R.string.vm_bulk_moved,
+                    countStr,
+                    FolderNames.displayName(folderName, appContext)
+                )
+            )
+        }
+    }
+
+    fun bulkDeleteTasks(tasks: List<Task>) {
+        if (tasks.isEmpty()) return
+        launchSafely(appContext.getString(R.string.vm_err_delete_task)) {
+            repository.deleteTasks(tasks)
+            val countStr = appContext.resources.getQuantityString(R.plurals.count_tasks, tasks.size, tasks.size)
+            emitFeedback(appContext.getString(R.string.vm_bulk_deleted, countStr))
         }
     }
 
@@ -488,7 +578,8 @@ class SnapTaskViewModel(
                     return SnapTaskViewModel(
                         appContext = application.applicationContext,
                         repository = application.taskRepository,
-                        folderPrefs = application.folderPreferences
+                        folderPrefs = application.folderPreferences,
+                        appSettingsRepo = application.appSettingsRepository
                     ) as T
                 }
             }

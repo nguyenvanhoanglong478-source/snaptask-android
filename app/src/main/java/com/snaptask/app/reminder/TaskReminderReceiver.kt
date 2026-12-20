@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import com.snaptask.app.R
 import com.snaptask.app.data.local.AppDatabase
 import com.snaptask.app.data.local.TaskEntity
+import com.snaptask.app.data.preferences.AppSettingsRepository
 import com.snaptask.app.ui.MainActivity
 import com.snaptask.app.widget.WidgetBitmapHelper
 import kotlinx.coroutines.CancellationException
@@ -86,6 +87,40 @@ class TaskReminderReceiver : BroadcastReceiver() {
                 notificationManager.createNotificationChannel(alarmChannel)
             }
         }
+
+        private fun buildSnoozePendingIntent(
+            context: Context,
+            taskId: Long,
+            taskTitle: String,
+            taskDesc: String,
+            taskImage: String,
+            reminderType: String,
+            snoozeMinutes: Int,
+            requestOffset: Int
+        ): PendingIntent {
+            val intent = Intent(context, NotificationActionReceiver::class.java).apply {
+                action = NotificationActionReceiver.ACTION_SNOOZE_TASK
+                putExtra(TaskReminderScheduler.EXTRA_TASK_ID, taskId)
+                putExtra(TaskReminderScheduler.EXTRA_TASK_TITLE, taskTitle)
+                putExtra(TaskReminderScheduler.EXTRA_TASK_DESC, taskDesc)
+                putExtra(TaskReminderScheduler.EXTRA_TASK_IMAGE, taskImage)
+                putExtra(TaskReminderScheduler.EXTRA_REMINDER_TYPE, reminderType)
+                putExtra(NotificationActionReceiver.EXTRA_SNOOZE_MINUTES, snoozeMinutes)
+            }
+            return PendingIntent.getBroadcast(
+                context,
+                (taskId * 100 + requestOffset).toInt(),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        private fun formatSnoozeActionLabel(context: Context, minutes: Int): String =
+            if (minutes % 60 == 0 && minutes >= 60) {
+                context.getString(R.string.notif_action_snooze_hours, minutes / 60)
+            } else {
+                context.getString(R.string.notif_action_snooze_mins, minutes)
+            }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -177,20 +212,28 @@ class TaskReminderReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // 4. Action: Snooze 10 Minutes
-        val snoozeIntent = Intent(context, NotificationActionReceiver::class.java).apply {
-            action = NotificationActionReceiver.ACTION_SNOOZE_TASK
-            putExtra(TaskReminderScheduler.EXTRA_TASK_ID, taskId)
-            putExtra(TaskReminderScheduler.EXTRA_TASK_TITLE, taskTitle)
-            putExtra(TaskReminderScheduler.EXTRA_TASK_DESC, taskDesc)
-            putExtra(TaskReminderScheduler.EXTRA_TASK_IMAGE, taskImage)
-            putExtra(TaskReminderScheduler.EXTRA_REMINDER_TYPE, reminderType)
-        }
-        val snoozePendingIntent = PendingIntent.getBroadcast(
-            context,
-            (taskId * 100 + 5).toInt(),
-            snoozeIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        // 4. Action: Flexible Snooze (default from settings + secondary quick preset)
+        val primarySnoozeMinutes = AppSettingsRepository.readDefaultSnoozeMinutes(context)
+        val secondarySnoozeMinutes = if (primarySnoozeMinutes == 30) 60 else 30
+        val snoozePendingIntent = buildSnoozePendingIntent(
+            context = context,
+            taskId = taskId,
+            taskTitle = taskTitle,
+            taskDesc = taskDesc,
+            taskImage = taskImage,
+            reminderType = reminderType,
+            snoozeMinutes = primarySnoozeMinutes,
+            requestOffset = 5
+        )
+        val secondarySnoozePendingIntent = buildSnoozePendingIntent(
+            context = context,
+            taskId = taskId,
+            taskTitle = taskTitle,
+            taskDesc = taskDesc,
+            taskImage = taskImage,
+            reminderType = reminderType,
+            snoozeMinutes = secondarySnoozeMinutes,
+            requestOffset = 6
         )
 
         // Optional: BigPicture before photo preview (never recycle prematurely while notify() parcels it)
@@ -249,14 +292,15 @@ class TaskReminderReceiver : BroadcastReceiver() {
 
             builder.addAction(0, context.getString(R.string.notif_action_stop_alarm), stopAlarmPendingIntent)
             builder.addAction(0, context.getString(R.string.action_complete), completePendingIntent)
-            builder.addAction(0, context.getString(R.string.notif_action_snooze_10m), snoozePendingIntent)
+            builder.addAction(0, formatSnoozeActionLabel(context, primarySnoozeMinutes), snoozePendingIntent)
         } else {
             builder.priority = NotificationCompat.PRIORITY_HIGH
             builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
             builder.setAutoCancel(true)
 
             builder.addAction(0, context.getString(R.string.notif_action_complete_quick), completePendingIntent)
-            builder.addAction(0, context.getString(R.string.notif_action_snooze_later_10m), snoozePendingIntent)
+            builder.addAction(0, formatSnoozeActionLabel(context, primarySnoozeMinutes), snoozePendingIntent)
+            builder.addAction(0, formatSnoozeActionLabel(context, secondarySnoozeMinutes), secondarySnoozePendingIntent)
         }
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {

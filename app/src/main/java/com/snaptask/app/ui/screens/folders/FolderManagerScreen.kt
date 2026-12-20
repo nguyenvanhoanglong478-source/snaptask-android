@@ -69,10 +69,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.Coil
+import com.snaptask.app.data.preferences.AppLanguage
+import com.snaptask.app.data.preferences.AppSettings
 import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.data.preferences.FolderPreferencesRepository
+import com.snaptask.app.data.preferences.PhotoQualityPreset
+import com.snaptask.app.data.preferences.StartDestination
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
+import com.snaptask.app.ui.SnapTaskViewModel
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.snaptask.app.R
 import com.snaptask.app.ui.components.GlassTone
@@ -109,6 +114,14 @@ fun FolderManagerScreen(
     onSaveFolder: (editingId: String?, name: String, iconKey: String, colorHex: Long, makeDefault: Boolean) -> Unit,
     onDeleteFolder: (id: String) -> Unit,
     modifier: Modifier = Modifier,
+    appSettings: AppSettings = AppSettings(),
+    themeMode: String = SnapTaskViewModel.THEME_SYSTEM,
+    onSelectThemeMode: (String) -> Unit = {},
+    onSelectAppLanguage: (AppLanguage) -> Unit = {},
+    onSelectStartDestination: (StartDestination) -> Unit = {},
+    onToggleHaptics: (Boolean) -> Unit = {},
+    onSelectPhotoQuality: (PhotoQualityPreset) -> Unit = {},
+    onSelectDefaultSnoozeMinutes: (Int) -> Unit = {},
     onExportBackup: ((Uri) -> Unit)? = null,
     onStageExportPassword: (String?) -> Unit = {},
     onExportProtectedBackup: ((Uri) -> Unit)? = null,
@@ -614,6 +627,19 @@ fun FolderManagerScreen(
                         )
                     }
                 }
+            }
+
+            item(key = "app_settings_section") {
+                AppSettingsSection(
+                    appSettings = appSettings,
+                    themeMode = themeMode,
+                    onSelectThemeMode = onSelectThemeMode,
+                    onSelectAppLanguage = onSelectAppLanguage,
+                    onSelectStartDestination = onSelectStartDestination,
+                    onToggleHaptics = onToggleHaptics,
+                    onSelectPhotoQuality = onSelectPhotoQuality,
+                    onSelectDefaultSnoozeMinutes = onSelectDefaultSnoozeMinutes
+                )
             }
 
             item(key = "storage_cache_section") {

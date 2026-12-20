@@ -34,10 +34,12 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +47,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
@@ -56,8 +61,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.snaptask.app.R
-import com.snaptask.app.data.preferences.FolderNames
 import com.snaptask.app.SnapTaskApplication
+import com.snaptask.app.data.preferences.FolderNames
+import com.snaptask.app.data.preferences.StartDestination
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.reminder.TaskReminderScheduler
 import com.snaptask.app.ui.components.DockTab
@@ -66,6 +72,8 @@ import com.snaptask.app.ui.components.SnapTaskNavHost
 import com.snaptask.app.ui.screens.folders.BackupRestorePasswordDialog
 import com.snaptask.app.ui.theme.SnapTaskTheme
 import com.snaptask.app.ui.theme.snapColors
+import com.snaptask.app.util.LocaleHelper
+import com.snaptask.app.widget.SnapTaskWidgetUpdater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -78,31 +86,55 @@ enum class ScreenState {
     BOARD,
     DETAIL,
     CAMERA_AFTER_PROOF,
+    CAMERA_BEFORE_REPLACE,
     WEEKLY_RECAP,
     SHARE_CARD
+}
+
+private object NoOpHapticFeedback : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
 }
 
 class MainActivity : ComponentActivity() {
 
     private val pendingTaskIdState = mutableStateOf<Long?>(null)
+    private val pendingShortcutActionState = mutableStateOf<String?>(null)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrapBaseContext(newBase))
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        extractTaskId(intent)
+        extractIncomingIntent(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         pendingTaskIdState.value?.let { outState.putLong(STATE_PENDING_TASK_ID, it) }
+        pendingShortcutActionState.value?.let {
+            outState.putString(STATE_PENDING_SHORTCUT_ACTION, it)
+        }
     }
 
-    private fun extractTaskId(intent: Intent?) {
+    private fun extractIncomingIntent(intent: Intent?) {
         val i = intent ?: return
         val taskId = i.getLongExtra(TaskReminderScheduler.EXTRA_TASK_ID, -1L)
-            .takeIf { it > 0L } ?: return
-        pendingTaskIdState.value = taskId
-        i.removeExtra(TaskReminderScheduler.EXTRA_TASK_ID)
+            .takeIf { it > 0L }
+        if (taskId != null) {
+            pendingTaskIdState.value = taskId
+            i.removeExtra(TaskReminderScheduler.EXTRA_TASK_ID)
+            return
+        }
+        when (i.action) {
+            ACTION_OPEN_CAMERA,
+            ACTION_OPEN_QUICK_NOTE,
+            ACTION_OPEN_TODAY -> {
+                pendingShortcutActionState.value = i.action
+                i.action = null
+            }
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -149,9 +181,13 @@ class MainActivity : ComponentActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
-            extractTaskId(intent)
-        } else if (savedInstanceState.containsKey(STATE_PENDING_TASK_ID)) {
-            pendingTaskIdState.value = savedInstanceState.getLong(STATE_PENDING_TASK_ID)
+            extractIncomingIntent(intent)
+        } else {
+            if (savedInstanceState.containsKey(STATE_PENDING_TASK_ID)) {
+                pendingTaskIdState.value = savedInstanceState.getLong(STATE_PENDING_TASK_ID)
+            }
+            pendingShortcutActionState.value =
+                savedInstanceState.getString(STATE_PENDING_SHORTCUT_ACTION)
         }
 
         val prefs = getSharedPreferences(SnapTaskViewModel.THEME_PREFS_NAME, Context.MODE_PRIVATE)
@@ -210,6 +246,7 @@ class MainActivity : ComponentActivity() {
                 getSharedPreferences(SnapTaskViewModel.THEME_PREFS_NAME, Context.MODE_PRIVATE)
             }
             val themeMode by viewModel.themeMode.collectAsState()
+            val appSettings by viewModel.appSettings.collectAsState()
             val systemDark = isSystemInDarkTheme()
             val isDark = when (themeMode) {
                 SnapTaskViewModel.THEME_LIGHT -> false
@@ -217,7 +254,14 @@ class MainActivity : ComponentActivity() {
                 else -> systemDark
             }
 
-            var currentScreen by rememberSaveable { mutableStateOf(ScreenState.CAMERA_CREATOR) }
+            val initialScreen = remember {
+                when (app.appSettingsRepository.currentSettings().startDestination) {
+                    StartDestination.HOME -> ScreenState.HOME
+                    StartDestination.CAMERA -> ScreenState.CAMERA_CREATOR
+                }
+            }
+            var currentScreen by rememberSaveable { mutableStateOf(initialScreen) }
+            var openQuickNoteSignal by rememberSaveable { mutableIntStateOf(0) }
             var detailOriginScreen by rememberSaveable { mutableStateOf(ScreenState.HOME) }
             var afterProofOriginScreen by rememberSaveable { mutableStateOf(ScreenState.HOME) }
             var selectedTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -239,6 +283,10 @@ class MainActivity : ComponentActivity() {
                 darkSystemBars = isDark,
                 manageSystemBars = false
             ) {
+                val systemHaptics = LocalHapticFeedback.current
+                val effectiveHaptics = remember(appSettings.hapticsEnabled, systemHaptics) {
+                    if (appSettings.hapticsEnabled) systemHaptics else NoOpHapticFeedback
+                }
                 val colors = MaterialTheme.snapColors
                 val snackbarHostState = remember { SnackbarHostState() }
 
@@ -269,10 +317,11 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = colors.bg
-                ) {
+                CompositionLocalProvider(LocalHapticFeedback provides effectiveHaptics) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = colors.bg
+                    ) {
                     val tasks by viewModel.tasksState.collectAsState()
                     val isLoadingTasks = tasks == null
                     val displayTasks = tasks ?: emptyList()
@@ -326,7 +375,8 @@ class MainActivity : ComponentActivity() {
                         if (currentScreen !in setOf(
                                 ScreenState.DETAIL,
                                 ScreenState.SHARE_CARD,
-                                ScreenState.CAMERA_AFTER_PROOF
+                                ScreenState.CAMERA_AFTER_PROOF,
+                                ScreenState.CAMERA_BEFORE_REPLACE
                             )
                         ) {
                             delay(160)
@@ -337,7 +387,8 @@ class MainActivity : ComponentActivity() {
                     BackHandler(enabled = currentScreen != ScreenState.HOME) {
                         when (currentScreen) {
                             ScreenState.SHARE_CARD -> currentScreen = ScreenState.DETAIL
-                            ScreenState.CAMERA_AFTER_PROOF -> currentScreen = afterProofOriginScreen
+                            ScreenState.CAMERA_AFTER_PROOF,
+                            ScreenState.CAMERA_BEFORE_REPLACE -> currentScreen = afterProofOriginScreen
                             ScreenState.DETAIL -> currentScreen = detailOriginScreen
                             ScreenState.HEATMAP -> currentScreen = ScreenState.CALENDAR
                             else -> {
@@ -345,6 +396,26 @@ class MainActivity : ComponentActivity() {
                                 selectedTaskId = null
                             }
                         }
+                    }
+
+                    LaunchedEffect(pendingShortcutActionState.value) {
+                        val shortcutAction = pendingShortcutActionState.value ?: return@LaunchedEffect
+                        when (shortcutAction) {
+                            ACTION_OPEN_CAMERA -> {
+                                selectedTaskId = null
+                                currentScreen = ScreenState.CAMERA_CREATOR
+                            }
+                            ACTION_OPEN_QUICK_NOTE -> {
+                                selectedTaskId = null
+                                currentScreen = ScreenState.HOME
+                                openQuickNoteSignal++
+                            }
+                            ACTION_OPEN_TODAY -> {
+                                selectedTaskId = null
+                                currentScreen = ScreenState.HOME
+                            }
+                        }
+                        pendingShortcutActionState.value = null
                     }
 
                     LaunchedEffect(tasks, pendingTaskIdState.value) {
@@ -417,20 +488,20 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    val openAfterProofWithCheck: (Task, ScreenState) -> Unit = { task, origin ->
+                    val openProofCapture: (Task, ScreenState, ScreenState) -> Unit = { task, origin, targetScreen ->
                         selectedTaskId = task.id
                         afterProofOriginScreen = origin
                         if (origin != ScreenState.DETAIL) {
                             detailOriginScreen = origin
                         }
-                        pendingCameraTarget = ScreenState.CAMERA_AFTER_PROOF
+                        pendingCameraTarget = targetScreen
                         val granted = ContextCompat.checkSelfPermission(
                             this@MainActivity,
                             Manifest.permission.CAMERA
                         ) == PackageManager.PERMISSION_GRANTED
                         hasCameraPermission = granted
                         if (granted) {
-                            currentScreen = ScreenState.CAMERA_AFTER_PROOF
+                            currentScreen = targetScreen
                         } else {
                             permissionLauncher.launch(Manifest.permission.CAMERA)
                         }
@@ -462,7 +533,11 @@ class MainActivity : ComponentActivity() {
                             folderConfig = folderConfig,
                             hasCameraPermission = hasCameraPermission,
                             isDarkTheme = isDark,
+                            themeMode = themeMode,
+                            appSettings = appSettings,
                             calendarFocusMillis = calendarFocusMillis,
+                            openQuickNoteSignal = openQuickNoteSignal,
+                            onConsumeQuickNoteSignal = { openQuickNoteSignal = 0 },
                             onRequestCameraPermission = {
                                 pendingCameraTarget = ScreenState.CAMERA_CREATOR
                                 permissionLauncher.launch(Manifest.permission.CAMERA)
@@ -503,8 +578,19 @@ class MainActivity : ComponentActivity() {
                                     currentScreen = ScreenState.DETAIL
                                 }
                             },
+                            onBeforePhotoCaptured = { targetTask, beforeUri ->
+                                viewModel.saveBeforePhoto(targetTask, beforeUri) {
+                                    selectedTaskId = targetTask.id
+                                    currentScreen = ScreenState.DETAIL
+                                }
+                            },
                             onOpenTaskDetail = openTaskDetail,
-                            onOpenAfterProof = openAfterProofWithCheck,
+                            onOpenAfterProof = { task, origin ->
+                                openProofCapture(task, origin, ScreenState.CAMERA_AFTER_PROOF)
+                            },
+                            onOpenBeforeReplace = { task, origin ->
+                                openProofCapture(task, origin, ScreenState.CAMERA_BEFORE_REPLACE)
+                            },
                             onOpenShareCard = { latestSnapshot ->
                                 viewModel.prepareShareCard(latestSnapshot, selectedTask) { id ->
                                     selectedTaskId = id
@@ -529,11 +615,29 @@ class MainActivity : ComponentActivity() {
                             },
                             onSelectDockTab = handleDockSelect,
                             onToggleTheme = viewModel::cycleThemeMode,
+                            onSelectThemeMode = viewModel::setThemeMode,
+                            onSelectAppLanguage = { language ->
+                                if (appSettings.language != language) {
+                                    viewModel.setAppLanguage(language)
+                                    LocaleHelper.applyLanguage(this@MainActivity, language)
+                                    SnapTaskWidgetUpdater.requestUpdate(this@MainActivity)
+                                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                                        recreate()
+                                    }
+                                }
+                            },
+                            onSelectStartDestination = viewModel::setStartDestination,
+                            onToggleHaptics = viewModel::setHapticsEnabled,
+                            onSelectPhotoQuality = viewModel::setPhotoQuality,
+                            onSelectDefaultSnoozeMinutes = viewModel::setDefaultSnoozeMinutes,
                             onToggleSmartUrgent = viewModel::toggleSmartUrgent,
                             onToggleSmartProof = viewModel::toggleSmartProof,
                             onMoveFolder = viewModel::moveFolder,
                             onSaveFolder = viewModel::saveFolder,
                             onDeleteFolder = viewModel::deleteFolder,
+                            onBulkCompleteTasks = viewModel::bulkCompleteTasks,
+                            onBulkMoveTasksToFolder = viewModel::bulkMoveTasksToFolder,
+                            onBulkDeleteTasks = viewModel::bulkDeleteTasks,
                             onExportBackup = viewModel::exportBackup,
                             onStageExportPassword = viewModel::stageExportPassword,
                             onExportProtectedBackup = viewModel::exportProtectedBackup,
@@ -572,12 +676,17 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                }
             }
         }
     }
 
-    private companion object {
+    companion object {
+        const val ACTION_OPEN_CAMERA = "com.snaptask.app.ACTION_OPEN_CAMERA"
+        const val ACTION_OPEN_QUICK_NOTE = "com.snaptask.app.ACTION_OPEN_QUICK_NOTE"
+        const val ACTION_OPEN_TODAY = "com.snaptask.app.ACTION_OPEN_TODAY"
         private const val KEY_NOTIF_PROMPTED = "notif_permission_prompted"
         private const val STATE_PENDING_TASK_ID = "state_pending_task_id"
+        private const val STATE_PENDING_SHORTCUT_ACTION = "state_pending_shortcut_action"
     }
 }

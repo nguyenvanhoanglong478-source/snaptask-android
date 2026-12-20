@@ -63,6 +63,7 @@ internal fun CameraAfterProofHeader(
     cameraState: CameraState,
     hasCameraPermission: Boolean,
     cameraController: CameraXSessionController,
+    captureBeforeOnly: Boolean = false,
     onClose: () -> Unit
 ) {
     val colors = MaterialTheme.snapColors
@@ -116,7 +117,9 @@ internal fun CameraAfterProofHeader(
                 textAlign = TextAlign.Center
             )
             Text(
-                text = stringResource(R.string.proof_header_title),
+                text = stringResource(
+                    if (captureBeforeOnly) R.string.before_header_title else R.string.proof_header_title
+                ),
                 color = colors.flash,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -354,7 +357,7 @@ internal fun CameraAfterProofPermissionPrompt(
 
 @Composable
 internal fun BoxScope.CameraAfterProofDoneBadge(
-
+    captureBeforeOnly: Boolean = false
 ) {
     val colors = MaterialTheme.snapColors
     Box(
@@ -367,7 +370,9 @@ internal fun BoxScope.CameraAfterProofDoneBadge(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = stringResource(R.string.proof_captured_tag),
+            text = stringResource(
+                if (captureBeforeOnly) R.string.cam_before_tag else R.string.proof_captured_tag
+            ),
             color = colors.done,
             fontSize = 11.sp,
             fontWeight = FontWeight.ExtraBold

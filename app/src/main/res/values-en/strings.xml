@@ -125,10 +125,20 @@
     <string name="color_slate">Slate Ink</string>
 
     <string name="repeat_none">Repeat</string>
+    <string name="repeat_none_option">Does not repeat</string>
+    <string name="repeat_none_desc">Scheduled as a one-time task.</string>
     <string name="repeat_daily">Daily</string>
+    <string name="repeat_daily_desc">Creates the next occurrence every day.</string>
+    <string name="repeat_weekdays">Mon - Fri</string>
+    <string name="repeat_weekdays_badge">Weekdays</string>
+    <string name="repeat_weekdays_desc">Repeats Monday through Friday, skipping weekends.</string>
     <string name="repeat_every_3_days">Every 3 days</string>
     <string name="repeat_every_3_days_badge">Every 3 days</string>
+    <string name="repeat_every_3_days_desc">Creates the next task every 3 days.</string>
     <string name="repeat_weekly">Weekly</string>
+    <string name="repeat_weekly_desc">Repeats on the same weekday every week.</string>
+    <string name="repeat_monthly">Monthly</string>
+    <string name="repeat_monthly_desc">Repeats on the same date every month.</string>
 
     <string name="dock_today">Today</string>
     <string name="dock_calendar">Calendar &amp; Heatmap</string>
@@ -320,7 +330,7 @@
 
     <string name="notif_stopped_alarm">Alarm stopped!</string>
     <string name="notif_completed_task">Task completed!</string>
-    <string name="notif_snoozed_10m">Snoozed for 10 minutes!</string>
+    <string name="notif_snoozed_duration">Snoozed for %1$s!</string>
     <string name="notif_channel_reminder_name">Task Reminders</string>
     <string name="notif_channel_reminder_desc">Gentle notifications for upcoming tasks</string>
     <string name="notif_channel_alarm_name">Task Alarms</string>
@@ -333,9 +343,9 @@
     <string name="notif_summary_alarm">Task alarm</string>
     <string name="notif_summary_reminder">SnapTask reminder</string>
     <string name="notif_action_stop_alarm">Stop alarm</string>
-    <string name="notif_action_snooze_10m">Snooze 10m</string>
+    <string name="notif_action_snooze_mins">Snooze %1$dm</string>
+    <string name="notif_action_snooze_hours">Snooze %1$dh</string>
     <string name="notif_action_complete_quick">Quick complete</string>
-    <string name="notif_action_snooze_later_10m">Snooze 10m</string>
 
     <string name="perm_notifications_off">Notifications are off. You can enable them anytime in Settings.</string>
     <string name="perm_camera_required">Camera permission is needed to snap photo tasks</string>
@@ -587,4 +597,71 @@
     <string name="widget_next_up_caps">NEXT UP</string>
     <string name="widget_no_next_tasks">No upcoming tasks</string>
     <string name="widget_select_complete_cd">Mark task done</string>
+
+    <string name="settings_section_title">APP SETTINGS</string>
+    <string name="settings_theme_label">Appearance</string>
+    <string name="settings_theme_system">Auto</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language_label">Language</string>
+    <string name="settings_lang_system">System</string>
+    <string name="settings_lang_vi">Tiếng Việt</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_start_screen_label">Start screen</string>
+    <string name="settings_start_camera">Camera</string>
+    <string name="settings_start_home">Today</string>
+    <string name="settings_photo_quality_label">Saved photo quality</string>
+    <string name="settings_photo_quality_desc">Choose WebP compression balancing storage and clarity</string>
+    <string name="settings_quality_compact">Compact</string>
+    <string name="settings_quality_balanced">Balanced</string>
+    <string name="settings_quality_high">High</string>
+    <string name="settings_snooze_label">Default snooze</string>
+    <string name="settings_snooze_10m">10m</string>
+    <string name="settings_snooze_30m">30m</string>
+    <string name="settings_snooze_1h">1h</string>
+    <string name="settings_haptics_label">Haptic feedback</string>
+    <string name="settings_haptics_subtitle">Subtle vibration when tapping controls and completing tasks</string>
+    <string name="settings_haptics_cd">Toggle haptic feedback</string>
+
+    <string name="picker_repeat_title">Repeat schedule</string>
+    <string name="picker_repeat_subtitle">Automatically recreate the next task when completed</string>
+
+    <string name="before_header_title">BEFORE PHOTO</string>
+    <string name="before_save_btn">Save Before photo</string>
+    <string name="cam_shutter_cd">Capture photo</string>
+    <string name="detail_add_before_menu">Add BEFORE photo</string>
+    <string name="detail_retake_before_menu">Retake BEFORE photo</string>
+    <string name="detail_add_before_cta">Add current photo (BEFORE)</string>
+    <string name="detail_add_before_subtitle">Snap or pick a photo from your gallery</string>
+    <string name="vm_updated_before_photo">Before photo updated!</string>
+
+    <string name="shortcut_camera_short">Snap task</string>
+    <string name="shortcut_camera_long">Snap a new visual task</string>
+    <string name="shortcut_note_short">Quick note</string>
+    <string name="shortcut_note_long">Create a quick text note</string>
+    <string name="shortcut_today_short">Today</string>
+    <string name="shortcut_today_long">Open Today task list</string>
+    <string name="tile_snap_camera_label">SnapTask Camera</string>
+
+    <string name="recap_stat_streak">current streak</string>
+    <string name="recap_save_poster">Save poster</string>
+    <string name="recap_share_poster">Share week</string>
+    <string name="recap_share_chooser">Share weekly recap</string>
+    <string name="recap_poster_footer">Capture every visual step forward with SnapTask</string>
+
+    <plurals name="home_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="home_select_all">Select all</string>
+    <string name="home_clear_selection">Clear</string>
+    <string name="bulk_move_folder">Move folder</string>
+    <plurals name="bulk_delete_confirm_title">
+        <item quantity="one">Delete %1$d selected task?</item>
+        <item quantity="other">Delete %1$d selected tasks?</item>
+    </plurals>
+    <string name="bulk_delete_confirm_body">This will permanently remove the selected tasks and their attached photos.</string>
+    <string name="vm_bulk_completed">Completed %1$s!</string>
+    <string name="vm_bulk_moved">Moved %1$s to “%2$s”.</string>
+    <string name="vm_bulk_deleted">Deleted %1$s.</string>
 </resources>

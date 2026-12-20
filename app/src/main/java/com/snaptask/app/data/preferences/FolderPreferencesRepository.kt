@@ -30,14 +30,18 @@ enum class RepeatCadence(
 ) {
     NONE("NONE", "Lặp lại", "", R.string.repeat_none, 0),
     DAILY("DAILY", "Hằng ngày", "Hằng ngày", R.string.repeat_daily, R.string.repeat_daily),
+    WEEKDAYS("WEEKDAYS", "T2 - T6", "Ngày làm việc", R.string.repeat_weekdays, R.string.repeat_weekdays_badge),
     EVERY_3_DAYS("EVERY_3_DAYS", "3 ngày", "Mỗi 3 ngày", R.string.repeat_every_3_days, R.string.repeat_every_3_days_badge),
-    WEEKLY("WEEKLY", "Hằng tuần", "Hằng tuần", R.string.repeat_weekly, R.string.repeat_weekly);
+    WEEKLY("WEEKLY", "Hằng tuần", "Hằng tuần", R.string.repeat_weekly, R.string.repeat_weekly),
+    MONTHLY("MONTHLY", "Hằng tháng", "Hằng tháng", R.string.repeat_monthly, R.string.repeat_monthly);
 
     fun next(): RepeatCadence = when (this) {
         NONE -> DAILY
-        DAILY -> EVERY_3_DAYS
+        DAILY -> WEEKDAYS
+        WEEKDAYS -> EVERY_3_DAYS
         EVERY_3_DAYS -> WEEKLY
-        WEEKLY -> NONE
+        WEEKLY -> MONTHLY
+        MONTHLY -> NONE
     }
 
     fun toTaskTag(): String = if (this == NONE) "PERSONAL" else "REPEAT_${key}"

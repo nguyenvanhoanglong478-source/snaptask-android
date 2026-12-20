@@ -7,14 +7,14 @@ plugins {
 
 android {
     namespace = "com.snaptask.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.snaptask.app"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 29
-        versionName = "3.8.0"
+        targetSdk = 36
+        versionCode = 30
+        versionName = "3.9.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

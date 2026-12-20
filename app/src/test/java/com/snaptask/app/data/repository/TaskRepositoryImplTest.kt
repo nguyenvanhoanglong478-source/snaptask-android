@@ -614,6 +614,49 @@ class TaskRepositoryImplTest {
         assertTrue(deletedImages.isEmpty())
     }
 
+    @Test
+    fun `completeTasks moveTasksToFolder and deleteTasks run in batches and clean resources`() = runTest {
+        val id1 = repository.createTask(
+            Task(
+                title = "Batch 1",
+                beforeImageUri = "/snaps/b1.webp",
+                reminderTime = futureMillis,
+                reminderType = "NOTIFICATION",
+                folderName = "Nhà"
+            )
+        )
+        val id2 = repository.createTask(
+            Task(
+                title = "Batch 2",
+                beforeImageUri = "/snaps/b2.webp",
+                afterImageUri = "/snaps/a2.webp",
+                folderName = "Nhà"
+            )
+        )
+        val initialChanged = onTasksChangedCount.get()
+
+        repository.completeTasks(listOf(id1, id2))
+        assertTrue(fakeDao.getTaskById(id1)!!.isCompleted)
+        assertTrue(fakeDao.getTaskById(id2)!!.isCompleted)
+        assertTrue(id1 in cancelledReminders)
+        assertEquals(initialChanged + 1, onTasksChangedCount.get())
+
+        repository.moveTasksToFolder(listOf(id1, id2), "Công việc")
+        assertEquals("Công việc", fakeDao.getTaskById(id1)!!.folderName)
+        assertEquals("Công việc", fakeDao.getTaskById(id2)!!.folderName)
+        assertEquals(initialChanged + 2, onTasksChangedCount.get())
+
+        val loaded = repository.getAllTasks().first()
+        repository.deleteTasks(loaded)
+        assertTrue(repository.getAllTasks().first().isEmpty())
+        assertTrue("/snaps/b1.webp" in deletedImages)
+        assertTrue("/snaps/b2.webp" in deletedImages)
+        assertTrue("/snaps/a2.webp" in deletedImages)
+        assertTrue(id1 in deletedTaskIds)
+        assertTrue(id2 in deletedTaskIds)
+        assertEquals(initialChanged + 3, onTasksChangedCount.get())
+    }
+
     private class FakeTaskDao : TaskDao {
         private val lock = Any()
         private val tasks = linkedMapOf<Long, TaskEntity>()

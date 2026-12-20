@@ -75,6 +75,7 @@ import com.snaptask.app.ui.components.rememberExistingFiles
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.components.TaskFolderPickerDialog
 import com.snaptask.app.ui.components.TaskPriorityPickerDialog
+import com.snaptask.app.ui.components.TaskRepeatPickerDialog
 import com.snaptask.app.ui.components.rememberLiquidGlassBackdropState
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
 import com.snaptask.app.ui.screens.home.components.QuickNoteBottomSheet
@@ -141,6 +142,7 @@ fun CameraCreatorScreen(
     var showQuickNoteSheet by rememberSaveable { mutableStateOf(false) }
     var showFolderPicker by rememberSaveable { mutableStateOf(false) }
     var showPriorityPicker by rememberSaveable { mutableStateOf(false) }
+    var showRepeatPicker by rememberSaveable { mutableStateOf(false) }
 
     // Chọn thư mục theo id (không theo vị trí) để thêm/xoá thư mục không làm nhảy nhầm.
     var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -310,7 +312,7 @@ fun CameraCreatorScreen(
     }
 
     val cycleRepeat: () -> Unit = {
-        repeatCadence = repeatCadence.next()
+        showRepeatPicker = true
     }
 
     val handlePhotoCaptured: (String) -> Unit = { path ->
@@ -595,6 +597,14 @@ fun CameraCreatorScreen(
             selectedPriority = selectedPriority,
             onSelectPriority = { chosen -> selectedPriority = chosen },
             onDismiss = { showPriorityPicker = false }
+        )
+    }
+
+    if (showRepeatPicker) {
+        TaskRepeatPickerDialog(
+            selectedRepeat = repeatCadence,
+            onSelectRepeat = { chosen -> repeatCadence = chosen },
+            onDismiss = { showRepeatPicker = false }
         )
     }
 }

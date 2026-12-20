@@ -5,6 +5,29 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-21 · Antigravity · `v3.9.0` (`versionCode = 30`): 6 tính năng hằng ngày (Cài đặt gọn, Ảnh Trước, Shortcuts/Tile, Lặp lại/Snooze, Recap Poster, Chọn hàng loạt) + chuẩn Google Play (`targetSdk = 36`, UI Tests, Store Assets)
+
+- **Nhánh:** `main` (tiếp nối sau `7fbf489` của `v3.8.0`).
+- **Nội dung đã sửa và lý do:**
+  1. **Mục Cài đặt gọn & Ngôn ngữ trong app (`AppSettingsRepository.kt`, `LocaleHelper.kt`, `locales_config.xml`, `AppSettingsSection.kt`, `FolderManagerScreen.kt`, `MainActivity.kt`, `ImageCompressor.kt`):**
+     - Cho phép chọn Giao diện (`Hệ thống / Sáng / Tối`), Ngôn ngữ (`Theo máy / Tiếng Việt / English` qua `LocaleManager` API 33+ và `attachBaseContext` API < 33), Màn hình khởi động (`Máy ảnh / Hôm nay`), Chất lượng ảnh nén (`Gọn 960px/68%`, `Cân bằng 1280px/78%`, `Nét 1600px/86%`), Báo lại mặc định (`10p / 30p / 1g`) và Phản hồi rung (`LocalHapticFeedback` với `NoOpHapticFeedback`).
+  2. **Thêm / Chụp lại Ảnh Trước (`CameraAfterProofScreen/Hud/Controls.kt`, `TaskDetailScreen.kt`, `TaskDetailSections.kt`, `ScreenState.CAMERA_BEFORE_REPLACE`, `SnapTaskViewModel.saveBeforePhoto`):**
+     - Tái sử dụng luồng camera hậu kiểm với cờ `captureBeforeOnly` (ẩn lớp ghost/caption sau, tự dọn ảnh Trước cũ khi thay thế) và thêm nút CTA ở ghi chú chữ chưa có ảnh.
+  3. **App Shortcuts & Quick Settings Tile (`shortcuts.xml`, `ic_shortcut_*.xml`, `ic_qs_tile_camera.xml`, `SnapTaskQuickTileService.kt`, `AndroidManifest.xml`, `proguard-rules.pro`):**
+     - Bổ sung 3 lối tắt tĩnh (`Chụp việc`, `Ghi chú`, `Hôm nay`) qua `ACTION_OPEN_CAMERA` / `ACTION_OPEN_QUICK_NOTE` / `ACTION_OPEN_TODAY` (kèm `openQuickNoteSignal` tự reset sau khi mở sheet) và ô Quick Settings Tile cho Android 7.0+ (dùng `PendingIntent` trên Android 14+).
+  4. **Lặp lại & Báo lại linh hoạt (`FolderPreferencesRepository.kt`, `DateTimeUtils.kt`, `TaskOptionPickers.kt`, `TaskReminderReceiver.kt`, `NotificationActionReceiver.kt`):**
+     - Thêm `RepeatCadence.WEEKDAYS` (T2–T6) và `MONTHLY` (giữ đúng ngày cuối tháng), hộp thoại `TaskRepeatPickerDialog` dùng chung cho Camera và Chi tiết việc, cùng 2 nút báo lại động theo mức mặc định và mức phụ (`10p/30p/1g`). Xóa 3 khóa XML báo lại 10p cũ tránh `UnusedResources`.
+  5. **Xuất Poster Tổng kết tuần & Dùng chung Gallery (`GalleryUtils.kt`, `WeeklyRecapPosterRenderer.kt`, `WeeklyRecapScreen.kt`, `SharePosterRenderer.kt`, `ShareCardScreen.kt`):**
+     - Gom `saveBitmapToGallery`, `createShareImageUri` và `decodeSampledFile` vào `GalleryUtils` dùng chung; dựng poster `1080×1680` (có fallback `720×1120` `RGB_565` khi OOM và recycle từng bitmap) kèm nút Lưu / Chia sẻ ngay trên `WeeklyRecapScreen`.
+  6. **Chọn nhiều việc trên Hôm nay (`PhotoFeedTaskCard.kt`, `QuickNoteFeedCard.kt`, `CompletedBentoTile.kt`, `HomeBulkActionBar.kt`, `HomeScreen.kt`, `TaskRepository*.kt`):**
+     - Giữ lâu thẻ/ô để chọn nhiều việc (`LongArray` Bundle-safe + `BackHandler`), thanh thao tác nổi trên Dock để Hoàn thành, Đổi thư mục (`TaskFolderPickerDialog`) hoặc Xóa hàng loạt trong transaction Room.
+  7. **Sẵn sàng Google Play (`targetSdk = 36`, Emulator UI Tests, Store Assets):**
+     - Nâng `compileSdk = 36`, `targetSdk = 36`, AGP `8.9.1`, Gradle `8.11.1`; mở rộng unit tests (`AppSettingsRepositoryTest`, `DateTimeUtilsTest`, `TaskRepositoryImplTest`, `WeeklyRecapPosterRendererTest`, `BilingualI18nUiTest`) và `SnapTaskAppSmokeTest`; thêm `docs/privacy-policy.html`, `docs/play_store/STORE_LISTING_VI.md`, `STORE_LISTING_EN.md`, `feature_graphic_1024x500.png` và cập nhật `PRIVACY_POLICY.md`.
+- **Quy tắc cần giữ đã bảo toàn:** Room schema giữ nguyên `version = 4`, không tạo `fun` cục bộ bên trong `@Composable`, không chạm `FloatingBottomDock` / `LiquidGlass` (`useBackdrop`).
+- **Kiểm chứng:** Sẽ xác minh toàn bộ bằng `build_apk.yml`, `ui_tests.yml` (Emulator API 34) và quy trình phát hành `release.yml` trên tag `v3.9.0`.
+
+---
+
 ## 2026-12-20 · Antigravity · `v3.8.0` (`versionCode = 29`) & ghi nhận `v3.7.1` (`versionCode = 28`): hoàn thiện song ngữ toàn app, `PluralsCandidate = 0`, `rememberSaveable` & tối ưu `SnapSegmentedControl`
 
 - **Nhánh:** `main` (tiếp nối sau `78c8b3d` của `v3.7.1`).

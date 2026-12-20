@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -141,6 +142,7 @@ internal fun TaskDetailTopBar(
     isCompleted: Boolean,
     durationMinutes: Int,
     isPinned: Boolean,
+    hasBefore: Boolean = false,
     hasAfter: Boolean,
     showMenu: Boolean,
     onBack: () -> Unit,
@@ -148,6 +150,7 @@ internal fun TaskDetailTopBar(
     onShowMenuChange: (Boolean) -> Unit,
     onTogglePinned: () -> Unit,
     onOpenReminderPicker: () -> Unit,
+    onOpenBeforeCamera: () -> Unit = {},
     onOpenAfterCamera: () -> Unit,
     onOpenShareCard: () -> Unit,
     onRequestDelete: () -> Unit
@@ -303,6 +306,30 @@ internal fun TaskDetailTopBar(
                     text = {
                         Text(
                             text = stringResource(
+                                if (hasBefore) R.string.detail_retake_before_menu else R.string.detail_add_before_menu
+                            ),
+                            color = colors.text,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = SnapTaskIcons.Camera,
+                            contentDescription = null,
+                            tint = colors.text,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    onClick = {
+                        onShowMenuChange(false)
+                        onOpenBeforeCamera()
+                    }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(
                                 if (hasAfter) R.string.detail_retake_after_menu else R.string.detail_take_after_menu
                             ),
                             color = colors.text,
@@ -384,6 +411,7 @@ internal fun TaskDetailMediaSection(
     onSplitChange: (Float) -> Unit,
     isCardFlipped: Boolean,
     onToggleFlip: () -> Unit,
+    onOpenBeforeCamera: () -> Unit = {},
     onOpenAfterCamera: () -> Unit,
     onOpenFullscreen: (showingAfter: Boolean) -> Unit
 ) {
@@ -550,6 +578,64 @@ internal fun TaskDetailMediaSection(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(14.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+    } else {
+        val addBeforeInteraction = remember { MutableInteractionSource() }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 60.dp)
+                .liquidGlass(
+                    shape = RoundedCornerShape(22.dp),
+                    tone = GlassTone.Neutral,
+                    interactionSource = addBeforeInteraction,
+                    pressedScale = 0.97f,
+                    useBackdrop = false
+                )
+                .clickable(
+                    interactionSource = addBeforeInteraction,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onOpenBeforeCamera
+                )
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(colors.flash.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = SnapTaskIcons.Camera,
+                    contentDescription = null,
+                    tint = colors.flash,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.detail_add_before_cta),
+                    color = colors.text,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = stringResource(R.string.detail_add_before_subtitle),
+                    color = colors.textSecondary,
+                    fontSize = 12.sp
+                )
+            }
+            Icon(
+                imageVector = SnapTaskIcons.ChevronRight,
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(16.dp)
             )
         }
         Spacer(modifier = Modifier.height(14.dp))

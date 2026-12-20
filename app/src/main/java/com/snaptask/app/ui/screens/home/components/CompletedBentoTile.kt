@@ -1,9 +1,11 @@
 package com.snaptask.app.ui.screens.home.components
 
 import com.snaptask.app.util.FileUtils
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,12 +58,16 @@ import java.io.File
 /**
  * Completed 2-column Bento tile harmonized with the full-bleed rounded photo aesthetic of the preview.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CompletedBentoTile(
     task: Task,
     onClick: () -> Unit,
     onReopen: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSelectionMode: Boolean = false,
+    isSelected: Boolean = false,
+    onLongClick: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
@@ -86,14 +92,19 @@ fun CompletedBentoTile(
                 .clip(tileShape)
                 .background(colors.elevated)
                 .border(
-                    width = 1.dp,
-                    color = if (colors.isDark) Color(0x1AFFFFFF) else Color(0x1614100C),
+                    width = if (isSelected) 2.5.dp else 1.dp,
+                    color = when {
+                        isSelected -> colors.flash
+                        colors.isDark -> Color(0x1AFFFFFF)
+                        else -> Color(0x1614100C)
+                    },
                     shape = tileShape
                 )
-                .clickable(
+                .combinedClickable(
                     interactionSource = interaction,
                     indication = null,
-                    onClick = onClick
+                    onClick = onClick,
+                    onLongClick = onLongClick
                 )
         ) {
             if (hasBefore && hasAfter) {
@@ -184,32 +195,39 @@ fun CompletedBentoTile(
                     Spacer(modifier = Modifier.size(1.dp))
                 }
 
-                val reopenInteraction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .liquidGlass(
-                            shape = CircleShape,
-                            tone = GlassTone.Success,
-                            interactionSource = reopenInteraction,
-                            pressedScale = 0.92f,
-                            useBackdrop = false
-                        )
-                        .clickable(
-                            interactionSource = reopenInteraction,
-                            indication = null,
-                            role = Role.Button,
-                            onClickLabel = stringResource(R.string.action_reopen_task),
-                            onClick = onReopen
-                        )
-                        .padding(horizontal = 9.dp, vertical = 3.5.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.status_done_pill),
-                        color = Color(0xFFFFFDF9),
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.ExtraBold
+                if (isSelectionMode) {
+                    SelectionCheckBadge(
+                        isSelected = isSelected,
+                        size = 24.dp
                     )
+                } else {
+                    val reopenInteraction = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.Success,
+                                interactionSource = reopenInteraction,
+                                pressedScale = 0.92f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = reopenInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClickLabel = stringResource(R.string.action_reopen_task),
+                                onClick = onReopen
+                            )
+                            .padding(horizontal = 9.dp, vertical = 3.5.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.status_done_pill),
+                            color = Color(0xFFFFFDF9),
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
                 }
             }
 
@@ -254,11 +272,16 @@ fun CompletedBentoTile(
                 .pressScale(interaction, pressedScale = 0.97f)
                 .clip(tileShape)
                 .background(colors.surface)
-                .border(1.dp, colors.border, tileShape)
-                .clickable(
+                .border(
+                    width = if (isSelected) 2.5.dp else 1.dp,
+                    color = if (isSelected) colors.flash else colors.border,
+                    shape = tileShape
+                )
+                .combinedClickable(
                     interactionSource = interaction,
                     indication = null,
-                    onClick = onClick
+                    onClick = onClick,
+                    onLongClick = onLongClick
                 )
                 .padding(12.dp),
             verticalArrangement = Arrangement.SpaceBetween
@@ -274,32 +297,39 @@ fun CompletedBentoTile(
                     tint = colors.textMuted,
                     modifier = Modifier.size(16.dp)
                 )
-                val reopenNoteInteraction = remember { MutableInteractionSource() }
-                Box(
-                    modifier = Modifier
-                        .liquidGlass(
-                            shape = CircleShape,
-                            tone = GlassTone.Success,
-                            interactionSource = reopenNoteInteraction,
-                            pressedScale = 0.92f,
-                            useBackdrop = false
-                        )
-                        .clickable(
-                            interactionSource = reopenNoteInteraction,
-                            indication = null,
-                            role = Role.Button,
-                            onClickLabel = stringResource(R.string.action_reopen_task),
-                            onClick = onReopen
-                        )
-                        .padding(horizontal = 9.dp, vertical = 3.5.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.status_done_pill),
-                        color = colors.done,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.ExtraBold
+                if (isSelectionMode) {
+                    SelectionCheckBadge(
+                        isSelected = isSelected,
+                        size = 24.dp
                     )
+                } else {
+                    val reopenNoteInteraction = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.Success,
+                                interactionSource = reopenNoteInteraction,
+                                pressedScale = 0.92f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = reopenNoteInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClickLabel = stringResource(R.string.action_reopen_task),
+                                onClick = onReopen
+                            )
+                            .padding(horizontal = 9.dp, vertical = 3.5.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.status_done_pill),
+                            color = colors.done,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
                 }
             }
 

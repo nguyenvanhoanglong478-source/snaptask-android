@@ -89,7 +89,8 @@ fun CameraAfterProofScreen(
     task: Task,
     onProofCaptured: (afterImagePath: String, completionCaption: String) -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    captureBeforeOnly: Boolean = false
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
@@ -256,7 +257,7 @@ fun CameraAfterProofScreen(
     val handleSave: () -> Unit = save@{
         val finalPath = capturedPhotoPath ?: return@save
         isPhotoSaved = true
-        onProofCaptured(finalPath, completionCaption.trim())
+        onProofCaptured(finalPath, if (captureBeforeOnly) "" else completionCaption.trim())
     }
 
     val configuration = LocalConfiguration.current
@@ -352,6 +353,7 @@ fun CameraAfterProofScreen(
                     cameraState = cameraState,
                     hasCameraPermission = hasCameraPermission,
                     cameraController = cameraController,
+                    captureBeforeOnly = captureBeforeOnly,
                     onClose = handleClose
                 )
 
@@ -360,7 +362,8 @@ fun CameraAfterProofScreen(
                     hasCameraPermission = hasCameraPermission,
                     cameraController = cameraController,
                     viewfinderBackdrop = viewfinderBackdrop,
-                    beforeFile = beforeFile,
+                    beforeFile = if (captureBeforeOnly) null else beforeFile,
+                    captureBeforeOnly = captureBeforeOnly,
                     showGhostBeforeOverlay = showGhostBeforeOverlay,
                     onToggleGhost = { showGhostBeforeOverlay = !showGhostBeforeOverlay },
                     capturedPhotoPath = capturedPhotoPath,
@@ -387,12 +390,15 @@ fun CameraAfterProofScreen(
                             cameraController = cameraController,
                             hasCameraPermission = hasCameraPermission,
                             isBusy = isBusy,
+                            filePrefix = if (captureBeforeOnly) "before_raw_" else "proof_raw_",
+                            captureBeforeOnly = captureBeforeOnly,
                             onOpenGalleryPicker = openGalleryPicker,
                             onPhotoCaptured = handlePhotoCaptured
                         )
                     } else {
                         CameraAfterProofCapturedActions(
                             isBusy = isBusy,
+                            captureBeforeOnly = captureBeforeOnly,
                             onRetake = discardUnsavedPhoto,
                             onSave = handleSave,
                             onOpenGalleryPicker = openGalleryPicker
@@ -427,6 +433,7 @@ internal fun CameraAfterProofViewfinderFrame(
     cameraController: CameraXSessionController,
     viewfinderBackdrop: LiquidGlassBackdropState,
     beforeFile: File?,
+    captureBeforeOnly: Boolean = false,
     showGhostBeforeOverlay: Boolean,
     onToggleGhost: () -> Unit,
     capturedPhotoPath: String?,
@@ -574,12 +581,14 @@ internal fun CameraAfterProofViewfinderFrame(
                     )
                 }
             } else {
-                CameraAfterProofDoneBadge()
+                CameraAfterProofDoneBadge(captureBeforeOnly = captureBeforeOnly)
 
-                CameraAfterProofCaptionPill(
-                    completionCaption = completionCaption,
-                    onCaptionChange = onCaptionChange
-                )
+                if (!captureBeforeOnly) {
+                    CameraAfterProofCaptionPill(
+                        completionCaption = completionCaption,
+                        onCaptionChange = onCaptionChange
+                    )
+                }
             }
         }
 

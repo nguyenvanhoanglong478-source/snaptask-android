@@ -74,7 +74,8 @@ object SnapMotion {
 
     private val CAMERA_SCREENS = setOf(
         ScreenState.CAMERA_CREATOR,
-        ScreenState.CAMERA_AFTER_PROOF
+        ScreenState.CAMERA_AFTER_PROOF,
+        ScreenState.CAMERA_BEFORE_REPLACE
     )
 
     /**

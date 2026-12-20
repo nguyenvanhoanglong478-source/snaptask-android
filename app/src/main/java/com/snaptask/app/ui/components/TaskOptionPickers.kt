@@ -43,6 +43,7 @@ import androidx.compose.ui.window.Dialog
 import com.snaptask.app.R
 import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.data.preferences.FolderNames
+import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -392,6 +393,148 @@ fun TaskPriorityPickerDialog(
                                 imageVector = SnapTaskIcons.Check,
                                 contentDescription = null,
                                 tint = if (isHigh) colors.urgent else selectedColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TaskRepeatPickerDialog(
+    selectedRepeat: RepeatCadence,
+    onSelectRepeat: (RepeatCadence) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.snapColors
+    val selectedColor = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(colors.bg)
+                .border(1.dp, colors.border, RoundedCornerShape(26.dp))
+                .padding(20.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.picker_repeat_title),
+                        color = colors.text,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.picker_repeat_subtitle),
+                        color = colors.textSecondary,
+                        fontSize = 12.sp
+                    )
+                }
+                RoundIconButton(
+                    icon = SnapTaskIcons.Close,
+                    contentDescription = stringResource(R.string.action_cancel),
+                    onClick = onDismiss,
+                    size = 34.dp,
+                    iconSize = 16.dp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 390.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                RepeatCadence.entries.forEach { cadence ->
+                    val isSelected = cadence == selectedRepeat
+                    val rowInteraction = remember { MutableInteractionSource() }
+                    val tone = if (isSelected) GlassTone.Selected else GlassTone.Neutral
+                    val accent = if (isSelected) selectedColor else colors.textSecondary
+                    val titleRes = when (cadence) {
+                        RepeatCadence.NONE -> R.string.repeat_none_option
+                        RepeatCadence.DAILY -> R.string.repeat_daily
+                        RepeatCadence.WEEKDAYS -> R.string.repeat_weekdays_badge
+                        RepeatCadence.EVERY_3_DAYS -> R.string.repeat_every_3_days_badge
+                        RepeatCadence.WEEKLY -> R.string.repeat_weekly
+                        RepeatCadence.MONTHLY -> R.string.repeat_monthly
+                    }
+                    val descRes = when (cadence) {
+                        RepeatCadence.NONE -> R.string.repeat_none_desc
+                        RepeatCadence.DAILY -> R.string.repeat_daily_desc
+                        RepeatCadence.WEEKDAYS -> R.string.repeat_weekdays_desc
+                        RepeatCadence.EVERY_3_DAYS -> R.string.repeat_every_3_days_desc
+                        RepeatCadence.WEEKLY -> R.string.repeat_weekly_desc
+                        RepeatCadence.MONTHLY -> R.string.repeat_monthly_desc
+                    }
+                    val titleColor by animateColorAsState(
+                        targetValue = if (isSelected) selectedColor else colors.text,
+                        animationSpec = tween(150),
+                        label = "RepeatPickerTxt"
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .semantics { this.selected = isSelected }
+                            .liquidGlass(
+                                shape = RoundedCornerShape(16.dp),
+                                tone = tone,
+                                interactionSource = rowInteraction,
+                                pressedScale = 0.96f,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = rowInteraction,
+                                indication = null,
+                                role = Role.RadioButton
+                            ) {
+                                onSelectRepeat(cadence)
+                                onDismiss()
+                            }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = SnapTaskIcons.Repeat,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(titleRes),
+                                color = titleColor,
+                                fontSize = 14.sp,
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(descRes),
+                                color = colors.textSecondary,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp
+                            )
+                        }
+                        if (isSelected) {
+                            Icon(
+                                imageVector = SnapTaskIcons.Check,
+                                contentDescription = null,
+                                tint = selectedColor,
                                 modifier = Modifier.size(18.dp)
                             )
                         }

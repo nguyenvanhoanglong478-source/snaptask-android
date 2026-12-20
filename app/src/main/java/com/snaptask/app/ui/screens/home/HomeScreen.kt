@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -8,6 +9,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -78,13 +82,17 @@ import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.LocalBackdropInvalidator
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.SnapMotion
+import com.snaptask.app.ui.components.TaskFolderPickerDialog
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.screens.home.components.BackupReminderBanner
 import com.snaptask.app.ui.screens.home.components.CompletedBentoTile
 import com.snaptask.app.ui.screens.home.components.CompletionProofBottomSheet
 import com.snaptask.app.ui.screens.home.components.FeedEmptyCard
+import com.snaptask.app.ui.screens.home.components.HomeBulkActionBar
+import com.snaptask.app.ui.screens.home.components.HomeBulkDeleteDialog
 import com.snaptask.app.ui.screens.home.components.HomeHeader
+import com.snaptask.app.ui.screens.home.components.HomeSelectionTopBar
 import com.snaptask.app.ui.screens.home.components.PhotoFeedTaskCard
 import com.snaptask.app.ui.screens.home.components.QuickNoteBottomSheet
 import com.snaptask.app.ui.screens.home.components.QuickNoteFeedCard
@@ -143,7 +151,12 @@ fun HomeScreen(
     onOpenCalendar: (Long) -> Unit,
     onOpenRecap: () -> Unit,
     onOpenFolders: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    openQuickNoteSignal: Int = 0,
+    onConsumeQuickNoteSignal: () -> Unit = {},
+    onBulkComplete: (List<Task>) -> Unit = {},
+    onBulkMoveFolder: (List<Task>, String) -> Unit = { _, _ -> },
+    onBulkDelete: (List<Task>) -> Unit = {}
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
@@ -161,6 +174,41 @@ fun HomeScreen(
     }
     var proofTargetTask by remember { mutableStateOf<Task?>(null) }
     var showQuickNoteSheet by rememberSaveable { mutableStateOf(false) }
+    var selectedTaskIdsArray by rememberSaveable { mutableStateOf(LongArray(0)) }
+    val selectedIdSet = remember(selectedTaskIdsArray) { selectedTaskIdsArray.toSet() }
+    val isSelectionMode = selectedIdSet.isNotEmpty()
+    var showBulkMoveDialog by rememberSaveable { mutableStateOf(false) }
+    var showBulkDeleteConfirm by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(openQuickNoteSignal) {
+        if (openQuickNoteSignal > 0) {
+            showQuickNoteSheet = true
+            onConsumeQuickNoteSignal()
+        }
+    }
+
+    LaunchedEffect(tasks) {
+        if (selectedTaskIdsArray.isNotEmpty()) {
+            val validIds = tasks.map { it.id }.toSet()
+            val pruned = selectedTaskIdsArray.filter { it in validIds }.toLongArray()
+            if (pruned.size != selectedTaskIdsArray.size) {
+                selectedTaskIdsArray = pruned
+            }
+        }
+    }
+
+    BackHandler(enabled = isSelectionMode) {
+        selectedTaskIdsArray = LongArray(0)
+    }
+
+    val toggleSelection: (Long) -> Unit = { id ->
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        selectedTaskIdsArray = if (id in selectedIdSet) {
+            selectedTaskIdsArray.filter { it != id }.toLongArray()
+        } else {
+            selectedTaskIdsArray + id
+        }
+    }
 
     var stampedTaskId by remember { mutableLongStateOf(-1L) }
     val stampScale = remember { Animatable(0f) }
@@ -364,6 +412,12 @@ fun HomeScreen(
         defaultHeaderHeightDp
     }
     val selectedChipTextColor = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
+    val selectedTasksList = remember(tasks, selectedIdSet) {
+        tasks.filter { it.id in selectedIdSet }
+    }
+    val visibleSelectableTasks = remember(visibleOpenTasks, visibleCompletedGrid) {
+        visibleOpenTasks + visibleCompletedGrid
+    }
 
     Box(
         modifier = modifier
@@ -378,7 +432,7 @@ fun HomeScreen(
                 .align(Alignment.TopCenter),
             contentPadding = PaddingValues(
                 top = stickyHeaderHeightDp + 6.dp,
-                bottom = 112.dp
+                bottom = if (isSelectionMode) 172.dp else 112.dp
             )
         ) {
             if (showBackupReminder && !isLoading) {
@@ -456,7 +510,12 @@ fun HomeScreen(
                                 nowMillis = nowBucketMillis,
                                 isStamped = stampedTaskId == task.id,
                                 stampScaleProvider = { if (stampedTaskId == task.id) stampScale.value else 0f },
-                                onCardClick = { onTaskClick(task) },
+                                isSelectionMode = isSelectionMode,
+                                isSelected = task.id in selectedIdSet,
+                                onCardClick = {
+                                    if (isSelectionMode) toggleSelection(task.id) else onTaskClick(task)
+                                },
+                                onLongClick = { toggleSelection(task.id) },
                                 onCompleteClick = { triggerDoneStamp(task) }
                             )
                         } else {
@@ -464,7 +523,12 @@ fun HomeScreen(
                                 task = task,
                                 folder = folderMatch,
                                 nowMillis = nowBucketMillis,
-                                onCardClick = { onTaskClick(task) },
+                                isSelectionMode = isSelectionMode,
+                                isSelected = task.id in selectedIdSet,
+                                onCardClick = {
+                                    if (isSelectionMode) toggleSelection(task.id) else onTaskClick(task)
+                                },
+                                onLongClick = { toggleSelection(task.id) },
                                 onFolderClick = onOpenFolders,
                                 onCompleteClick = { triggerDoneStamp(task) }
                             )
@@ -538,7 +602,12 @@ fun HomeScreen(
                         ) {
                             CompletedBentoTile(
                                 task = rowTasks[0],
-                                onClick = { onTaskClick(rowTasks[0]) },
+                                isSelectionMode = isSelectionMode,
+                                isSelected = rowTasks[0].id in selectedIdSet,
+                                onClick = {
+                                    if (isSelectionMode) toggleSelection(rowTasks[0].id) else onTaskClick(rowTasks[0])
+                                },
+                                onLongClick = { toggleSelection(rowTasks[0].id) },
                                 onReopen = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onToggleTaskStatus(rowTasks[0])
@@ -548,7 +617,12 @@ fun HomeScreen(
                             if (rowTasks.size > 1) {
                                 CompletedBentoTile(
                                     task = rowTasks[1],
-                                    onClick = { onTaskClick(rowTasks[1]) },
+                                    isSelectionMode = isSelectionMode,
+                                    isSelected = rowTasks[1].id in selectedIdSet,
+                                    onClick = {
+                                        if (isSelectionMode) toggleSelection(rowTasks[1].id) else onTaskClick(rowTasks[1])
+                                    },
+                                    onLongClick = { toggleSelection(rowTasks[1].id) },
                                     onReopen = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         onToggleTaskStatus(rowTasks[1])
@@ -594,25 +668,42 @@ fun HomeScreen(
                     .widthIn(max = 680.dp)
                     .fillMaxWidth()
             ) {
-            HomeHeader(
-                nowMillis = nowBucketMillis,
-                isDarkTheme = isDarkTheme,
-                isSearchOpen = isSearchOpen,
-                onToggleSearch = {
-                    if (isSearchOpen) {
-                        searchQuery = ""
-                        isSearchOpen = false
-                    } else {
-                        isSearchOpen = true
-                    }
-                },
-                onOpenCalendar = onOpenCalendar,
-                onToggleTheme = onToggleTheme,
-                onOpenRecap = onOpenRecap,
-                doneTodayCount = completedToday.size,
-                totalTodayCount = completedToday.size + openTasks.size,
-                currentStreakDays = currentStreakDays
-            )
+            if (isSelectionMode) {
+                val allVisibleSelected = visibleSelectableTasks.isNotEmpty() &&
+                    visibleSelectableTasks.all { it.id in selectedIdSet }
+                HomeSelectionTopBar(
+                    selectedCount = selectedIdSet.size,
+                    allSelected = allVisibleSelected,
+                    onToggleSelectAll = {
+                        selectedTaskIdsArray = if (allVisibleSelected) {
+                            LongArray(0)
+                        } else {
+                            visibleSelectableTasks.map { it.id }.toLongArray()
+                        }
+                    },
+                    onExitSelection = { selectedTaskIdsArray = LongArray(0) }
+                )
+            } else {
+                HomeHeader(
+                    nowMillis = nowBucketMillis,
+                    isDarkTheme = isDarkTheme,
+                    isSearchOpen = isSearchOpen,
+                    onToggleSearch = {
+                        if (isSearchOpen) {
+                            searchQuery = ""
+                            isSearchOpen = false
+                        } else {
+                            isSearchOpen = true
+                        }
+                    },
+                    onOpenCalendar = onOpenCalendar,
+                    onToggleTheme = onToggleTheme,
+                    onOpenRecap = onOpenRecap,
+                    doneTodayCount = completedToday.size,
+                    totalTodayCount = completedToday.size + openTasks.size,
+                    currentStreakDays = currentStreakDays
+                )
+            }
 
             AnimatedVisibility(
                 visible = isSearchOpen,
@@ -855,6 +946,27 @@ fun HomeScreen(
             }
             }
         }
+
+        AnimatedVisibility(
+            visible = isSelectionMode,
+            enter = fadeIn(tween(150)) + slideInVertically(tween(180)) { it / 2 },
+            exit = fadeOut(tween(110)) + slideOutVertically(tween(140)) { it / 2 },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = 104.dp)
+        ) {
+            HomeBulkActionBar(
+                hasOpenSelected = selectedTasksList.any { !it.isCompleted },
+                onBulkComplete = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onBulkComplete(selectedTasksList)
+                    selectedTaskIdsArray = LongArray(0)
+                },
+                onOpenMoveFolder = { showBulkMoveDialog = true },
+                onRequestDelete = { showBulkDeleteConfirm = true }
+            )
+        }
     }
 
     val targetForProof = proofTargetTask
@@ -884,6 +996,36 @@ fun HomeScreen(
                 onSaveQuickNote(created)
             },
             folders = folders
+        )
+    }
+
+    if (showBulkMoveDialog && isSelectionMode) {
+        TaskFolderPickerDialog(
+            folders = folders,
+            selectedFolderName = "",
+            onSelectFolder = { chosen ->
+                onBulkMoveFolder(selectedTasksList, chosen.name)
+                selectedTaskIdsArray = LongArray(0)
+                showBulkMoveDialog = false
+            },
+            onManageFolders = {
+                showBulkMoveDialog = false
+                selectedTaskIdsArray = LongArray(0)
+                onOpenFolders()
+            },
+            onDismiss = { showBulkMoveDialog = false }
+        )
+    }
+
+    if (showBulkDeleteConfirm && isSelectionMode) {
+        HomeBulkDeleteDialog(
+            selectedCount = selectedTasksList.size,
+            onConfirmDelete = {
+                onBulkDelete(selectedTasksList)
+                selectedTaskIdsArray = LongArray(0)
+                showBulkDeleteConfirm = false
+            },
+            onDismiss = { showBulkDeleteConfirm = false }
         )
     }
 }

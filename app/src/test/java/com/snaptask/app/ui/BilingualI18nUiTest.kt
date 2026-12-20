@@ -11,15 +11,23 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import com.snaptask.app.data.preferences.AppLanguage
+import com.snaptask.app.data.preferences.AppSettings
 import com.snaptask.app.data.preferences.CustomFolder
+import com.snaptask.app.data.preferences.PhotoQualityPreset
+import com.snaptask.app.data.preferences.RepeatCadence
+import com.snaptask.app.data.preferences.StartDestination
 import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.components.DockTab
 import com.snaptask.app.ui.components.FloatingBottomDock
 import com.snaptask.app.ui.components.SnapSegmentedControl
 import com.snaptask.app.ui.components.TaskFolderPickerDialog
 import com.snaptask.app.ui.components.TaskPriorityPickerDialog
+import com.snaptask.app.ui.components.TaskRepeatPickerDialog
+import com.snaptask.app.ui.screens.folders.AppSettingsSection
 import com.snaptask.app.ui.screens.home.components.BackupReminderBanner
 import com.snaptask.app.ui.screens.home.components.FeedEmptyCard
+import com.snaptask.app.ui.screens.home.components.HomeBulkActionBar
 import com.snaptask.app.ui.screens.home.components.HomeHeader
 import com.snaptask.app.ui.theme.SnapTaskTheme
 import com.snaptask.app.util.BackupAuthException
@@ -181,5 +189,63 @@ class BilingualI18nUiTest {
         composeRule.onNodeWithText("Low").assertIsDisplayed()
         composeRule.onNodeWithText("Medium").assertIsDisplayed()
         composeRule.onNodeWithText("High").assertIsDisplayed()
+    }
+
+    @Test
+    fun englishLocale_rendersRepeatPickerDialog() {
+        var selectedRepeat: RepeatCadence? = null
+        composeRule.setContent {
+            SnapTaskTheme(darkTheme = false) {
+                TaskRepeatPickerDialog(
+                    selectedRepeat = RepeatCadence.WEEKDAYS,
+                    onSelectRepeat = { selectedRepeat = it },
+                    onDismiss = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Repeat schedule").assertIsDisplayed()
+        composeRule.onNodeWithText("Weekdays").assertIsDisplayed()
+        composeRule.onNodeWithText("Monthly").performScrollTo().performClick()
+        assertEquals(RepeatCadence.MONTHLY, selectedRepeat)
+    }
+
+    @Test
+    fun englishLocale_rendersAppSettingsAndBulkActionBar() {
+        composeRule.setContent {
+            SnapTaskTheme(darkTheme = false) {
+                androidx.compose.foundation.layout.Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    AppSettingsSection(
+                        appSettings = AppSettings(
+                            language = AppLanguage.EN,
+                            startDestination = StartDestination.HOME,
+                            hapticsEnabled = true,
+                            photoQuality = PhotoQualityPreset.BALANCED,
+                            defaultSnoozeMinutes = 30
+                        ),
+                        themeMode = SnapTaskViewModel.THEME_SYSTEM,
+                        onSelectThemeMode = {},
+                        onSelectAppLanguage = {},
+                        onSelectStartDestination = {},
+                        onToggleHaptics = {},
+                        onSelectPhotoQuality = {},
+                        onSelectDefaultSnoozeMinutes = {}
+                    )
+                    HomeBulkActionBar(
+                        hasOpenSelected = true,
+                        onBulkComplete = {},
+                        onOpenMoveFolder = {},
+                        onRequestDelete = {}
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("APP SETTINGS").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Saved photo quality").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Haptic feedback").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Move folder").performScrollTo().assertIsDisplayed()
     }
 }

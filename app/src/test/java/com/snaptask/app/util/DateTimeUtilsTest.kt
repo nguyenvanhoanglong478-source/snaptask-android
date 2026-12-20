@@ -203,4 +203,36 @@ class DateTimeUtilsTest {
             DateTimeUtils.computeNextRepeatMillis(base, RepeatCadence.DAILY, now)
         )
     }
+
+    @Test
+    fun `computeNextRepeatMillis WEEKDAYS skips Saturday and Sunday`() {
+        // 2026-06-19 is a Friday -> next weekday must be Monday 2026-06-22
+        val friday = localMillis(2026, Calendar.JUNE, 19, 8, 30)
+        assertEquals(
+            localMillis(2026, Calendar.JUNE, 22, 8, 30),
+            DateTimeUtils.computeNextRepeatMillis(friday, RepeatCadence.WEEKDAYS, friday)
+        )
+        // Monday 2026-06-15 -> Tuesday 2026-06-16
+        val monday = localMillis(2026, Calendar.JUNE, 15, 8, 30)
+        assertEquals(
+            localMillis(2026, Calendar.JUNE, 16, 8, 30),
+            DateTimeUtils.computeNextRepeatMillis(monday, RepeatCadence.WEEKDAYS, monday)
+        )
+    }
+
+    @Test
+    fun `computeNextRepeatMillis MONTHLY preserves day or clamps cleanly at short month ends`() {
+        val jan31 = localMillis(2026, Calendar.JANUARY, 31, 9, 15)
+        val febExpected = localMillis(2026, Calendar.FEBRUARY, 28, 9, 15)
+        assertEquals(
+            febExpected,
+            DateTimeUtils.computeNextRepeatMillis(jan31, RepeatCadence.MONTHLY, jan31)
+        )
+
+        val june15 = localMillis(2026, Calendar.JUNE, 15, 9, 15)
+        assertEquals(
+            localMillis(2026, Calendar.JULY, 15, 9, 15),
+            DateTimeUtils.computeNextRepeatMillis(june15, RepeatCadence.MONTHLY, june15)
+        )
+    }
 }

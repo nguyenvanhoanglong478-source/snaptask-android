@@ -113,10 +113,20 @@
     <string name="color_slate">Mực đá</string>
 
     <string name="repeat_none">Lặp lại</string>
+    <string name="repeat_none_option">Không lặp lại</string>
+    <string name="repeat_none_desc">Chỉ thực hiện một lần theo lịch đã đặt.</string>
     <string name="repeat_daily">Hằng ngày</string>
+    <string name="repeat_daily_desc">Tự tạo lại mỗi ngày sau khi hoàn thành.</string>
+    <string name="repeat_weekdays">T2 - T6</string>
+    <string name="repeat_weekdays_badge">Ngày làm việc</string>
+    <string name="repeat_weekdays_desc">Lặp từ thứ Hai đến thứ Sáu, bỏ qua cuối tuần.</string>
     <string name="repeat_every_3_days">3 ngày</string>
     <string name="repeat_every_3_days_badge">Mỗi 3 ngày</string>
+    <string name="repeat_every_3_days_desc">Tạo lại mỗi 3 ngày để giữ nhịp đều đặn.</string>
     <string name="repeat_weekly">Hằng tuần</string>
+    <string name="repeat_weekly_desc">Lặp vào đúng ngày này mỗi tuần.</string>
+    <string name="repeat_monthly">Hằng tháng</string>
+    <string name="repeat_monthly_desc">Lặp vào cùng ngày mỗi tháng.</string>
 
     <string name="dock_today">Hôm nay</string>
     <string name="dock_calendar">Lịch &amp; Nhiệt độ</string>
@@ -302,7 +312,7 @@
 
     <string name="notif_stopped_alarm">Đã tắt chuông báo thức!</string>
     <string name="notif_completed_task">Đã hoàn thành công việc!</string>
-    <string name="notif_snoozed_10m">Sẽ nhắc lại sau 10 phút!</string>
+    <string name="notif_snoozed_duration">Sẽ nhắc lại sau %1$s!</string>
     <string name="notif_channel_reminder_name">Nhắc nhở công việc</string>
     <string name="notif_channel_reminder_desc">Thông báo nhắc nhở nhẹ nhàng về các nhiệm vụ cần thực hiện</string>
     <string name="notif_channel_alarm_name">Chuông báo thức công việc</string>
@@ -315,9 +325,9 @@
     <string name="notif_summary_alarm">Báo thức công việc</string>
     <string name="notif_summary_reminder">Nhiệm vụ SnapTask</string>
     <string name="notif_action_stop_alarm">Tắt chuông</string>
-    <string name="notif_action_snooze_10m">Báo lại 10p</string>
+    <string name="notif_action_snooze_mins">Báo lại %1$dp</string>
+    <string name="notif_action_snooze_hours">Báo lại %1$dg</string>
     <string name="notif_action_complete_quick">Hoàn thành nhanh</string>
-    <string name="notif_action_snooze_later_10m">Báo lại sau 10p</string>
 
     <string name="perm_notifications_off">Thông báo đang tắt. Bạn có thể bật lại trong Cài đặt.</string>
     <string name="perm_camera_required">Cần cấp quyền máy ảnh để chụp ảnh việc cần làm</string>
@@ -565,4 +575,69 @@
     <string name="widget_next_up_caps">TIẾP THEO</string>
     <string name="widget_no_next_tasks">Không có việc chờ tiếp theo</string>
     <string name="widget_select_complete_cd">Chọn hoàn thành</string>
+
+    <string name="settings_section_title">CÀI ĐẶT ỨNG DỤNG</string>
+    <string name="settings_theme_label">Giao diện</string>
+    <string name="settings_theme_system">Tự động</string>
+    <string name="settings_theme_light">Sáng</string>
+    <string name="settings_theme_dark">Tối</string>
+    <string name="settings_language_label">Ngôn ngữ</string>
+    <string name="settings_lang_system">Theo máy</string>
+    <string name="settings_lang_vi">Tiếng Việt</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_start_screen_label">Màn hình khởi động</string>
+    <string name="settings_start_camera">Máy ảnh</string>
+    <string name="settings_start_home">Hôm nay</string>
+    <string name="settings_photo_quality_label">Chất lượng ảnh lưu</string>
+    <string name="settings_photo_quality_desc">Chọn mức nén WebP cân bằng dung lượng và độ nét</string>
+    <string name="settings_quality_compact">Gọn</string>
+    <string name="settings_quality_balanced">Cân bằng</string>
+    <string name="settings_quality_high">Nét</string>
+    <string name="settings_snooze_label">Báo lại mặc định</string>
+    <string name="settings_snooze_10m">10 phút</string>
+    <string name="settings_snooze_30m">30 phút</string>
+    <string name="settings_snooze_1h">1 giờ</string>
+    <string name="settings_haptics_label">Phản hồi rung</string>
+    <string name="settings_haptics_subtitle">Rung nhẹ khi chạm nút và hoàn thành việc</string>
+    <string name="settings_haptics_cd">Bật hoặc tắt phản hồi rung</string>
+
+    <string name="picker_repeat_title">Chu kỳ lặp lại</string>
+    <string name="picker_repeat_subtitle">Tự động tạo lại công việc mới sau khi xong</string>
+
+    <string name="before_header_title">CHỤP / ĐỔI ẢNH TRƯỚC</string>
+    <string name="before_save_btn">Lưu ảnh Trước</string>
+    <string name="cam_shutter_cd">Chụp ảnh</string>
+    <string name="detail_add_before_menu">Thêm ảnh TRƯỚC</string>
+    <string name="detail_retake_before_menu">Chụp lại ảnh TRƯỚC</string>
+    <string name="detail_add_before_cta">Thêm ảnh hiện trạng (TRƯỚC)</string>
+    <string name="detail_add_before_subtitle">Chụp hoặc chọn ảnh từ thư viện cho việc này</string>
+    <string name="vm_updated_before_photo">Đã cập nhật ảnh Trước!</string>
+
+    <string name="shortcut_camera_short">Chụp việc</string>
+    <string name="shortcut_camera_long">Chụp nhanh công việc mới</string>
+    <string name="shortcut_note_short">Ghi chú</string>
+    <string name="shortcut_note_long">Tạo nhanh ghi chú chữ</string>
+    <string name="shortcut_today_short">Hôm nay</string>
+    <string name="shortcut_today_long">Mở danh sách việc hôm nay</string>
+    <string name="tile_snap_camera_label">Chụp SnapTask</string>
+
+    <string name="recap_stat_streak">chuỗi hiện tại</string>
+    <string name="recap_save_poster">Lưu poster</string>
+    <string name="recap_share_poster">Chia sẻ tuần</string>
+    <string name="recap_share_chooser">Chia sẻ tổng kết tuần</string>
+    <string name="recap_poster_footer">Ghi lại từng bước tiến mỗi ngày cùng SnapTask</string>
+
+    <plurals name="home_selected_count">
+        <item quantity="other">Đã chọn %1$d</item>
+    </plurals>
+    <string name="home_select_all">Chọn tất cả</string>
+    <string name="home_clear_selection">Bỏ chọn</string>
+    <string name="bulk_move_folder">Đổi thư mục</string>
+    <plurals name="bulk_delete_confirm_title">
+        <item quantity="other">Xóa %1$d việc đã chọn?</item>
+    </plurals>
+    <string name="bulk_delete_confirm_body">Thao tác này sẽ xóa các công việc và ảnh đính kèm của chúng khỏi thiết bị.</string>
+    <string name="vm_bulk_completed">Đã hoàn thành %1$s!</string>
+    <string name="vm_bulk_moved">Đã chuyển %1$s sang “%2$s”.</string>
+    <string name="vm_bulk_deleted">Đã xóa %1$s.</string>
 </resources>

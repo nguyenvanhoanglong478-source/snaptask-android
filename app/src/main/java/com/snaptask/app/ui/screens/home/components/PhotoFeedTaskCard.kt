@@ -3,9 +3,11 @@ package com.snaptask.app.ui.screens.home.components
 import android.content.Context
 import com.snaptask.app.R
 import com.snaptask.app.util.FileUtils
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,6 +72,7 @@ private val DEFAULT_FOLDER_VERMILION = 0xFFCC321B
  * vibrant 196dp editorial frame with subtle bottom scrim, top-left translucent folder pill,
  * top-right urgent/overdue badge, crisp white title + schedule meta, and tactile Liquid Glass check.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PhotoFeedTaskCard(
     task: Task,
@@ -80,7 +83,10 @@ fun PhotoFeedTaskCard(
     stampScaleProvider: () -> Float,
     onCardClick: () -> Unit,
     onCompleteClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSelectionMode: Boolean = false,
+    isSelected: Boolean = false,
+    onLongClick: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
@@ -160,14 +166,19 @@ fun PhotoFeedTaskCard(
             .clip(cardShape)
             .background(colors.elevated)
             .border(
-                width = 1.dp,
-                color = if (colors.isDark) Color(0x1AFFFFFF) else Color(0x1614100C),
+                width = if (isSelected) 2.5.dp else 1.dp,
+                color = when {
+                    isSelected -> colors.flash
+                    colors.isDark -> Color(0x1AFFFFFF)
+                    else -> Color(0x1614100C)
+                },
                 shape = cardShape
             )
-            .clickable(
+            .combinedClickable(
                 interactionSource = cardInteraction,
                 indication = null,
-                onClick = onCardClick
+                onClick = onCardClick,
+                onLongClick = onLongClick
             )
     ) {
         if (fileExists) {
@@ -311,36 +322,43 @@ fun PhotoFeedTaskCard(
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clickable(
-                        interactionSource = checkInteraction,
-                        indication = null,
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.action_mark_complete),
-                        onClick = onCompleteClick
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
+            if (isSelectionMode) {
+                SelectionCheckBadge(
+                    isSelected = isSelected,
+                    size = 34.dp
+                )
+            } else {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .liquidGlass(
-                            shape = CircleShape,
-                            tone = GlassTone.CameraOverlay,
+                        .minimumInteractiveComponentSize()
+                        .clickable(
                             interactionSource = checkInteraction,
-                            pressedScale = 0.90f,
-                            useBackdrop = false
+                            indication = null,
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.action_mark_complete),
+                            onClick = onCompleteClick
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = SnapTaskIcons.Check,
-                        contentDescription = stringResource(R.string.action_complete),
-                        tint = PHOTO_PILL_TEXT,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.CameraOverlay,
+                                interactionSource = checkInteraction,
+                                pressedScale = 0.90f,
+                                useBackdrop = false
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = SnapTaskIcons.Check,
+                            contentDescription = stringResource(R.string.action_complete),
+                            tint = PHOTO_PILL_TEXT,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
@@ -391,6 +409,35 @@ internal fun formatOverdueDuration(context: Context, diffMs: Long): String {
         else -> {
             val days = (mins / 1440L).toInt()
             res.getQuantityString(R.plurals.unit_days, days, days)
+        }
+    }
+}
+
+@Composable
+internal fun SelectionCheckBadge(
+    isSelected: Boolean,
+    size: androidx.compose.ui.unit.Dp = 28.dp
+) {
+    val colors = MaterialTheme.snapColors
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(if (isSelected) colors.flash else Color(0x6612100E))
+            .border(
+                width = 1.5.dp,
+                color = if (isSelected) colors.onFlash else Color(0xCCFFFFFF),
+                shape = CircleShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (isSelected) {
+            Icon(
+                imageVector = SnapTaskIcons.Check,
+                contentDescription = null,
+                tint = colors.onFlash,
+                modifier = Modifier.size(size * 0.54f)
+            )
         }
     }
 }

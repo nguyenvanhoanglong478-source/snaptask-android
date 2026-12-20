@@ -2,6 +2,24 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.9.0] - 2026-12-21
+### Tùy chỉnh nâng cao hằng ngày & chuẩn bị phát hành Google Play (Android 16 · `targetSdk = 36`)
+- **Mục Cài đặt gọn trong Thư mục (`AppSettingsRepository.kt`, `LocaleHelper.kt`, `locales_config.xml`, `AppSettingsSection.kt`, `FolderManagerScreen.kt`, `MainActivity.kt`):**
+  - Bổ sung đổi ngôn ngữ trực tiếp trong app (**Theo máy / Tiếng Việt / English**, hỗ trợ per-app language Android 13+ và `attachBaseContext` cho Android 7–12), chọn giao diện (**Tự động / Sáng / Tối**), màn hình khởi động (**Máy ảnh / Hôm nay**), chất lượng ảnh nén WebP (**Gọn 960px / Cân bằng 1280px / Nét 1600px**), thời gian báo lại mặc định (`10p / 30p / 1g`) và bật/tắt phản hồi rung (**Haptics** via `LocalHapticFeedback`).
+- **Thêm / Chụp lại ảnh Trước trên mọi công việc (`CameraAfterProofScreen.kt`, `TaskDetailScreen.kt`, `TaskDetailSections.kt`, `SnapTaskViewModel.kt`, `SnapTaskNavHost.kt`):**
+  - Hỗ trợ mở máy ảnh/thư viện ở chế độ `captureBeforeOnly` để bổ sung ảnh hiện trạng (Ảnh Trước) cho ghi chú chữ hoặc chụp lại ảnh Trước và tự dọn ảnh cũ.
+- **Lối tắt hệ thống & Quick Settings Tile (`shortcuts.xml`, `SnapTaskQuickTileService.kt`):**
+  - Thêm 3 **App Shortcuts** tĩnh (*Chụp việc*, *Ghi chú*, *Hôm nay*) khi nhấn giữ biểu tượng app và **Quick Settings Tile** để mở thẳng máy ảnh từ bảng điều khiển nhanh Android 7.0+.
+- **Mở rộng Lặp lại, Popup chọn chu kỳ & Báo lại linh hoạt (`FolderPreferencesRepository.kt`, `DateTimeUtils.kt`, `TaskOptionPickers.kt`, `TaskReminderReceiver.kt`, `NotificationActionReceiver.kt`):**
+  - Bổ sung chu kỳ `WEEKDAYS` (*T2 - T6*) và `MONTHLY` (*Hằng tháng*, giữ đúng ngày cuối tháng an toàn như `31/01 -> 28/02 -> 31/03`), hộp thoại chọn chu kỳ `TaskRepeatPickerDialog`, cùng hai nút báo lại linh hoạt từ thông báo theo mức mặc định và mức phụ (`10p / 30p / 1g`).
+- **Xuất Poster Tổng kết tuần (`WeeklyRecapPosterRenderer.kt`, `WeeklyRecapScreen.kt`, `GalleryUtils.kt`):**
+  - Gom logic lưu ảnh vào Thư viện (`MediaStore`) và tạo URI chia sẻ PNG vào `GalleryUtils` dùng chung cho cả Share Card và Weekly Recap; vẽ poster `1080×1680` kèm fallback `720×1120` `RGB_565` chống OOM, tối đa 4 ảnh nổi bật.
+- **Chọn hàng loạt trên Hôm nay (`HomeScreen.kt`, `HomeBulkActionBar.kt`, `PhotoFeedTaskCard.kt`, `QuickNoteFeedCard.kt`, `CompletedBentoTile.kt`, `TaskRepositoryImpl.kt`):**
+  - Nhấn giữ thẻ bất kỳ để chọn nhiều việc, hỗ trợ Chọn tất cả / Bỏ chọn, **Hoàn thành**, **Đổi thư mục** hoặc **Xóa** hàng loạt trong một transaction Room an toàn.
+- **Sẵn sàng Google Play (`targetSdk = 36`, Emulator UI Tests, Store Assets):**
+  - Nâng `compileSdk = 36`, `targetSdk = 36`, AGP `8.9.1`, Gradle `8.11.1`; giữ Room schema `version = 4` nguyên vẹn.
+  - Bổ sung `docs/privacy-policy.html`, cập nhật `PRIVACY_POLICY.md`, tạo hồ sơ cửa hàng `docs/play_store/STORE_LISTING_VI.md`, `STORE_LISTING_EN.md`, `feature_graphic_1024x500.png`, mở rộng unit tests & `SnapTaskAppSmokeTest` (API 34 Emulator).
+
 ## [3.8.0] - 2026-12-20
 ### Hoàn thiện song ngữ Việt / Anh toàn ứng dụng, sạch cảnh báo Lint & bền vững khi xoay màn hình
 - **Tối ưu hiệu năng & vùng chạm `SnapSegmentedControl` (`SnapPopComponents.kt`):**

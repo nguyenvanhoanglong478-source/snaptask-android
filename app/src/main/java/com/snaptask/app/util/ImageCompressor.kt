@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
 import androidx.exifinterface.media.ExifInterface
+import com.snaptask.app.data.preferences.AppSettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -23,14 +24,18 @@ object ImageCompressor {
      * Guarantees max edge <= 1280px in ARGB_8888.
      */
     suspend fun compressPhoto(context: Context, rawFile: File): String = withContext(Dispatchers.IO) {
+        val qualityPreset = AppSettingsRepository.readPhotoQuality(context)
+        val maxDim = qualityPreset.maxDimension
         try {
             val orientation = readExifOrientation(rawFile.absolutePath)
             processAndSaveBitmap(
                 context = context,
                 orientation = orientation,
+                maxDimension = maxDim,
+                webpQuality = qualityPreset.webpQuality,
                 errorMessage = "Không thể giải mã file ảnh từ máy ảnh: ${rawFile.name}"
             ) {
-                decodeSampledBitmap(rawFile.absolutePath, MAX_IMAGE_DIMENSION, MAX_IMAGE_DIMENSION)
+                decodeSampledBitmap(rawFile.absolutePath, maxDim, maxDim)
             }
         } finally {
             // Raw camera file is always cleaned up even on corrupt/null decode
@@ -40,22 +45,28 @@ object ImageCompressor {
 
     /**
      * Compresses and optimizes a content/gallery URI without copying the raw file to cache.
-     * Guarantees max edge <= 1280px in ARGB_8888 and safe stream/bitmap cleanup.
+     * Guarantees bounded edge resolution in ARGB_8888 and safe stream/bitmap cleanup.
      */
     suspend fun compressUri(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {
+        val qualityPreset = AppSettingsRepository.readPhotoQuality(context)
+        val maxDim = qualityPreset.maxDimension
         val orientation = readExifOrientation(context, uri)
         processAndSaveBitmap(
             context = context,
             orientation = orientation,
+            maxDimension = maxDim,
+            webpQuality = qualityPreset.webpQuality,
             errorMessage = "Không thể giải mã ảnh đã chọn"
         ) {
-            decodeSampledBitmap(context, uri, MAX_IMAGE_DIMENSION, MAX_IMAGE_DIMENSION)
+            decodeSampledBitmap(context, uri, maxDim, maxDim)
         }
     }
 
     private fun processAndSaveBitmap(
         context: Context,
         orientation: Int,
+        maxDimension: Int = MAX_IMAGE_DIMENSION,
+        webpQuality: Int = WEBP_QUALITY,
         errorMessage: String,
         decodeSampled: () -> Bitmap?
     ): String {
@@ -74,10 +85,10 @@ object ImageCompressor {
             // 1. Decode sampled image to save RAM (ARGB_8888)
             sampledBitmap = decodeSampled() ?: throw IllegalArgumentException(errorMessage)
 
-            // 2. Clamp long edge to <= 1280px before rotation to minimize RAM peak
+            // 2. Clamp long edge before rotation to minimize RAM peak
             val maxEdge = max(sampledBitmap.width, sampledBitmap.height)
-            scaledBitmap = if (maxEdge > MAX_IMAGE_DIMENSION) {
-                val scale = MAX_IMAGE_DIMENSION.toFloat() / maxEdge
+            scaledBitmap = if (maxEdge > maxDimension) {
+                val scale = maxDimension.toFloat() / maxEdge
                 val targetWidth = (sampledBitmap.width * scale).toInt().coerceAtLeast(1)
                 val targetHeight = (sampledBitmap.height * scale).toInt().coerceAtLeast(1)
                 Bitmap.createScaledBitmap(sampledBitmap, targetWidth, targetHeight, true)
@@ -89,7 +100,7 @@ object ImageCompressor {
             finalFullBitmap = rotateBitmapIfRequired(scaledBitmap, orientation)
 
             // 4. Compress full image to WebP
-            saveBitmapAsWebp(finalFullBitmap, targetFullFile, WEBP_QUALITY)
+            saveBitmapAsWebp(finalFullBitmap, targetFullFile, webpQuality)
 
             targetFullFile.absolutePath
         } catch (t: Throwable) {

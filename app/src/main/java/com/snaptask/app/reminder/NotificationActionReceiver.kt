@@ -10,6 +10,7 @@ import android.widget.Toast
 import com.snaptask.app.R
 import com.snaptask.app.SnapTaskApplication
 import com.snaptask.app.data.local.AppDatabase
+import com.snaptask.app.data.preferences.AppSettingsRepository
 import com.snaptask.app.widget.SnapTaskWidgetUpdater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
         const val ACTION_COMPLETE_TASK = "com.snaptask.app.ACTION_COMPLETE_TASK"
         const val ACTION_SNOOZE_TASK = "com.snaptask.app.ACTION_SNOOZE_TASK"
         const val ACTION_STOP_ALARM = "com.snaptask.app.ACTION_STOP_ALARM"
+        const val EXTRA_SNOOZE_MINUTES = "extra_snooze_minutes"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -110,7 +112,10 @@ class NotificationActionReceiver : BroadcastReceiver() {
                                 return@withTimeoutOrNull
                             }
 
-                            val snoozeTime = System.currentTimeMillis() + 10 * 60 * 1000L // +10 minutes
+                            val defaultSnooze = AppSettingsRepository.readDefaultSnoozeMinutes(appContext)
+                            val snoozeMinutes = intent.getIntExtra(EXTRA_SNOOZE_MINUTES, defaultSnooze)
+                                .coerceIn(1, 1440)
+                            val snoozeTime = System.currentTimeMillis() + snoozeMinutes * 60_000L
                             val fallbackType = intent.getStringExtra(TaskReminderScheduler.EXTRA_REMINDER_TYPE) ?: "NOTIFICATION"
                             val type = if (!taskEntity.reminderType.equals("NONE", ignoreCase = true)) {
                                 taskEntity.reminderType
@@ -124,11 +129,17 @@ class NotificationActionReceiver : BroadcastReceiver() {
                             TaskReminderScheduler.scheduleReminder(appContext, updatedTask)
                             SnapTaskWidgetUpdater.updateAllWidgets(appContext)
 
+                            val durationLabel = if (snoozeMinutes % 60 == 0 && snoozeMinutes >= 60) {
+                                val hours = snoozeMinutes / 60
+                                appContext.resources.getQuantityString(R.plurals.unit_hours, hours, hours)
+                            } else {
+                                appContext.resources.getQuantityString(R.plurals.unit_minutes, snoozeMinutes, snoozeMinutes)
+                            }
                             Handler(Looper.getMainLooper()).post {
                                 runCatching {
                                     Toast.makeText(
                                         appContext,
-                                        appContext.getString(R.string.notif_snoozed_10m),
+                                        appContext.getString(R.string.notif_snoozed_duration, durationLabel),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }

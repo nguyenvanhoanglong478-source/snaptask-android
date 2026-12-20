@@ -1,21 +1,15 @@
 package com.snaptask.app.ui.screens.share
 
-import com.snaptask.app.util.FileUtils
-import android.content.ContentValues
-import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
 import com.snaptask.app.domain.model.Task
-import java.io.File
+import com.snaptask.app.util.FileUtils
+import com.snaptask.app.util.GalleryUtils
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -117,12 +111,12 @@ private fun renderSharePosterAtScale(
         val gap = 24f
 
         val decodeMaxDim = (1080 * scale).roundToInt().coerceAtLeast(540)
-        beforeBmp = decodeSampledFile(task.beforeImageUri, decodeMaxDim)
+        beforeBmp = GalleryUtils.decodeSampledFile(task.beforeImageUri, decodeMaxDim)
         val afterUri = task.afterImageUri
         val hasAnyAfter = FileUtils.toLocalFile(afterUri)?.exists() == true
         val hasDistinctAfter = hasAnyAfter && afterUri != task.beforeImageUri
         afterBmp = if (hasDistinctAfter) {
-            decodeSampledFile(afterUri, decodeMaxDim)
+            GalleryUtils.decodeSampledFile(afterUri, decodeMaxDim)
         } else {
             beforeBmp
         }
@@ -243,95 +237,8 @@ private fun drawPhotoSlotOnCanvas(
     canvas.restore()
 }
 
-private fun decodeSampledFile(path: String?, maxDim: Int): Bitmap? {
-    val f = FileUtils.toLocalFile(path) ?: return null
-    if (!f.exists()) return null
-
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(f.absolutePath, bounds)
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-
-    var sample = 1
-    while (bounds.outWidth / sample > maxDim * 2 || bounds.outHeight / sample > maxDim * 2) {
-        sample *= 2
-    }
-    val decodeOpts = BitmapFactory.Options().apply {
-        inSampleSize = sample
-        inPreferredConfig = Bitmap.Config.RGB_565
-    }
-    return try {
-        BitmapFactory.decodeFile(f.absolutePath, decodeOpts)
-    } catch (_: OutOfMemoryError) {
-        decodeOpts.inSampleSize = sample * 2
-        try {
-            BitmapFactory.decodeFile(f.absolutePath, decodeOpts)
-        } catch (_: OutOfMemoryError) {
-            null
-        }
-    }
-}
-
-/**
- * Cắt [text] cho vừa [maxWidthPx] theo bề rộng đo thật, thêm "…" khi phải cắt.
- * Thuần JVM: [measureWidth] do người gọi cung cấp (vd. `Paint.measureText`) nên dễ test.
- */
-internal fun ellipsizeToWidth(
-    text: String,
-    maxWidthPx: Float,
-    measureWidth: (String) -> Float
-): String {
-    if (text.isEmpty() || measureWidth(text) <= maxWidthPx) return text
-    val ellipsis = "…"
-    if (measureWidth(ellipsis) > maxWidthPx) return ""
-    var low = 0
-    var high = text.length
-    while (low < high) {
-        val mid = (low + high + 1) / 2
-        if (measureWidth(text.substring(0, mid).trimEnd() + ellipsis) <= maxWidthPx) low = mid else high = mid - 1
-    }
     var end = low
     // Không cắt giữa cặp surrogate (emoji).
     if (end in 1 until text.length && Character.isHighSurrogate(text[end - 1])) end--
     return text.substring(0, end).trimEnd() + ellipsis
-}
-
-internal fun saveBitmapToGallery(context: Context, bitmap: Bitmap, fileName: String): Boolean {
-    val resolver = context.contentResolver
-    val values = ContentValues().apply {
-        put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/SnapTask")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-    }
-    val uri = runCatching { resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) }
-        .getOrNull() ?: return false
-
-    val written = runCatching {
-        val out = resolver.openOutputStream(uri)
-        if (out == null) {
-            false
-        } else {
-            out.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
-    }.getOrDefault(false)
-
-    if (!written) {
-        // Xoá bản ghi dở dang để Thư viện không còn mục ảnh rỗng/lỗi.
-        runCatching { resolver.delete(uri, null, null) }
-        return false
-    }
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        val doneValues = ContentValues().apply {
-            put(MediaStore.Images.Media.IS_PENDING, 0)
-        }
-        val updated = runCatching { resolver.update(uri, doneValues, null, null) }.getOrDefault(0)
-        if (updated <= 0) {
-            runCatching { resolver.delete(uri, null, null) }
-            return false
-        }
-    }
-    return true
 }

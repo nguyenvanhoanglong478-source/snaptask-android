@@ -42,6 +42,8 @@ internal fun CameraAfterProofShutterRow(
     cameraController: CameraXSessionController,
     hasCameraPermission: Boolean,
     isBusy: Boolean,
+    filePrefix: String = "proof_raw_",
+    captureBeforeOnly: Boolean = false,
     onOpenGalleryPicker: () -> Unit,
     onPhotoCaptured: (String) -> Unit
 ) {
@@ -104,10 +106,12 @@ internal fun CameraAfterProofShutterRow(
                     indication = null,
                     enabled = canShoot,
                     role = Role.Button,
-                    onClickLabel = stringResource(R.string.proof_capture_cd)
+                    onClickLabel = stringResource(
+                        if (captureBeforeOnly) R.string.cam_shutter_cd else R.string.proof_capture_cd
+                    )
                 ) {
                     cameraController.capturePhoto(
-                        filePrefix = "proof_raw_",
+                        filePrefix = filePrefix,
                         onTriggerHaptic = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         },
@@ -178,6 +182,7 @@ internal fun CameraAfterProofShutterRow(
 @Composable
 internal fun CameraAfterProofCapturedActions(
     isBusy: Boolean,
+    captureBeforeOnly: Boolean = false,
     onRetake: () -> Unit,
     onSave: () -> Unit,
     onOpenGalleryPicker: () -> Unit
@@ -259,7 +264,9 @@ internal fun CameraAfterProofCapturedActions(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = stringResource(R.string.proof_save_complete),
+                text = stringResource(
+                    if (captureBeforeOnly) R.string.before_save_btn else R.string.proof_save_complete
+                ),
                 color = colors.onFlash,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.ExtraBold

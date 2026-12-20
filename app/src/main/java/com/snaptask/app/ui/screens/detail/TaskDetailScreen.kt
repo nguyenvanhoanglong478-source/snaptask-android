@@ -39,6 +39,7 @@ import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.TaskFolderPickerDialog
 import com.snaptask.app.ui.components.TaskPriorityPickerDialog
+import com.snaptask.app.ui.components.TaskRepeatPickerDialog
 import com.snaptask.app.ui.components.rememberFileExists
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
 import com.snaptask.app.ui.theme.snapColors
@@ -58,7 +59,8 @@ fun TaskDetailScreen(
     onOpenFolders: () -> Unit,
     onOpenShareCard: (Task) -> Unit,
     modifier: Modifier = Modifier,
-    repeatCadence: RepeatCadence = RepeatCadence.fromKeyOrTag(task.tag)
+    repeatCadence: RepeatCadence = RepeatCadence.fromKeyOrTag(task.tag),
+    onOpenBeforeCamera: (Task) -> Unit = {}
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
@@ -86,6 +88,7 @@ fun TaskDetailScreen(
     var showDeleteConfirmDialog by rememberSaveable { mutableStateOf(false) }
     var showFolderPicker by rememberSaveable { mutableStateOf(false) }
     var showPriorityPicker by rememberSaveable { mutableStateOf(false) }
+    var showRepeatPicker by rememberSaveable { mutableStateOf(false) }
     var fullscreenShowingAfter by remember { mutableStateOf<Boolean?>(null) }
     var isEditing by rememberSaveable { mutableStateOf(false) }
     var compareMode by rememberSaveable { mutableIntStateOf(0) }
@@ -164,15 +167,17 @@ fun TaskDetailScreen(
             subTasksJson = Converters.encodeSubTaskList(merged)
         )
     }
-    val openAfterCameraKeepingDraft: () -> Unit = {
+    val navigateCameraKeepingDraft: ((Task) -> Unit) -> Unit = { navigate ->
         if (hasUnsavedChanges) {
             val draft = saveDraftSnapshot()
             onSaveTask(draft, currentRepeat)
-            onOpenAfterCamera(draft)
+            navigate(draft)
         } else {
-            onOpenAfterCamera(task)
+            navigate(task)
         }
     }
+    val openAfterCameraKeepingDraft: () -> Unit = { navigateCameraKeepingDraft(onOpenAfterCamera) }
+    val openBeforeCameraKeepingDraft: () -> Unit = { navigateCameraKeepingDraft(onOpenBeforeCamera) }
 
     BackHandler(enabled = hasUnsavedChanges && !showUnsavedDialog && fullscreenShowingAfter == null) {
         showUnsavedDialog = true
@@ -222,6 +227,7 @@ fun TaskDetailScreen(
                 isCompleted = isCompleted,
                 durationMinutes = SnapDateHelper.durationMinutes(task),
                 isPinned = isPinned,
+                hasBefore = hasBefore,
                 hasAfter = hasAfter,
                 showMenu = showMenu,
                 onBack = {
@@ -246,6 +252,7 @@ fun TaskDetailScreen(
                     onSaveTask(currentSnapshot.copy(isPinnedToWidget = nextPinned), currentRepeat)
                 },
                 onOpenReminderPicker = { showReminderPicker = true },
+                onOpenBeforeCamera = openBeforeCameraKeepingDraft,
                 onOpenAfterCamera = openAfterCameraKeepingDraft,
                 onOpenShareCard = { onOpenShareCard(if (hasUnsavedChanges) currentSnapshot else task) },
                 onRequestDelete = { showDeleteConfirmDialog = true }
@@ -275,6 +282,7 @@ fun TaskDetailScreen(
                             onSplitChange = { splitFraction = it },
                             isCardFlipped = isCardFlipped,
                             onToggleFlip = { isCardFlipped = !isCardFlipped },
+                            onOpenBeforeCamera = openBeforeCameraKeepingDraft,
                             onOpenAfterCamera = openAfterCameraKeepingDraft,
                             onOpenFullscreen = { showAfter -> fullscreenShowingAfter = showAfter }
                         )
@@ -318,11 +326,7 @@ fun TaskDetailScreen(
                         }
                     },
                     onCycleRepeat = {
-                        val nextRepeat = currentRepeat.next()
-                        currentRepeat = nextRepeat
-                        if (!isEditing) {
-                            onSaveTask(currentSnapshot.copy(tag = nextRepeat.toTaskTag()), nextRepeat)
-                        }
+                        showRepeatPicker = true
                     }
                 )
 
@@ -480,6 +484,19 @@ fun TaskDetailScreen(
                 }
             },
             onDismiss = { showPriorityPicker = false }
+        )
+    }
+
+    if (showRepeatPicker) {
+        TaskRepeatPickerDialog(
+            selectedRepeat = currentRepeat,
+            onSelectRepeat = { chosen ->
+                currentRepeat = chosen
+                if (!isEditing) {
+                    onSaveTask(currentSnapshot.copy(tag = chosen.toTaskTag()), chosen)
+                }
+            },
+            onDismiss = { showRepeatPicker = false }
         )
     }
 }

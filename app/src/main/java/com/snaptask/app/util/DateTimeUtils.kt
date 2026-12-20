@@ -19,11 +19,53 @@ object DateTimeUtils {
         cadence: RepeatCadence,
         nowMillis: Long = System.currentTimeMillis()
     ): Long? {
+        if (cadence == RepeatCadence.NONE) return null
+
+        if (cadence == RepeatCadence.WEEKDAYS) {
+            val cal = Calendar.getInstance().apply { timeInMillis = baseMillis }
+            if (nowMillis > baseMillis) {
+                val approxDaysBehind = ((nowMillis - baseMillis) / MILLIS_PER_DAY - 2L).coerceIn(0L, MAX_JUMP_PERIODS)
+                if (approxDaysBehind > 0L) {
+                    cal.add(Calendar.DAY_OF_YEAR, approxDaysBehind.toInt())
+                }
+            }
+            var guard = 0
+            do {
+                cal.add(Calendar.DAY_OF_YEAR, 1)
+                val dow = cal.get(Calendar.DAY_OF_WEEK)
+                val isWeekday = dow != Calendar.SATURDAY && dow != Calendar.SUNDAY
+                guard++
+            } while ((cal.timeInMillis <= nowMillis || !isWeekday) && guard < 20)
+            return cal.timeInMillis
+        }
+
+        if (cadence == RepeatCadence.MONTHLY) {
+            val cal = Calendar.getInstance().apply { timeInMillis = baseMillis }
+            val baseDom = cal.get(Calendar.DAY_OF_MONTH)
+            if (nowMillis > baseMillis) {
+                val approxMonths = (((nowMillis - baseMillis) / (31L * MILLIS_PER_DAY)) - 1L).coerceIn(0L, 12_000L).toInt()
+                if (approxMonths > 0) {
+                    cal.add(Calendar.MONTH, approxMonths)
+                }
+            }
+            var guard = 0
+            do {
+                cal.add(Calendar.MONTH, 1)
+                val maxDom = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+                val clampedDom = baseDom.coerceAtMost(maxDom)
+                if (cal.get(Calendar.DAY_OF_MONTH) != clampedDom) {
+                    cal.set(Calendar.DAY_OF_MONTH, clampedDom)
+                }
+                guard++
+            } while (cal.timeInMillis <= nowMillis && guard < 24)
+            return cal.timeInMillis
+        }
+
         val stepDays = when (cadence) {
-            RepeatCadence.NONE -> return null
             RepeatCadence.DAILY -> 1
             RepeatCadence.EVERY_3_DAYS -> 3
             RepeatCadence.WEEKLY -> 7
+            RepeatCadence.NONE, RepeatCadence.WEEKDAYS, RepeatCadence.MONTHLY -> return null
         }
         val cal = Calendar.getInstance().apply { timeInMillis = baseMillis }
         // Nhảy thẳng gần tới mốc "bây giờ" thay vì cộng từng kỳ (mốc gốc có thể cách nhiều năm).

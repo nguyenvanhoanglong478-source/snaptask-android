@@ -7,6 +7,7 @@ import coil.ImageLoader
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import com.snaptask.app.data.local.AppDatabase
+import com.snaptask.app.data.preferences.AppSettingsRepository
 import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.data.repository.TaskRepository
 import com.snaptask.app.data.repository.TaskRepositoryImpl
@@ -32,17 +33,21 @@ class SnapTaskApplication : Application() {
     lateinit var folderPreferences: FolderPreferencesRepository
         private set
 
+    lateinit var appSettingsRepository: AppSettingsRepository
+        private set
+
     override fun onCreate() {
         super.onCreate()
 
         @Suppress("DEPRECATION")
         val appVersion = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
-        }.getOrNull().orEmpty().ifBlank { "3.8.0" }
+        }.getOrNull().orEmpty().ifBlank { "3.9.0" }
         CrashLogStore.install(this, appVersion)
 
         database = AppDatabase.getInstance(this)
         folderPreferences = FolderPreferencesRepository(this)
+        appSettingsRepository = AppSettingsRepository(this)
         taskRepository = TaskRepositoryImpl(
             context = this,
             taskDao = database.taskDao(),

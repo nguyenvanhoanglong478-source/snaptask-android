@@ -1,8 +1,10 @@
 package com.snaptask.app.ui.screens.home.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +50,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun QuickNoteFeedCard(
     task: Task,
@@ -56,7 +59,10 @@ fun QuickNoteFeedCard(
     onCardClick: () -> Unit,
     onFolderClick: () -> Unit,
     onCompleteClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSelectionMode: Boolean = false,
+    isSelected: Boolean = false,
+    onLongClick: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
@@ -98,11 +104,16 @@ fun QuickNoteFeedCard(
             .pressScale(cardInteraction, pressedScale = 0.985f)
             .clip(RoundedCornerShape(20.dp))
             .background(colors.surface)
-            .border(1.dp, colors.border, RoundedCornerShape(20.dp))
-            .clickable(
+            .border(
+                width = if (isSelected) 2.dp else 1.dp,
+                color = if (isSelected) colors.flash else colors.border,
+                shape = RoundedCornerShape(20.dp)
+            )
+            .combinedClickable(
                 interactionSource = cardInteraction,
                 indication = null,
-                onClick = onCardClick
+                onClick = onCardClick,
+                onLongClick = onLongClick
             )
             .padding(16.dp)
     ) {
@@ -257,36 +268,43 @@ fun QuickNoteFeedCard(
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clickable(
-                        interactionSource = checkInteraction,
-                        indication = null,
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.qnote_complete_cd),
-                        onClick = onCompleteClick
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
+            if (isSelectionMode) {
+                SelectionCheckBadge(
+                    isSelected = isSelected,
+                    size = 34.dp
+                )
+            } else {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .liquidGlass(
-                            shape = CircleShape,
-                            tone = GlassTone.Neutral,
+                        .minimumInteractiveComponentSize()
+                        .clickable(
                             interactionSource = checkInteraction,
-                            pressedScale = 0.88f,
-                            useBackdrop = false
+                            indication = null,
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.qnote_complete_cd),
+                            onClick = onCompleteClick
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = SnapTaskIcons.Check,
-                        contentDescription = stringResource(R.string.action_complete),
-                        tint = colors.text,
-                        modifier = Modifier.size(19.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.Neutral,
+                                interactionSource = checkInteraction,
+                                pressedScale = 0.88f,
+                                useBackdrop = false
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = SnapTaskIcons.Check,
+                            contentDescription = stringResource(R.string.action_complete),
+                            tint = colors.text,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
                 }
             }
         }

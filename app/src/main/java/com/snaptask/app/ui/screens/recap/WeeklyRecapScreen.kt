@@ -1,14 +1,17 @@
 package com.snaptask.app.ui.screens.recap
 
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import com.snaptask.app.R
-
-import androidx.compose.foundation.layout.widthIn
-import com.snaptask.app.util.FileUtils
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,9 +28,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,26 +50,36 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.snaptask.app.R
 import com.snaptask.app.domain.model.Task
+import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.RoundIconButton
 import com.snaptask.app.ui.components.SnapDateHelper
+import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
+import com.snaptask.app.util.FileUtils
+import com.snaptask.app.util.GalleryUtils
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -76,6 +92,8 @@ fun WeeklyRecapScreen(
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var isExporting by remember { mutableStateOf(false) }
     // Ticker theo vòng đời: sang ngày mới hoặc quay lại app thì tuần tự cập nhật.
     val nowMillis = rememberLifecycleTickerMillis()
     val todayKey = SnapDateHelper.dayKey(nowMillis)
@@ -159,6 +177,118 @@ fun WeeklyRecapScreen(
                     null
                 }
             }
+        }
+    }
+
+    val headlineText = stringResource(
+        R.string.recap_headline,
+        pluralStringResource(R.plurals.count_done_short, weekDoneTasks.size, weekDoneTasks.size),
+        pluralStringResource(R.plurals.unit_days, currentStreak, currentStreak)
+    )
+    val weekTitleText = stringResource(R.string.recap_title_week, weekNumber)
+    val doneLabelText = stringResource(R.string.recap_stat_done)
+    val avgMinutesText = pluralStringResource(R.plurals.unit_minutes, avgMinutes, avgMinutes)
+    val avgLabelText = stringResource(R.string.recap_stat_avg)
+    val streakValueText = pluralStringResource(R.plurals.unit_days, currentStreak, currentStreak)
+    val streakLabelText = stringResource(R.string.recap_stat_streak)
+    val footerText = stringResource(R.string.recap_poster_footer)
+
+    val exportRecapPoster: (saveToGalleryOnly: Boolean) -> Unit = { saveToGalleryOnly ->
+        if (!isExporting) {
+            scope.launch {
+                isExporting = true
+                var posterBitmap: Bitmap? = null
+                try {
+                    val data = RecapPosterData(
+                        weekTitle = weekTitleText,
+                        weekRange = weekRangeLabel,
+                        headline = headlineText,
+                        doneCountValue = weekDoneTasks.size.toString(),
+                        doneLabel = doneLabelText,
+                        avgMinutesValue = avgMinutesText,
+                        avgLabel = avgLabelText,
+                        streakValue = streakValueText,
+                        streakLabel = streakLabelText,
+                        highlightPhotoPaths = weekPhotoItems.take(4).map { it.second.absolutePath },
+                        footerText = footerText
+                    )
+                    val rendered = withContext(Dispatchers.IO) {
+                        renderWeeklyRecapPosterBitmap(data = data, isDarkTheme = colors.isDark)
+                    }
+                    posterBitmap = rendered
+                    if (saveToGalleryOnly) {
+                        val savedOk = withContext(Dispatchers.IO) {
+                            GalleryUtils.saveBitmapToGallery(
+                                context = context,
+                                bitmap = rendered,
+                                fileName = "snaptask_recap_w${weekNumber}_${System.currentTimeMillis()}.png"
+                            )
+                        }
+                        Toast.makeText(
+                            context,
+                            context.getString(
+                                if (savedOk) R.string.share_saved_gallery else R.string.share_save_failed
+                            ),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        val shareUri = withContext(Dispatchers.IO) {
+                            GalleryUtils.createShareImageUri(
+                                context = context,
+                                bitmap = rendered,
+                                fileName = "snaptask_recap_w${weekNumber}.png"
+                            )
+                        }
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, shareUri)
+                            putExtra(Intent.EXTRA_TEXT, "$weekTitleText ($weekRangeLabel)")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(
+                            Intent.createChooser(sendIntent, context.getString(R.string.recap_share_chooser))
+                        )
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.share_export_failed),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } finally {
+                    if (posterBitmap != null && !posterBitmap.isRecycled) {
+                        posterBitmap.recycle()
+                    }
+                    isExporting = false
+                }
+            }
+        }
+    }
+
+    val storagePermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            exportRecapPoster(true)
+        } else {
+            Toast.makeText(
+                context,
+                context.getString(R.string.share_storage_perm_required),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    val triggerSavePoster: () -> Unit = {
+        val needsPerm = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        if (needsPerm) {
+            storagePermLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else {
+            exportRecapPoster(true)
         }
     }
 
@@ -351,6 +481,97 @@ fun WeeklyRecapScreen(
                             contentDescription = null,
                             tint = colors.textSecondary,
                             modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            item(key = "recap_export_actions") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    val saveInteraction = remember { MutableInteractionSource() }
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.Neutral,
+                                interactionSource = saveInteraction,
+                                pressedScale = 0.96f,
+                                enabled = !isExporting,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = saveInteraction,
+                                indication = null,
+                                enabled = !isExporting,
+                                role = Role.Button,
+                                onClick = triggerSavePoster
+                            )
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = SnapTaskIcons.Download,
+                            contentDescription = null,
+                            tint = colors.text,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.recap_save_poster),
+                            color = colors.text,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    val shareInteraction = remember { MutableInteractionSource() }
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tone = GlassTone.Accent,
+                                interactionSource = shareInteraction,
+                                pressedScale = 0.96f,
+                                enabled = !isExporting,
+                                useBackdrop = false
+                            )
+                            .clickable(
+                                interactionSource = shareInteraction,
+                                indication = null,
+                                enabled = !isExporting,
+                                role = Role.Button,
+                                onClick = { exportRecapPoster(false) }
+                            )
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = SnapTaskIcons.ShareUp,
+                            contentDescription = null,
+                            tint = colors.onFlash,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.recap_share_poster),
+                            color = colors.onFlash,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -602,6 +823,21 @@ fun WeeklyRecapScreen(
                         }
                     }
                 }
+            }
+        }
+
+        if (isExporting) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x52000000)),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    color = colors.flash,
+                    strokeWidth = 3.dp,
+                    modifier = Modifier.size(38.dp)
+                )
             }
         }
     }

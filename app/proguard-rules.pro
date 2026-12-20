@@ -25,6 +25,7 @@
 -keep class com.snaptask.app.domain.model.** { *; }
 -keep class com.snaptask.app.data.preferences.** { *; }
 -keep class com.snaptask.app.ui.ScreenState { *; }
+-keep class com.snaptask.app.tile.SnapTaskQuickTileService { *; }
 
 # Jetpack Glance 1.1.1 AppWidgets, Protobuf, DataStore, WorkManager Sessions & ActionCallbacks
 -keep class com.snaptask.app.widget.** { *; }

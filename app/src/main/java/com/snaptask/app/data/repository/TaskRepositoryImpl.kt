@@ -209,6 +209,64 @@ class TaskRepositoryImpl internal constructor(
         }
     }
 
+    override suspend fun moveTasksToFolder(taskIds: List<Long>, folderName: String): Unit = withContext(Dispatchers.IO) {
+        val uniqueIds = taskIds.distinct()
+        if (uniqueIds.isEmpty() || folderName.isBlank()) return@withContext
+        writeMutex.withLock {
+            uniqueIds.chunked(RENAME_CHUNK_SIZE).forEach { chunk ->
+                taskDao.updateFolderNameForIds(chunk, folderName)
+            }
+        }
+        onTasksChanged()
+    }
+
+    override suspend fun completeTasks(taskIds: List<Long>): Unit = withContext(Dispatchers.IO) {
+        val uniqueIds = taskIds.distinct()
+        if (uniqueIds.isEmpty()) return@withContext
+        val changed = writeMutex.withLock {
+            val now = clockMillis()
+            var anyChanged = false
+            uniqueIds.forEach { id ->
+                val task = taskDao.getTaskById(id) ?: return@forEach
+                if (!task.isCompleted) {
+                    taskDao.toggleCompleted(id, true, now)
+                    cancelReminder(id)
+                    spawnNextRepeatIfNeeded(task, now)
+                    anyChanged = true
+                }
+            }
+            anyChanged
+        }
+        if (changed) {
+            onTasksChanged()
+        }
+    }
+
+    override suspend fun deleteTasks(tasks: List<Task>): Unit = withContext(Dispatchers.IO) {
+        if (tasks.isEmpty()) return@withContext
+        val pathsToDelete = mutableSetOf<String>()
+        val deletedIds = mutableListOf<Long>()
+        writeMutex.withLock {
+            tasks.forEach { task ->
+                val existing = taskDao.getTaskById(task.id)
+                taskDao.deleteTask(TaskEntity.fromDomain(task))
+                cancelReminder(task.id)
+                deletedIds.add(task.id)
+                listOfNotNull(
+                    task.beforeImageUri.takeIf { it.isNotBlank() },
+                    task.afterImageUri?.takeIf { it.isNotBlank() },
+                    existing?.beforeImageUri?.takeIf { it.isNotBlank() },
+                    existing?.afterImageUri?.takeIf { it.isNotBlank() }
+                ).forEach { pathsToDelete.add(it) }
+            }
+        }
+        if (pathsToDelete.isNotEmpty()) {
+            deleteImages(pathsToDelete.toTypedArray())
+        }
+        deletedIds.forEach { onTaskDeleted(it) }
+        onTasksChanged()
+    }
+
     override suspend fun deleteTask(task: Task, deleteImagesNow: Boolean): Unit = withContext(Dispatchers.IO) {
         val pathsToDelete = writeMutex.withLock {
             val existing = taskDao.getTaskById(task.id)

@@ -63,7 +63,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.liquidGlass
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.snaptask.app.domain.model.Task
@@ -73,8 +72,8 @@ import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.rememberFileExists
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
+import com.snaptask.app.util.GalleryUtils
 import java.io.File
-import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -147,7 +146,7 @@ fun ShareCardScreen(
 
                 if (target == ShareTarget.SAVE_GALLERY) {
                     val savedOk = withContext(Dispatchers.IO) {
-                        saveBitmapToGallery(
+                        GalleryUtils.saveBitmapToGallery(
                             context,
                             rendered,
                             "snaptask_${task.id}_${System.currentTimeMillis()}.png"
@@ -159,15 +158,10 @@ fun ShareCardScreen(
                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                 } else {
                     val uri = withContext(Dispatchers.IO) {
-                        val dir = File(context.cacheDir, "shared_cards").apply { mkdirs() }
-                        val outFile = File(dir, "snaptask_card_${task.id}.png")
-                        FileOutputStream(outFile).use { out ->
-                            rendered.compress(Bitmap.CompressFormat.PNG, 100, out)
-                        }
-                        FileProvider.getUriForFile(
-                            context,
-                            "${context.packageName}.fileprovider",
-                            outFile
+                        GalleryUtils.createShareImageUri(
+                            context = context,
+                            bitmap = rendered,
+                            fileName = "snaptask_card_${task.id}.png"
                         )
                     }
 

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapTask Privacy Policy</title>
+  <style>
+    :root {
+      --bg: #F7F4EE;
+      --surface: #FFFFFF;
+      --text: #181614;
+      --muted: #6B655D;
+      --border: #E6DFD3;
+      --accent: #CC321B;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141210;
+        --surface: #211E1A;
+        --text: #FAFAF6;
+        --muted: #B6AFA5;
+        --border: #332E28;
+        --accent: #E84E36;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 64px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 24px;
+      margin-bottom: 20px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.2;
+    }
+    h2 {
+      margin: 22px 0 8px;
+      font-size: 18px;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 18px;
+    }
+    ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <article class="card">
+      <span class="badge">OFFLINE-FIRST · NO INTERNET PERMISSION</span>
+      <h1>SnapTask Privacy Policy</h1>
+      <p class="meta">Package: <code>com.snaptask.app</code> · Last updated: December 21, 2026</p>
+
+      <h2>1. Core Principle: 100% Local on Your Device</h2>
+      <p>SnapTask is an offline-first visual task and Before/After photo manager. The app does <strong>not</strong> declare <code>android.permission.INTERNET</code>, requires no account or sign-in, contains no ads or analytics SDKs, and never transmits or sells any personal data.</p>
+
+      <h2>2. Where Your Data Is Stored</h2>
+      <ul>
+        <li>Tasks, folders, preferences, reminders, and Before/After photos are stored privately inside the Android app sandbox (<code>filesDir/snaps/</code>, internal SQLite database, and <code>SharedPreferences</code>).</li>
+        <li>Automatic cloud backup is disabled (<code>android:allowBackup="false"</code> and restricted in <code>data_extraction_rules.xml</code>).</li>
+        <li>Captured and picked photos are re-encoded to WebP locally, automatically stripping sensitive EXIF metadata including GPS coordinates.</li>
+        <li>You may export local backups (<code>.zip</code> or password-encrypted <code>.stbk</code> using AES-256-GCM) to a folder you pick, or share generated Before/After or Weekly Recap posters via Android’s share sheet.</li>
+      </ul>
+
+      <h2>3. Permissions Explained</h2>
+      <ul>
+        <li><strong>Camera (<code>CAMERA</code>):</strong> Used only when you capture Before or After task photos (including via App Shortcuts or Quick Settings Tile). Text notes and gallery selection work without camera permission.</li>
+        <li><strong>Notifications (<code>POST_NOTIFICATIONS</code>):</strong> Displays user-scheduled task reminders and alarms on Android 13+.</li>
+        <li><strong>Exact Alarms &amp; Full-Screen Intent (<code>SCHEDULE_EXACT_ALARM</code>, <code>USE_FULL_SCREEN_INTENT</code>):</strong> Optional delivery for time-exact reminders and user-selected loud alarms.</li>
+        <li><strong>Run at Startup &amp; Vibration (<code>RECEIVE_BOOT_COMPLETED</code>, <code>VIBRATE</code>):</strong> Restores pending alarms after device reboot and provides optional tactile haptic feedback.</li>
+      </ul>
+
+      <h2>4. Data Deletion</h2>
+      <p>Deleting a task removes its record and attached photos from app storage. Uninstalling SnapTask permanently deletes all app data.</p>
+
+      <h2>5. Contact</h2>
+      <p>Questions or privacy inquiries: <a href="https://github.com/nguyenvanhoanglong478-source/snaptask-android/issues">SnapTask GitHub Issues</a>.</p>
+    </article>
+
+    <article class="card" lang="vi">
+      <span class="badge">TIẾNG VIỆT</span>
+      <h1>Chính sách Quyền riêng tư SnapTask</h1>
+      <p class="meta">Cập nhật: 21/12/2026 · Hoàn toàn ngoại tuyến trên thiết bị</p>
+      <p>SnapTask hoạt động 100% cục bộ trên máy, <strong>không yêu cầu quyền Internet</strong>, không đăng nhập tài khoản, không theo dõi hay gửi dữ liệu ra bên ngoài. Ảnh chụp được nén lại sang WebP trong sandbox và tự động xóa siêu dữ liệu EXIF nhạy cảm (như vị trí GPS). Dữ liệu sao lưu chỉ được xuất khi bạn chủ động chọn tệp (<code>.zip</code> hoặc <code>.stbk</code> mã hóa AES-256-GCM).</p>
+    </article>
+  </main>
+</body>
+</html>

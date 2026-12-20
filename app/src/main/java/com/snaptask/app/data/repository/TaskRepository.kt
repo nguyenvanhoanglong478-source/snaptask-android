@@ -16,6 +16,9 @@ interface TaskRepository {
     suspend fun reopenTask(id: Long)
     suspend fun completeTaskWithProof(taskId: Long, afterImageUri: String?, completionCaption: String?, completedAt: Long = System.currentTimeMillis())
     suspend fun renameFolderTasks(oldName: String, newName: String)
+    suspend fun moveTasksToFolder(taskIds: List<Long>, folderName: String)
+    suspend fun completeTasks(taskIds: List<Long>)
+    suspend fun deleteTasks(tasks: List<Task>)
     suspend fun deleteTask(task: Task, deleteImagesNow: Boolean = true)
     suspend fun restoreTask(task: Task): Long
 }

@@ -22,10 +22,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.snaptask.app.data.preferences.AppLanguage
+import com.snaptask.app.data.preferences.AppSettings
 import com.snaptask.app.data.preferences.FolderConfig
+import com.snaptask.app.data.preferences.PhotoQualityPreset
 import com.snaptask.app.data.preferences.RepeatCadence
+import com.snaptask.app.data.preferences.StartDestination
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.ScreenState
+import com.snaptask.app.ui.SnapTaskViewModel
 import com.snaptask.app.ui.screens.board.BoardScreen
 import com.snaptask.app.ui.screens.calendar.CalendarScreen
 import com.snaptask.app.ui.screens.camera.CameraAfterProofScreen
@@ -48,7 +53,11 @@ fun SnapTaskNavHost(
     folderConfig: FolderConfig,
     hasCameraPermission: Boolean,
     isDarkTheme: Boolean,
+    themeMode: String = SnapTaskViewModel.THEME_SYSTEM,
+    appSettings: AppSettings = AppSettings(),
     calendarFocusMillis: Long,
+    openQuickNoteSignal: Int = 0,
+    onConsumeQuickNoteSignal: () -> Unit = {},
     onRequestCameraPermission: () -> Unit,
     onSaveCameraTask: (Task, RepeatCadence) -> Unit,
     onSaveQuickNote: (Task) -> Unit,
@@ -57,8 +66,10 @@ fun SnapTaskNavHost(
     onSaveTaskDetail: (Task, RepeatCadence?) -> Unit,
     onDeleteTask: (Task) -> Unit,
     onProofCaptured: (Task, String, String) -> Unit,
+    onBeforePhotoCaptured: (Task, String) -> Unit = { _, _ -> },
     onOpenTaskDetail: (Task, ScreenState) -> Unit,
     onOpenAfterProof: (Task, ScreenState) -> Unit,
+    onOpenBeforeReplace: (Task, ScreenState) -> Unit = { _, _ -> },
     onOpenShareCard: (Task) -> Unit,
     onOpenCamera: () -> Unit,
     onOpenCalendar: (Long) -> Unit,
@@ -72,11 +83,20 @@ fun SnapTaskNavHost(
     onInvalidTaskFallback: () -> Unit,
     onSelectDockTab: (DockTab) -> Unit,
     onToggleTheme: () -> Unit,
+    onSelectThemeMode: (String) -> Unit = {},
+    onSelectAppLanguage: (AppLanguage) -> Unit = {},
+    onSelectStartDestination: (StartDestination) -> Unit = {},
+    onToggleHaptics: (Boolean) -> Unit = {},
+    onSelectPhotoQuality: (PhotoQualityPreset) -> Unit = {},
+    onSelectDefaultSnoozeMinutes: (Int) -> Unit = {},
     onToggleSmartUrgent: (Boolean) -> Unit,
     onToggleSmartProof: (Boolean) -> Unit,
     onMoveFolder: (Int, Int) -> Unit,
     onSaveFolder: (String?, String, String, Long, Boolean) -> Unit,
     onDeleteFolder: (String) -> Unit,
+    onBulkCompleteTasks: (List<Task>) -> Unit = {},
+    onBulkMoveTasksToFolder: (List<Task>, String) -> Unit = { _, _ -> },
+    onBulkDeleteTasks: (List<Task>) -> Unit = {},
     onExportBackup: (Uri) -> Unit,
     onStageExportPassword: (String?) -> Unit,
     onExportProtectedBackup: (Uri) -> Unit,
@@ -194,11 +214,19 @@ fun SnapTaskNavHost(
                                         folders = folderConfig.folders,
                                         smartUrgentEnabled = folderConfig.smartUrgentEnabled,
                                         smartProofEnabled = folderConfig.smartProofEnabled,
+                                        appSettings = appSettings,
+                                        themeMode = themeMode,
                                         onToggleSmartUrgent = onToggleSmartUrgent,
                                         onToggleSmartProof = onToggleSmartProof,
                                         onMoveFolder = onMoveFolder,
                                         onSaveFolder = onSaveFolder,
                                         onDeleteFolder = onDeleteFolder,
+                                        onSelectThemeMode = onSelectThemeMode,
+                                        onSelectAppLanguage = onSelectAppLanguage,
+                                        onSelectStartDestination = onSelectStartDestination,
+                                        onToggleHaptics = onToggleHaptics,
+                                        onSelectPhotoQuality = onSelectPhotoQuality,
+                                        onSelectDefaultSnoozeMinutes = onSelectDefaultSnoozeMinutes,
                                         onExportBackup = onExportBackup,
                                         onStageExportPassword = onStageExportPassword,
                                         onExportProtectedBackup = onExportProtectedBackup,
@@ -239,7 +267,12 @@ fun SnapTaskNavHost(
                                         onSaveQuickNote = onSaveQuickNote,
                                         onOpenCalendar = onOpenCalendar,
                                         onOpenRecap = onOpenRecap,
-                                        onOpenFolders = onOpenFolders
+                                        onOpenFolders = onOpenFolders,
+                                        openQuickNoteSignal = openQuickNoteSignal,
+                                        onConsumeQuickNoteSignal = onConsumeQuickNoteSignal,
+                                        onBulkComplete = onBulkCompleteTasks,
+                                        onBulkMoveFolder = onBulkMoveTasksToFolder,
+                                        onBulkDelete = onBulkDeleteTasks
                                     )
                                 }
                             }
@@ -269,15 +302,22 @@ fun SnapTaskNavHost(
                             )
                         }
 
-                        ScreenState.CAMERA_AFTER_PROOF -> {
+                        ScreenState.CAMERA_AFTER_PROOF,
+                        ScreenState.CAMERA_BEFORE_REPLACE -> {
+                            val isBeforeMode = hostScreen == ScreenState.CAMERA_BEFORE_REPLACE
                             when {
                                 isLoadingTasks -> Box(modifier = Modifier.fillMaxSize())
                                 selectedTask != null -> {
-                                    key(selectedTask.id) {
+                                    key(selectedTask.id, isBeforeMode) {
                                         CameraAfterProofScreen(
                                             task = selectedTask,
-                                            onProofCaptured = { afterUri, caption ->
-                                                onProofCaptured(selectedTask, afterUri, caption)
+                                            captureBeforeOnly = isBeforeMode,
+                                            onProofCaptured = { capturedUri, caption ->
+                                                if (isBeforeMode) {
+                                                    onBeforePhotoCaptured(selectedTask, capturedUri)
+                                                } else {
+                                                    onProofCaptured(selectedTask, capturedUri, caption)
+                                                }
                                             },
                                             onClose = onBackFromAfterProof
                                         )
@@ -304,6 +344,9 @@ fun SnapTaskNavHost(
                                             onBack = onBackFromDetail,
                                             onSaveTask = onSaveTaskDetail,
                                             onDeleteTask = onDeleteTask,
+                                            onOpenBeforeCamera = { targetTask ->
+                                                onOpenBeforeReplace(targetTask, ScreenState.DETAIL)
+                                            },
                                             onOpenAfterCamera = { targetTask ->
                                                 onOpenAfterProof(targetTask, ScreenState.DETAIL)
                                             },

@@ -1,4 +1,4 @@
-# SnapTask Android (v3.8.0)
+# SnapTask Android (v3.9.0)
 
 Ứng dụng quản lý công việc bằng hình ảnh kết hợp trải nghiệm chụp tức thì kiểu **Locket** với cấu trúc tổ chức theo thư mục, bảng Kanban, lịch tháng và bản đồ nhiệt kiểu **Notion**. Thiết kế theo ngôn ngữ **Vermilion Paper** (Sáng / Tối) kèm hiệu ứng quang học **Liquid Glass**, tối ưu cho cả máy Android RAM thấp (1GB đến 3GB).
 
@@ -14,15 +14,20 @@
   - `HomeScreen`: Header nổi có nền chuyển mờ mượt, thanh **Tìm kiếm trực tiếp** và **Sắp xếp** (`Ưu tiên`, `Mới nhất`, `Hạn chót`), dòng việc ảnh tràn viền (`PhotoFeedTaskCard`), bộ lọc Liquid Glass (`Cần làm`, `Đã xong`, `Gấp & Trễ`, `Trước / Sau`, thư mục tùy chỉnh) và lưới hoàn thành 2 cột (`CompletedBentoTile`).
   - `CalendarScreen` & `HeatmapScreen`: Lịch tháng (chế độ ảnh kỷ niệm / chấm tiến độ) và bản đồ nhiệt 12 tuần / cả năm cùng biểu đồ khung giờ hoàn thành.
   - `BoardScreen`: Bảng tiến độ Kanban theo trạng thái hoặc theo thư mục.
-  - `FolderManagerScreen`: Tạo, đổi màu/biểu tượng, sắp xếp thư mục tùy chỉnh, bật/tắt thư mục thông minh, quản lý bộ nhớ đệm và **Sao lưu / Khôi phục cục bộ** (`.zip`, hoặc `.snaptask` mã hóa AES-256 bằng mật khẩu tùy chọn; đóng gói đầy đủ công việc, thư mục và ảnh Trước/Sau; có nhắc sao lưu định kỳ).
-  - `TaskDetailScreen`, `WeeklyRecapScreen`, `ShareCardScreen`: Chỉnh sửa chi tiết, chu kỳ **Lặp lại tự sinh kỳ mới** (`Hằng ngày`, `3 ngày`, `Hằng tuần`), xác nhận xóa kèm **Hoàn tác (Undo)**, bước nhỏ (subtasks), hạn chót, tổng kết tuần và chia sẻ.
-- **3 Tiện ích màn hình chính (Jetpack Glance 1.1.1):**
-  - **SnapTask Focus (2×2)**, **Locket Focus (2×2)** và **Notion Stack (4×2)** tự đồng bộ tức thì theo Room `Flow`, đánh dấu hoàn thành hoặc chuyển việc ngay ngoài màn hình chính, mở thẳng chi tiết công việc theo chuẩn Android 12+ và có giao diện dự phòng an toàn.
+  - `FolderManagerScreen`: Tạo, đổi màu/biểu tượng, sắp xếp thư mục tùy chỉnh, bật/tắt thư mục thông minh, mục **Cài đặt ứng dụng** gọn (đổi ngôn ngữ VI/Anh trong app, giao diện Tự động/Sáng/Tối, màn hình khởi động, chất lượng ảnh WebP Gọn/Cân bằng/Nét, báo lại mặc định `10p/30p/1g`, bật/tắt phản hồi rung), quản lý bộ nhớ đệm và **Sao lưu / Khôi phục cục bộ** (`.zip`, hoặc `.stbk` mã hóa AES-256-GCM bằng mật khẩu tùy chọn; đóng gói đầy đủ công việc, thư mục và ảnh Trước/Sau; có nhắc sao lưu định kỳ).
+  - `HomeScreen` & Thao tác hàng loạt: Nhấn giữ thẻ để **Chọn nhiều việc** (Hoàn thành, Đổi thư mục, Xóa hàng loạt).
+  - `TaskDetailScreen`, `WeeklyRecapScreen`, `ShareCardScreen`: Chỉnh sửa chi tiết, thêm/chụp lại **Ảnh Trước** trên mọi công việc, hộp thoại chọn chu kỳ **Lặp lại tự sinh kỳ mới** (`Hằng ngày`, `Ngày làm việc T2–T6`, `3 ngày`, `Hằng tuần`, `Hằng tháng`), xác nhận xóa kèm **Hoàn tác (Undo)**, bước nhỏ (subtasks), hạn chót, tổng kết tuần (hỗ trợ **Lưu / Chia sẻ poster tuần**) và chia sẻ thẻ 9:16 / 1:1.
+- **Lối tắt nhanh & Tiện ích màn hình chính:**
+  - **App Shortcuts** (Chụp việc, Ghi chú nhanh, Hôm nay) từ biểu tượng app và **Quick Settings Tile** mở thẳng máy ảnh từ bảng Cài đặt nhanh Android.
+  - **3 Widget Jetpack Glance 1.1.1:** **SnapTask Focus (2×2)**, **Locket Focus (2×2)** và **Notion Stack (4×2)** tự đồng bộ tức thì theo Room `Flow`, đánh dấu hoàn thành hoặc chuyển việc ngay ngoài màn hình chính, mở thẳng chi tiết công việc theo chuẩn Android 12+ và có giao diện dự phòng an toàn.
 - **Nhắc nhở & Chuông báo thức chính xác:**
-  - Lên lịch nhắc nhở và báo thức qua `AlarmManager`, khôi phục sau khi khởi động lại (`BootReceiver`), thao tác Hoàn thành / Báo lại 10 phút / Tắt chuông trực tiếp từ thanh thông báo.
+  - Lên lịch nhắc nhở và báo thức qua `AlarmManager`, khôi phục sau khi khởi động lại (`BootReceiver`), hai nút **Báo lại linh hoạt** (`10p / 30p / 1g`), Hoàn thành hoặc Tắt chuông trực tiếp từ thanh thông báo.
 
 ---
 
+- **Sẵn sàng phát hành & Tiện ích hằng ngày (`v3.9.0`):**
+  - Nâng chuẩn Android 16 (`compileSdk = 36`, `targetSdk = 36`, AGP `8.9.1`, Gradle `8.11.1`); bổ sung trang Chính sách quyền riêng tư [`docs/privacy-policy.html`](docs/privacy-policy.html), hồ sơ Google Play [`docs/play_store/`](docs/play_store/STORE_LISTING_VI.md) và ảnh nền `feature_graphic_1024x500.png`.
+  - Hỗ trợ Cài đặt trong app (`AppSettingsRepository`, `LocaleHelper`), thêm/chụp lại Ảnh Trước, Lặp lại T2–T6 / Hằng tháng, Báo lại linh hoạt, Xuất poster Tổng kết tuần, Chọn hàng loạt trên Hôm nay, App Shortcuts và Quick Settings Tile.
 - **Độ bền & ổn định (gần đây):**
   - Liquid Glass ở màn chụp ảnh không làm mờ, viền sắc, chống răng cưa (RGSS) với nền live thích ứng `1080px` / `480px`; máy RAM thấp dùng khung ngắm `SurfaceView`.
   - Sao lưu `.zip` và `.snaptask` (AES-256-GCM) có trần dung lượng giải nén (chống Zip Bomb), theo dõi tệp tạm đang hoạt động (`activeTempFiles`) tránh xóa nhầm khi chạy song song, tự dọn ảnh khi khôi phục lỗi và đếm đúng số ảnh thực tế được thêm.
@@ -42,14 +47,14 @@
 
 | Thành phần | Phiên bản / Cấu hình |
 | :--- | :--- |
-| Ngôn ngữ & Build | Kotlin `2.0.21`, KSP `2.0.21-1.0.26`, AGP `8.7.3`, Gradle `8.9` |
+| Ngôn ngữ & Build | Kotlin `2.0.21`, KSP `2.0.21-1.0.26`, AGP `8.9.1`, Gradle `8.11.1` |
 | Giao diện | Jetpack Compose (BOM `2024.10.01`), Material 3 (`BeVietnamPro` đủ 15 style), AGSL `RuntimeShader` (API 33+) |
 | Máy ảnh | CameraX `1.4.1`, `androidx.exifinterface 1.3.7` |
-| Lưu trữ cục bộ | Room `2.6.1` (schema `version = 4` với 4 chỉ mục & migration `v1/v2/v3 -> v4` bảo toàn dữ liệu), `SharedPreferences`, sao lưu `.zip` cục bộ |
+| Lưu trữ cục bộ | Room `2.6.1` (schema `version = 4` với 4 chỉ mục & migration `v1/v2/v3 -> v4` bảo toàn dữ liệu), `SharedPreferences`, sao lưu `.zip` / `.stbk` cục bộ |
 | Widget | Jetpack Glance `1.1.1` (`glance-appwidget`, `glance-material3`) |
-| Ảnh & Bộ nhớ | Coil `2.6.0` (`RGB_565`, RAM cache tối đa 15%, disk cache 50MB), WebP 1280px (chất lượng 78%), dọn ảnh mồ côi khi khởi động |
+| Ảnh & Bộ nhớ | Coil `2.6.0` (`RGB_565`, RAM cache tối đa 15%, disk cache 50MB), WebP 960/1280/1600px (tùy chọn), dọn ảnh mồ côi khi khởi động |
 | Đóng gói | R8 Full Mode + Resource Shrinking + ABI Splits (`< 12 MiB` per-ABI) + Play Bundle `.aab` (`bundleRelease`) |
-| Hỗ trợ thiết bị | `minSdk = 24` (Android 7.0), `targetSdk = 35`, `compileSdk = 35`, `largeHeap = false` |
+| Hỗ trợ thiết bị | `minSdk = 24` (Android 7.0), `targetSdk = 36`, `compileSdk = 36` (Android 16), `largeHeap = false` |
 
 ---
 
@@ -73,16 +78,22 @@ snaptask-android/
 │       │   │   ├── data/          # local/ (Room DB, DAO, Entity, Converters), preferences/, repository/
 │       │   │   ├── domain/model/  # Task, SubTask, TaskPriority
 │       │   │   ├── reminder/      # TaskReminderScheduler, TaskReminderReceiver, NotificationActionReceiver, BootReceiver
+│       │   │   ├── tile/          # SnapTaskQuickTileService (Quick Settings Tile)
 │       │   │   ├── ui/
 │       │   │   │   ├── MainActivity.kt
-│       │   │   │   ├── components/ # LiquidGlass, SnapMotion, SnapPopComponents, SnapTaskNavHost
+│       │   │   │   ├── components/ # LiquidGlass, SnapMotion, SnapPopComponents, SnapTaskNavHost, TaskOptionPickers
 │       │   │   │   ├── screens/    # camera, home, board, calendar, heatmap, folders, detail, editor, recap, share
 │       │   │   │   └── theme/      # Color (Vermilion Paper), Theme, Type (Be Vietnam Pro), SnapTaskIcons
-│       │   │   ├── util/          # ImageCompressor, FileUtils, DateTimeUtils, NotificationPermissionHelper
+│       │   │   ├── util/          # ImageCompressor, GalleryUtils, LocaleHelper, FileUtils, DateTimeUtils, NotificationPermissionHelper
 │       │   │   └── widget/        # BaseFocusGlanceWidget, SnapTaskWidget, LocketFocusWidget, NotionStackWidget, Updater, Helpers
-│       │   └── res/               # Drawables, fonts, layouts, raw/keep.xml, values, widget xml
+│       │   └── res/               # Drawables, fonts, xml (shortcuts, locales), raw/keep.xml, values / values-en
 │       ├── androidTest/           # Compose UI smoke test chạy trên thiết bị thật / Emulator
 │       └── test/                  # Bộ kiểm thử JVM Unit Tests & Compose UI Tests (JUnit4 + Robolectric)
+├── docs/
+│   ├── play_store/                # STORE_LISTING_VI.md, STORE_LISTING_EN.md, feature_graphic_1024x500.png
+│   ├── privacy-policy.html        # Trang HTML Chính sách quyền riêng tư cho Play Console
+│   ├── AI_EDIT_HISTORY.md
+│   └── RELEASE_SIGNING.md
 ├── gradle/
 │   ├── libs.versions.toml         # Version catalog tập trung
 │   └── wrapper/
@@ -105,7 +116,7 @@ snaptask-android/
 2. Mở tab **Actions** trên GitHub -> chọn lượt chạy xanh mới nhất -> tải **`SnapTask-Release-APK`** và giải nén cài file **`app-arm64-v8a-release.apk`** (điện thoại Android 64-bit phổ thông) hoặc `app-armeabi-v7a-release.apk` (máy 32-bit cũ).
 
 ### Cách 2: Build cục bộ bằng Android Studio hoặc PowerShell
-Yêu cầu **JDK 17** và **Android SDK (API 35)**:
+Yêu cầu **JDK 17** và **Android SDK (API 36)**:
 ```powershell
 .\build_apk.ps1
 ```

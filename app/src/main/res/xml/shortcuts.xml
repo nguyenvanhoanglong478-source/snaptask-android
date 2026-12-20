@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shortcut_snap_task"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_camera"
+        android:shortcutShortLabel="@string/shortcut_camera_short"
+        android:shortcutLongLabel="@string/shortcut_camera_long">
+        <intent
+            android:action="com.snaptask.app.ACTION_OPEN_CAMERA"
+            android:targetPackage="com.snaptask.app"
+            android:targetClass="com.snaptask.app.ui.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_quick_note"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_note"
+        android:shortcutShortLabel="@string/shortcut_note_short"
+        android:shortcutLongLabel="@string/shortcut_note_long">
+        <intent
+            android:action="com.snaptask.app.ACTION_OPEN_QUICK_NOTE"
+            android:targetPackage="com.snaptask.app"
+            android:targetClass="com.snaptask.app.ui.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_today"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_today"
+        android:shortcutShortLabel="@string/shortcut_today_short"
+        android:shortcutLongLabel="@string/shortcut_today_long">
+        <intent
+            android:action="com.snaptask.app.ACTION_OPEN_TODAY"
+            android:targetPackage="com.snaptask.app"
+            android:targetClass="com.snaptask.app.ui.MainActivity" />
+    </shortcut>
+</shortcuts>
