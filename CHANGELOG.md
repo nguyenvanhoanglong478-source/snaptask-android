@@ -2,6 +2,12 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.9.1] - 2026-12-21
+### Đổi biểu tượng ứng dụng & màn hình khởi động mới
+- **Biểu tượng ứng dụng thích ứng (`ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`):** Cập nhật logo mới gồm nền chuyển sắc đỏ son `#E24329 -> #B82612`, vòng ống kính trắng ấm `#FFFDF9` căn giữa và chấm flash `#D4FF3A` góc trên bên phải nằm gọn trong vùng an toàn Adaptive Icon (kèm bản đơn sắc cho Android 13+).
+- **Hiệu ứng Splash Screen (`avd_snaptask_splash.xml`):** Đồng bộ animated vector màn hình khởi động với vòng ống kính vẽ mượt và chấm flash nảy theo biểu tượng mới.
+- **Tài sản cửa hàng (`docs/play_store/app_icon_512x512.png`):** Bổ sung biểu tượng PNG `512×512` phục vụ Google Play Console.
+
 ## [3.9.0] - 2026-12-21
 ### Tùy chỉnh nâng cao hằng ngày & chuẩn bị phát hành Google Play (Android 16 · `targetSdk = 36`)
 - **Mục Cài đặt gọn trong Thư mục (`AppSettingsRepository.kt`, `LocaleHelper.kt`, `locales_config.xml`, `AppSettingsSection.kt`, `FolderManagerScreen.kt`, `MainActivity.kt`):**

@@ -14,28 +14,29 @@
                 android:pivotY="54">
                 <path
                     android:name="seal_bg"
-                    android:fillColor="#CC321B"
-                    android:pathData="M40,28 H68 A12,12 0 0,1 80,40 V68 A12,12 0 0,1 68,80 H40 A12,12 0 0,1 28,68 V40 A12,12 0 0,1 40,28 Z" />
+                    android:fillColor="#D2371E"
+                    android:pathData="M41,28 H67 A13,13 0 0,1 80,41 V67 A13,13 0 0,1 67,80 H41 A13,13 0 0,1 28,67 V41 A13,13 0 0,1 41,28 Z" />
 
                 <path
-                    android:name="brackets"
-                    android:fillColor="#00000000"
-                    android:strokeColor="#B3FFFDF9"
-                    android:strokeWidth="3.8"
-                    android:strokeLineCap="round"
-                    android:strokeLineJoin="round"
-                    android:pathData="M36,44 V40 A4,4 0 0,1 40,36 H44 M64,36 H68 A4,4 0 0,1 72,40 V44 M72,64 V68 A4,4 0 0,1 68,72 H64 M44,72 H40 A4,4 0 0,1 36,68 V64"
-                    android:trimPathEnd="0" />
-
-                <path
-                    android:name="tick_mark"
+                    android:name="lens_ring"
                     android:fillColor="#00000000"
                     android:strokeColor="#FFFDF9"
-                    android:strokeWidth="5.2"
+                    android:strokeWidth="3.4"
                     android:strokeLineCap="round"
-                    android:strokeLineJoin="round"
-                    android:pathData="M43.5,54 L50.5,61 L64.5,47"
+                    android:pathData="M54,39.8 A14.2,14.2 0 1,0 54,68.2 A14.2,14.2 0 1,0 54,39.8 Z"
                     android:trimPathEnd="0" />
+
+                <group
+                    android:name="flash_dot_group"
+                    android:pivotX="67.6"
+                    android:pivotY="39.2"
+                    android:scaleX="0"
+                    android:scaleY="0">
+                    <path
+                        android:name="flash_dot"
+                        android:fillColor="#D4FF3A"
+                        android:pathData="M67.6,36.2 A3.0,3.0 0 1,0 67.6,42.2 A3.0,3.0 0 1,0 67.6,36.2 Z" />
+                </group>
             </group>
         </vector>
     </aapt:attr>
@@ -61,11 +62,11 @@
         </aapt:attr>
     </target>
 
-    <target android:name="brackets">
+    <target android:name="lens_ring">
         <aapt:attr name="android:animation">
             <objectAnimator
-                android:startOffset="60"
-                android:duration="260"
+                android:startOffset="50"
+                android:duration="280"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="trimPathEnd"
                 android:valueFrom="0.0"
@@ -74,16 +75,26 @@
         </aapt:attr>
     </target>
 
-    <target android:name="tick_mark">
+    <target android:name="flash_dot_group">
         <aapt:attr name="android:animation">
-            <objectAnimator
-                android:startOffset="180"
-                android:duration="240"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
-                android:propertyName="trimPathEnd"
-                android:valueFrom="0.0"
-                android:valueTo="1.0"
-                android:valueType="floatType" />
+            <set android:ordering="together">
+                <objectAnimator
+                    android:startOffset="210"
+                    android:duration="210"
+                    android:interpolator="@android:interpolator/overshoot"
+                    android:propertyName="scaleX"
+                    android:valueFrom="0.0"
+                    android:valueTo="1.0"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:startOffset="210"
+                    android:duration="210"
+                    android:interpolator="@android:interpolator/overshoot"
+                    android:propertyName="scaleY"
+                    android:valueFrom="0.0"
+                    android:valueTo="1.0"
+                    android:valueType="floatType" />
+            </set>
         </aapt:attr>
     </target>
 

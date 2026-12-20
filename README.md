@@ -1,4 +1,4 @@
-# SnapTask Android (v3.9.0)
+# SnapTask Android (v3.9.1)
 
 Ứng dụng quản lý công việc bằng hình ảnh kết hợp trải nghiệm chụp tức thì kiểu **Locket** với cấu trúc tổ chức theo thư mục, bảng Kanban, lịch tháng và bản đồ nhiệt kiểu **Notion**. Thiết kế theo ngôn ngữ **Vermilion Paper** (Sáng / Tối) kèm hiệu ứng quang học **Liquid Glass**, tối ưu cho cả máy Android RAM thấp (1GB đến 3GB).
 
@@ -25,6 +25,7 @@
 
 ---
 
+- **Biểu tượng nhận diện mới (`v3.9.1`):** Cập nhật biểu tượng ứng dụng (`ic_launcher_*`), biểu tượng đơn sắc Android 13+ và hiệu ứng màn hình khởi động (`avd_snaptask_splash.xml`) theo mẫu vòng ống kính trắng và chấm flash `#D4FF3A` trên nền đỏ son, kèm tệp `docs/play_store/app_icon_512x512.png`.
 - **Sẵn sàng phát hành & Tiện ích hằng ngày (`v3.9.0`):**
   - Nâng chuẩn Android 16 (`compileSdk = 36`, `targetSdk = 36`, AGP `8.9.1`, Gradle `8.11.1`); bổ sung trang Chính sách quyền riêng tư [`docs/privacy-policy.html`](docs/privacy-policy.html), hồ sơ Google Play [`docs/play_store/`](docs/play_store/STORE_LISTING_VI.md) và ảnh nền `feature_graphic_1024x500.png`.
   - Hỗ trợ Cài đặt trong app (`AppSettingsRepository`, `LocaleHelper`), thêm/chụp lại Ảnh Trước, Lặp lại T2–T6 / Hằng tháng, Báo lại linh hoạt, Xuất poster Tổng kết tuần, Chọn hàng loạt trên Hôm nay, App Shortcuts và Quick Settings Tile.
@@ -90,7 +91,7 @@ snaptask-android/
 │       ├── androidTest/           # Compose UI smoke test chạy trên thiết bị thật / Emulator
 │       └── test/                  # Bộ kiểm thử JVM Unit Tests & Compose UI Tests (JUnit4 + Robolectric)
 ├── docs/
-│   ├── play_store/                # STORE_LISTING_VI.md, STORE_LISTING_EN.md, feature_graphic_1024x500.png
+│   ├── play_store/                # app_icon_512x512.png, feature_graphic_1024x500.png, STORE_LISTING_VI/EN.md
 │   ├── privacy-policy.html        # Trang HTML Chính sách quyền riêng tư cho Play Console
 │   ├── AI_EDIT_HISTORY.md
 │   └── RELEASE_SIGNING.md

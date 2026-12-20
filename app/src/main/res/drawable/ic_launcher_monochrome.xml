@@ -5,19 +5,15 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Symmetrical Shutter Seal monochrome mark for Android 13+ Themed Icons -->
+    <!-- Monochrome lens ring + accent dot for Android 13+ Themed Icons -->
     <path
+        android:fillColor="#00000000"
         android:strokeColor="#000000"
-        android:strokeWidth="5.2"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M31,42.5 V36.5 A5.5,5.5 0 0,1 36.5,31 H42.5 M65.5,31 H71.5 A5.5,5.5 0 0,1 77,36.5 V42.5 M77,65.5 V71.5 A5.5,5.5 0 0,1 71.5,77 H65.5 M42.5,77 H36.5 A5.5,5.5 0 0,1 31,71.5 V65.5" />
+        android:strokeWidth="4.6"
+        android:pathData="M54,34.4 A19.6,19.6 0 1,0 54,73.6 A19.6,19.6 0 1,0 54,34.4 Z" />
 
     <path
-        android:strokeColor="#000000"
-        android:strokeWidth="6.8"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M40.5,54 L49.5,63 L67.5,45" />
+        android:fillColor="#000000"
+        android:pathData="M72.8,29.3 A4.2,4.2 0 1,0 72.8,37.7 A4.2,4.2 0 1,0 72.8,29.3 Z" />
 
 </vector>

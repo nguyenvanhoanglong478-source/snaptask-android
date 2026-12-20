@@ -5,6 +5,15 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-21 · Antigravity · `v3.9.1` (`versionCode = 31`): đổi bộ logo ứng dụng & splash animation mới
+
+- **Nhánh:** `main` (tiếp nối sau `0742eaa` của `v3.9.0`).
+- **Nội dung đã sửa:**
+  - Cập nhật `ic_launcher_background.xml` (gradient `#E24329 -> #B82612`), `ic_launcher_foreground.xml` (vòng ống kính `#FFFDF9` + chấm flash `#D4FF3A` trong vùng an toàn `66dp`), `ic_launcher_monochrome.xml` (Android 13+ themed icons) và `avd_snaptask_splash.xml` (animated splash vector đồng bộ biểu tượng mới).
+  - Bổ sung biểu tượng `docs/play_store/app_icon_512x512.png` (`512×512`) và nâng `versionCode = 31`, `versionName = "3.9.1"` (`app/build.gradle.kts`, `SnapTaskApplication.kt`), đồng bộ `CHANGELOG.md`, `README.md`, `PROGRESS.md`.
+
+---
+
 ## 2026-12-21 · Antigravity · `v3.9.0` (`versionCode = 30`): 6 tính năng hằng ngày (Cài đặt gọn, Ảnh Trước, Shortcuts/Tile, Lặp lại/Snooze, Recap Poster, Chọn hàng loạt) + chuẩn Google Play (`targetSdk = 36`, UI Tests, Store Assets)
 
 - **Nhánh:** `main` (tiếp nối sau `7fbf489` của `v3.8.0`).
