@@ -2,6 +2,12 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.7.1] - 2026-12-20
+### Sửa lỗi thanh Dock Liquid Glass bị chớp tối/đen khi chuyển tab
+- **Lớp nền đục cho nguồn lấy mẫu Dock (`SnapTaskNavHost.kt`, `LiquidGlass.kt`):**
+  - Bổ sung `.background(colors.bg)` trực tiếp bên trong `liquidGlassBackdropSource` của `SnapTaskNavHost` và tô nền `drawRect(color = activeBackdropBg)` bên trong `localSampleLayer.record` của `LiquidGlass.kt`, ngăn các pixel trong suốt `(0,0,0,0)` xuất hiện khi `AnimatedContent` làm mờ/trượt giữa các tab làm AGSL shader pha thành màu tối.
+  - Đồng bộ lại `dockBackdropState` theo từng khung hình (`withFrameNanos`) suốt thời gian chuyển tab qua `updateTransition`, rồi làm mới thêm sau khi tab đứng yên, kết hợp nới `fadeOut` từ `115ms` lên `145ms` trong `SnapMotion.kt` để chuyển tab sáng mượt.
+
 ## [3.7.0] - 2026-12-20
 ### Chuyển cảnh mượt giữa các tab/nút chọn, Popup chọn Thư mục & Độ quan trọng, đồng bộ nền Ghi chú nhanh
 - **Chuyển cảnh mượt (giữ nguyên thanh Dock ổn định):**

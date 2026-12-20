@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -18,6 +19,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.snaptask.app.data.preferences.FolderConfig
@@ -35,7 +37,6 @@ import com.snaptask.app.ui.screens.home.HomeScreen
 import com.snaptask.app.ui.screens.recap.WeeklyRecapScreen
 import com.snaptask.app.ui.screens.share.ShareCardScreen
 import com.snaptask.app.ui.theme.snapColors
-import kotlinx.coroutines.delay
 
 @Composable
 fun SnapTaskNavHost(
@@ -107,11 +108,22 @@ fun SnapTaskNavHost(
     // the GraphicsLayer simultaneously, keeping the gliding Liquid Glass dock 100% locked at 60/120fps.
     val animatedHostKey = if (activeDockTab != null) ScreenState.HOME else currentScreen
     val dockBackdropState = rememberLiquidGlassBackdropState()
+    val dockTabTransition = updateTransition(targetState = lastDockScreen, label = "DockTabContent")
+    val isDockTabTransitioning = dockTabTransition.currentState != dockTabTransition.targetState
 
-    LaunchedEffect(currentScreen, lastDockScreen, tasks.size, isDarkTheme) {
-        if (activeDockTab != null) {
+    LaunchedEffect(activeDockTab, isDockTabTransitioning) {
+        if (activeDockTab != null && isDockTabTransitioning) {
+            while (true) {
+                withFrameNanos { }
+                dockBackdropState.invalidateFrame()
+            }
+        }
+    }
+
+    LaunchedEffect(currentScreen, lastDockScreen, isDockTabTransitioning, tasks.size, isDarkTheme) {
+        if (activeDockTab != null && !isDockTabTransitioning) {
             dockBackdropState.invalidateFrame()
-            delay(45L)
+            withFrameNanos { }
             dockBackdropState.invalidateFrame()
         }
     }
@@ -146,13 +158,12 @@ fun SnapTaskNavHost(
                                 state = dockBackdropState,
                                 enabled = activeDockTab != null
                             )
+                            .background(colors.bg)
                     ) {
-                        AnimatedContent(
-                            targetState = lastDockScreen,
+                        dockTabTransition.AnimatedContent(
                             transitionSpec = {
                                 SnapMotion.dockTabContentTransition(initialState, targetState)
                             },
-                            label = "DockTabContent",
                             modifier = Modifier.fillMaxSize()
                         ) { tabScreen ->
                             when (tabScreen) {

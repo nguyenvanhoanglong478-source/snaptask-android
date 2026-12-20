@@ -104,13 +104,13 @@ object SnapMotion {
             return directionalOptionTransition(fromIdx, toIdx)
         }
         return fadeIn(tween(170, easing = EmphasizedDecelerate)) togetherWith
-            fadeOut(tween(115, easing = StandardEasing))
+            fadeOut(tween(145, easing = StandardEasing))
     }
 
     fun directionalOptionTransition(fromIndex: Int, toIndex: Int): ContentTransform {
         if (fromIndex == toIndex) {
             return fadeIn(tween(170, easing = EmphasizedDecelerate)) togetherWith
-                fadeOut(tween(115, easing = StandardEasing))
+                fadeOut(tween(145, easing = StandardEasing))
         }
         val forward = toIndex > fromIndex
         val enterOffset: (Int) -> Int = { full ->
@@ -126,7 +126,7 @@ object SnapMotion {
                 animationSpec = tween(185, easing = EmphasizedDecelerate),
                 initialOffsetX = enterOffset
             )) togetherWith
-            (fadeOut(tween(115, easing = StandardEasing)) +
+            (fadeOut(tween(145, easing = StandardEasing)) +
                 slideOutHorizontally(
                     animationSpec = tween(140, easing = StandardEasing),
                     targetOffsetX = exitOffset

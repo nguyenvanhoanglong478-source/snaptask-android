@@ -137,6 +137,7 @@ fun Modifier.liquidGlass(
     val currentBackdrop by rememberUpdatedState(candidateBackdrop)
     val currentSpec by rememberUpdatedState(spec)
     val currentIsDark by rememberUpdatedState(colors.isDark)
+    val currentBackdropBg by rememberUpdatedState(colors.bg)
 
     // Allocate sampling GraphicsLayer lazily on first non-null backdrop and keep it alive until
     // the node leaves composition so exit animations (e.g. FloatingBottomDock hiding on navigation)
@@ -316,6 +317,7 @@ fun Modifier.liquidGlass(
                 val activeBackdrop = currentBackdrop
                 val activeSpec = currentSpec
                 val activeIsDark = currentIsDark
+                val activeBackdropBg = currentBackdropBg
                 @Suppress("UNUSED_VARIABLE")
                 val liveTick = activeBackdrop?.consumerTick ?: 0L
                 val w = size.width.roundToInt()
@@ -360,6 +362,7 @@ fun Modifier.liquidGlass(
                                 }
                             } else if (activeBackdrop.hasGraphicsLayerBackdrop) {
                                 localSampleLayer.record(size = IntSize(bufW, bufH)) {
+                                    drawRect(color = activeBackdropBg)
                                     translate(left = -relX + pad, top = -relY + pad) {
                                         drawLayer(activeBackdrop.graphicsLayer)
                                     }
