@@ -1,5 +1,12 @@
 package com.snaptask.app.ui.screens.heatmap
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.snaptask.app.R
+import com.snaptask.app.ui.components.localizedFolderName
+import java.util.Locale
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,7 +84,7 @@ private data class HeatWeekColumn(
 )
 
 private data class TimeSlotBucket(
-    val label: String,
+    @StringRes val labelRes: Int,
     val count: Int,
     val percent: Int
 )
@@ -226,7 +233,7 @@ fun HeatmapScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Lịch tháng",
+                                text = stringResource(R.string.heat_calendar_btn),
                                 color = colors.text,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
@@ -236,7 +243,10 @@ fun HeatmapScreen(
                 }
 
                 SnapSegmentedControl(
-                    options = listOf("12 tuần gần đây", "Cả năm $currentYear"),
+                    options = listOf(
+                        stringResource(R.string.heat_range_12w),
+                        stringResource(R.string.heat_range_year, currentYear)
+                    ),
                     selectedIndex = rangeIndex,
                     onSelect = { rangeIndex = it },
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
@@ -270,7 +280,7 @@ fun HeatmapScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Tất cả",
+                                text = stringResource(R.string.heat_all),
                                 color = if (selected) selectedChipTextColor else colors.text,
                                 fontSize = 12.sp,
                                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold
@@ -311,7 +321,7 @@ fun HeatmapScreen(
                                         .background(Color(folder.colorHex))
                                 )
                                 Text(
-                                    text = folder.name,
+                                    text = localizedFolderName(folder.name),
                                     color = if (selected) selectedChipTextColor else colors.text,
                                     fontSize = 12.sp,
                                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
@@ -348,7 +358,7 @@ fun HeatmapScreen(
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = "CHUỖI",
+                                text = stringResource(R.string.heat_stat_streak),
                                 color = colors.onFlash,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -356,13 +366,13 @@ fun HeatmapScreen(
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "$currentStreak ngày",
+                            text = pluralStringResource(R.plurals.unit_days, currentStreak, currentStreak),
                             color = colors.onFlash,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            text = "Kỷ lục $bestStreak",
+                            text = stringResource(R.string.heat_best_streak, bestStreak),
                             color = colors.onFlash.copy(alpha = 0.78f),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
@@ -378,7 +388,7 @@ fun HeatmapScreen(
                             .padding(14.dp)
                     ) {
                         Text(
-                            text = "ĐÃ XONG",
+                            text = stringResource(R.string.heat_stat_done),
                             color = colors.textMuted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold
@@ -391,7 +401,11 @@ fun HeatmapScreen(
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            text = if (rangeIndex == 0) "12 tuần qua" else "năm $currentYear",
+                            text = if (rangeIndex == 0) {
+                                stringResource(R.string.heat_range_label_12w)
+                            } else {
+                                stringResource(R.string.heat_range_label_year, currentYear)
+                            },
                             color = colors.textSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
@@ -407,7 +421,7 @@ fun HeatmapScreen(
                             .padding(14.dp)
                     ) {
                         Text(
-                            text = "ĐỀU ĐẶN",
+                            text = stringResource(R.string.heat_stat_consistency),
                             color = colors.textMuted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold
@@ -420,7 +434,7 @@ fun HeatmapScreen(
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            text = "ngày có việc",
+                            text = stringResource(R.string.heat_active_days_sub),
                             color = colors.textSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
@@ -457,13 +471,17 @@ fun HeatmapScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Mỗi ô là 1 ngày (bấm để xem)",
+                                text = stringResource(R.string.heat_grid_hint),
                                 color = colors.text,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = if (effectiveFolderFilter == "ALL") "Tất cả thư mục" else effectiveFolderFilter,
+                                text = if (effectiveFolderFilter == "ALL") {
+                                    stringResource(R.string.heat_all_folders)
+                                } else {
+                                    localizedFolderName(effectiveFolderFilter)
+                                },
                                 color = colors.textMuted,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -481,7 +499,15 @@ fun HeatmapScreen(
                                 verticalArrangement = Arrangement.spacedBy(cellGap)
                             ) {
                                 Spacer(modifier = Modifier.height(16.dp))
-                                listOf("T2", "", "T4", "", "T6", "", "CN").forEach { label ->
+                                listOf(
+                                    SnapDateHelper.weekdayShort(context, Calendar.MONDAY),
+                                    "",
+                                    SnapDateHelper.weekdayShort(context, Calendar.WEDNESDAY),
+                                    "",
+                                    SnapDateHelper.weekdayShort(context, Calendar.FRIDAY),
+                                    "",
+                                    SnapDateHelper.weekdayShort(context, Calendar.SUNDAY)
+                                ).forEach { label ->
                                     Box(
                                         modifier = Modifier.height(cellSize),
                                         contentAlignment = Alignment.CenterStart
@@ -572,7 +598,7 @@ fun HeatmapScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Số việc xong / ngày",
+                                text = stringResource(R.string.heat_legend_label),
                                 color = colors.textMuted,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -642,7 +668,7 @@ fun HeatmapScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = SnapDateHelper.formatVietnameseDate(selectedDayKey),
+                                text = SnapDateHelper.formatLocalizedDate(context, selectedDayKey),
                                 color = colors.text,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -650,9 +676,13 @@ fun HeatmapScreen(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = when {
-                                    isLoading -> "Đang tải dữ liệu…"
-                                    selectedDayDone.isEmpty() -> "0 việc hoàn thành · Ngày nghỉ ngơi"
-                                    else -> "${selectedDayDone.size} việc hoàn thành · Trung bình $avgMins phút"
+                                    isLoading -> stringResource(R.string.heat_loading)
+                                    selectedDayDone.isEmpty() -> stringResource(R.string.heat_day_empty)
+                                    else -> stringResource(
+                                        R.string.heat_day_summary,
+                                        pluralStringResource(R.plurals.count_done_tasks, selectedDayDone.size, selectedDayDone.size),
+                                        pluralStringResource(R.plurals.unit_minutes, avgMins, avgMins)
+                                    )
                                 },
                                 color = colors.textSecondary,
                                 fontSize = 12.sp,
@@ -671,7 +701,7 @@ fun HeatmapScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Xem lịch",
+                                text = stringResource(R.string.heat_view_calendar),
                                 color = colors.text,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
@@ -715,7 +745,7 @@ fun HeatmapScreen(
                         .padding(16.dp)
                 ) {
                     Text(
-                        text = "Khung giờ hay xong việc nhất",
+                        text = stringResource(R.string.heat_peak_title),
                         color = colors.text,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -723,9 +753,9 @@ fun HeatmapScreen(
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = if (hasCompletedAny && peak != null) {
-                            "Bạn hoàn thành nhiều nhất vào khung ${peak.label} (${peak.percent}%)."
+                            stringResource(R.string.heat_peak_summary, stringResource(peak.labelRes), peak.percent)
                         } else {
-                            "Hoàn thành việc đầu tiên để xem khung giờ hiệu quả của bạn."
+                            stringResource(R.string.heat_peak_empty)
                         },
                         color = colors.textSecondary,
                         fontSize = 12.sp,
@@ -736,14 +766,14 @@ fun HeatmapScreen(
 
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         timeSlots.forEach { slot ->
-                            val isPeak = hasCompletedAny && peak?.label == slot.label && slot.count > 0
+                            val isPeak = hasCompletedAny && peak?.labelRes == slot.labelRes && slot.count > 0
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
-                                    text = slot.label,
+                                    text = stringResource(slot.labelRes),
                                     color = if (isPeak) colors.text else colors.textSecondary,
                                     fontSize = 12.sp,
                                     fontWeight = if (isPeak) FontWeight.ExtraBold else FontWeight.SemiBold,
@@ -809,7 +839,11 @@ private fun buildHeatColumns(
             val m = firstDayCal.get(Calendar.MONTH) + 1
             val header = if (m != prevMonth) {
                 prevMonth = m
-                "T$m"
+                if (Locale.getDefault().language == "vi") {
+                    "T$m"
+                } else {
+                    firstDayCal.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.getDefault()) ?: "M$m"
+                }
             } else ""
             HeatWeekColumn(monthHeader = header, dayKeys = days)
         }
@@ -851,7 +885,11 @@ private fun buildHeatColumns(
                     val m = cursor.get(Calendar.MONTH) + 1
                     if (m != prevMonth) {
                         prevMonth = m
-                        monthLabel = "T$m"
+                        monthLabel = if (Locale.getDefault().language == "vi") {
+                            "T$m"
+                        } else {
+                            cursor.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.getDefault()) ?: "M$m"
+                        }
                     }
                 }
                 cursor.add(Calendar.DAY_OF_YEAR, 1)
@@ -881,9 +919,9 @@ private fun computeTimeSlotBuckets(completedTasks: List<Task>): List<TimeSlotBuc
     val total = completedTasks.size.coerceAtLeast(1)
     val hasAny = completedTasks.isNotEmpty()
     return listOf(
-        TimeSlotBucket("Sáng 6-12h", morning, if (hasAny) ((morning * 100f) / total).toInt() else 0),
-        TimeSlotBucket("Chiều 12-18h", afternoon, if (hasAny) ((afternoon * 100f) / total).toInt() else 0),
-        TimeSlotBucket("Tối 18-22h", evening, if (hasAny) ((evening * 100f) / total).toInt() else 0),
-        TimeSlotBucket("Khuya 22h+", lateNight, if (hasAny) ((lateNight * 100f) / total).toInt() else 0)
+        TimeSlotBucket(com.snaptask.app.R.string.heat_slot_morning, morning, if (hasAny) ((morning * 100f) / total).toInt() else 0),
+        TimeSlotBucket(com.snaptask.app.R.string.heat_slot_afternoon, afternoon, if (hasAny) ((afternoon * 100f) / total).toInt() else 0),
+        TimeSlotBucket(com.snaptask.app.R.string.heat_slot_evening, evening, if (hasAny) ((evening * 100f) / total).toInt() else 0),
+        TimeSlotBucket(com.snaptask.app.R.string.heat_slot_night, lateNight, if (hasAny) ((lateNight * 100f) / total).toInt() else 0)
     )
 }

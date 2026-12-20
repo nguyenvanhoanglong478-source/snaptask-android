@@ -24,7 +24,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,13 +72,13 @@ internal fun CameraAfterProofShutterRow(
                         indication = null,
                         enabled = !isBusy,
                         role = Role.Button,
-                        onClickLabel = "Chọn ảnh kết quả từ thư viện"
+                        onClickLabel = stringResource(R.string.proof_pick_gallery_cd)
                     ) { onOpenGalleryPicker() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = SnapTaskIcons.Gallery,
-                    contentDescription = "Chọn ảnh kết quả từ thư viện",
+                    contentDescription = stringResource(R.string.proof_pick_gallery_cd),
                     tint = colors.text,
                     modifier = Modifier.size(21.dp)
                 )
@@ -102,7 +104,7 @@ internal fun CameraAfterProofShutterRow(
                     indication = null,
                     enabled = canShoot,
                     role = Role.Button,
-                    onClickLabel = "Chụp ảnh kết quả"
+                    onClickLabel = stringResource(R.string.proof_capture_cd)
                 ) {
                     cameraController.capturePhoto(
                         filePrefix = "proof_raw_",
@@ -155,7 +157,7 @@ internal fun CameraAfterProofShutterRow(
                         indication = null,
                         enabled = canFlip,
                         role = Role.Button,
-                        onClickLabel = "Đổi camera"
+                        onClickLabel = stringResource(R.string.cam_flip_cd)
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         cameraController.flipCamera()
@@ -164,7 +166,7 @@ internal fun CameraAfterProofShutterRow(
             ) {
                 Icon(
                     imageVector = SnapTaskIcons.CameraFlip,
-                    contentDescription = "Đổi camera",
+                    contentDescription = stringResource(R.string.cam_flip_cd),
                     tint = colors.text,
                     modifier = Modifier.size(21.dp)
                 )
@@ -204,7 +206,7 @@ internal fun CameraAfterProofCapturedActions(
                     indication = null,
                     enabled = !isBusy,
                     role = Role.Button,
-                    onClickLabel = "Chụp lại ảnh kết quả"
+                    onClickLabel = stringResource(R.string.proof_retake_cd)
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onRetake()
@@ -213,7 +215,7 @@ internal fun CameraAfterProofCapturedActions(
         ) {
             Icon(
                 imageVector = SnapTaskIcons.Retake,
-                contentDescription = "Chụp lại",
+                contentDescription = stringResource(R.string.cam_retake_cd),
                 tint = colors.text,
                 modifier = Modifier.size(22.dp)
             )
@@ -257,7 +259,7 @@ internal fun CameraAfterProofCapturedActions(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Lưu & Hoàn thành",
+                text = stringResource(R.string.proof_save_complete),
                 color = colors.onFlash,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.ExtraBold
@@ -281,13 +283,13 @@ internal fun CameraAfterProofCapturedActions(
                     indication = null,
                     enabled = !isBusy,
                     role = Role.Button,
-                    onClickLabel = "Chọn ảnh khác từ thư viện"
+                    onClickLabel = stringResource(R.string.cam_change_gallery_cd)
                 ) { onOpenGalleryPicker() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = SnapTaskIcons.Gallery,
-                contentDescription = "Đổi ảnh thư viện",
+                contentDescription = stringResource(R.string.cam_change_gallery_cd),
                 tint = colors.text,
                 modifier = Modifier.size(22.dp)
             )

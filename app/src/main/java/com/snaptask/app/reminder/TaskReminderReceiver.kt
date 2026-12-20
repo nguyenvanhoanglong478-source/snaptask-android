@@ -35,20 +35,21 @@ class TaskReminderReceiver : BroadcastReceiver() {
         const val VERMILION_ACCENT = 0xFFCC321B.toInt()
 
         fun ensureNotificationChannels(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val nm = context.applicationContext
                 .getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
-            createChannelsInternal(nm)
+            createChannelsInternal(context.applicationContext, nm)
         }
 
-        private fun createChannelsInternal(notificationManager: NotificationManager) {
+        private fun createChannelsInternal(context: Context, notificationManager: NotificationManager) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val notifChannel = NotificationChannel(
                     CHANNEL_NOTIFICATION,
-                    "Nhắc nhở công việc",
+                    context.getString(R.string.notif_channel_reminder_name),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Thông báo nhắc nhở nhẹ nhàng về các nhiệm vụ cần thực hiện"
+                    description = context.getString(R.string.notif_channel_reminder_desc)
                     enableVibration(true)
                     vibrationPattern = longArrayOf(0, 250, 150, 250)
                     setShowBadge(true)
@@ -69,10 +70,10 @@ class TaskReminderReceiver : BroadcastReceiver() {
 
                 val alarmChannel = NotificationChannel(
                     CHANNEL_ALARM,
-                    "Chuông báo thức công việc",
+                    context.getString(R.string.notif_channel_alarm_name),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Chuông báo thức lớn nhắc nhở nhiệm vụ khẩn cấp"
+                    description = context.getString(R.string.notif_channel_alarm_desc)
                     if (alarmSoundUri != null) {
                         setSound(alarmSoundUri, audioAttributes)
                     }
@@ -124,7 +125,7 @@ class TaskReminderReceiver : BroadcastReceiver() {
         taskEntity ?: return
         val taskTitle = taskEntity.title.takeIf { it.isNotBlank() }
             ?: intent.getStringExtra(TaskReminderScheduler.EXTRA_TASK_TITLE)?.takeIf { it.isNotBlank() }
-            ?: "Việc cần làm"
+            ?: context.getString(R.string.task_default_title)
         val taskDesc = taskEntity.description
         val taskImage = taskEntity.beforeImageUri.takeIf { it.isNotBlank() }
             ?: intent.getStringExtra(TaskReminderScheduler.EXTRA_TASK_IMAGE)?.takeIf { it.isNotBlank() }
@@ -135,7 +136,7 @@ class TaskReminderReceiver : BroadcastReceiver() {
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
-        createChannelsInternal(notificationManager)
+        createChannelsInternal(context.applicationContext, notificationManager)
 
         val isAlarmMode = reminderType.equals("ALARM", ignoreCase = true)
         val channelId = if (isAlarmMode) CHANNEL_ALARM else CHANNEL_NOTIFICATION
@@ -203,7 +204,9 @@ class TaskReminderReceiver : BroadcastReceiver() {
             .setColor(VERMILION_ACCENT)
             .setContentTitle("SnapTask")
             .setContentText(
-                if (isAlarmMode) "Bạn có một báo thức công việc đang reo" else "Bạn có một nhắc việc đang đến giờ"
+                context.getString(
+                    if (isAlarmMode) R.string.notif_ticker_alarm else R.string.notif_ticker_reminder
+                )
             )
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
@@ -211,8 +214,15 @@ class TaskReminderReceiver : BroadcastReceiver() {
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_snaptask)
             .setColor(VERMILION_ACCENT)
-            .setContentTitle(if (isAlarmMode) "Báo thức: $taskTitle" else "Đến giờ làm: $taskTitle")
-            .setContentText(if (taskDesc.isNotBlank()) taskDesc else "Chạm để chụp ảnh hoàn thành (After Proof)")
+            .setContentTitle(
+                context.getString(
+                    if (isAlarmMode) R.string.notif_title_alarm else R.string.notif_title_reminder,
+                    taskTitle
+                )
+            )
+            .setContentText(
+                if (taskDesc.isNotBlank()) taskDesc else context.getString(R.string.notif_body_tap_proof)
+            )
             .setContentIntent(contentPendingIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicNotification)
@@ -222,7 +232,11 @@ class TaskReminderReceiver : BroadcastReceiver() {
             builder.setStyle(
                 NotificationCompat.BigPictureStyle()
                     .bigPicture(photoBitmap)
-                    .setSummaryText(if (isAlarmMode) "Báo thức công việc" else "Nhiệm vụ SnapTask")
+                    .setSummaryText(
+                        context.getString(
+                            if (isAlarmMode) R.string.notif_summary_alarm else R.string.notif_summary_reminder
+                        )
+                    )
             )
         }
 
@@ -233,16 +247,16 @@ class TaskReminderReceiver : BroadcastReceiver() {
             builder.setAutoCancel(false)
             builder.setTimeoutAfter(60_000)
 
-            builder.addAction(0, "Tắt chuông", stopAlarmPendingIntent)
-            builder.addAction(0, "Hoàn thành", completePendingIntent)
-            builder.addAction(0, "Báo lại 10p", snoozePendingIntent)
+            builder.addAction(0, context.getString(R.string.notif_action_stop_alarm), stopAlarmPendingIntent)
+            builder.addAction(0, context.getString(R.string.action_complete), completePendingIntent)
+            builder.addAction(0, context.getString(R.string.notif_action_snooze_10m), snoozePendingIntent)
         } else {
             builder.priority = NotificationCompat.PRIORITY_HIGH
             builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
             builder.setAutoCancel(true)
 
-            builder.addAction(0, "Hoàn thành nhanh", completePendingIntent)
-            builder.addAction(0, "Báo lại sau 10p", snoozePendingIntent)
+            builder.addAction(0, context.getString(R.string.notif_action_complete_quick), completePendingIntent)
+            builder.addAction(0, context.getString(R.string.notif_action_snooze_later_10m), snoozePendingIntent)
         }
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {

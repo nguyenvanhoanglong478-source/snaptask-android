@@ -2,6 +2,18 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.8.0] - 2026-12-20
+### Hoàn thiện song ngữ Việt / Anh toàn ứng dụng, sạch cảnh báo Lint & bền vững khi xoay màn hình
+- **Tối ưu hiệu năng & vùng chạm `SnapSegmentedControl` (`SnapPopComponents.kt`):**
+  - Chuyển `.offset(x = ...)` sang `.offset { IntOffset(indicatorOffset.roundToPx(), 0) }` để tránh re-layout dư mỗi khung hình khi trượt viên thuốc Liquid Glass (xử lý `UseOfNonLambdaOffsetOverload`).
+  - Nâng chiều cao mỗi nút lựa chọn từ `42.dp` lên chuẩn tiếp cận `48.dp`.
+- **Giữ nguyên hộp thoại & trạng thái đang chọn khi xoay máy (`CameraCreatorScreen.kt`, `TaskDetailScreen.kt`, `QuickNoteBottomSheet.kt`, `FolderManagerScreen.kt`, `ReminderPickerDialog.kt`):**
+  - Chuyển các biến `showFolderPicker`, `showPriorityPicker`, hộp thoại chi tiết, trình chỉnh sửa thư mục và trạng thái đang chọn giờ nhắc sang `rememberSaveable`.
+- **Song ngữ Việt / Anh (`values/strings.xml`, `values-en/strings.xml`) trên toàn bộ màn hình & Widget:**
+  - Hoàn tất chuyển đổi toàn bộ chuỗi giao diện, Toast, accessibility label, thông báo, nhắc việc và 3 Glance Widget (`BoardScreen`, `CalendarScreen`, `HeatmapScreen`, `WeeklyRecapScreen`, `ShareCardScreen`, `SharePosterRenderer`, `FolderManagerScreen`, `CameraCreator*`, `CameraAfterProof*`, `CameraXEngine`, `TaskDetail*`, `ReminderPickerDialog`, `HomeScreen*`, `SnapTaskViewModel`, `MainActivity`, `FocusTaskWidget2x2`, `NotionStackWidget`) sang `R.string.*` & `R.plurals.*`, đồng bộ tên thư mục mặc định theo ngôn ngữ thiết bị qua `FolderNames.displayName` / `localizedFolderName` mà không đổi khóa lưu trữ Room/SharedPreferences.
+  - Chuẩn hóa toàn bộ cụm đếm số lượng sang `<plurals>` (xử lý sạch 15 cảnh báo `PluralsCandidate` và 0 `UnusedResources` / `MissingTranslation` / `StringFormatMatches`), mở rộng kiểm thử `BilingualI18nUiTest`.
+- **Đồng bộ tài liệu:** Cập nhật đầy đủ `README.md`, `PROGRESS.md`, `CHANGELOG.md` và `docs/AI_EDIT_HISTORY.md` cho hai mốc `v3.7.1` và `v3.8.0`.
+
 ## [3.7.1] - 2026-12-20
 ### Sửa lỗi thanh Dock Liquid Glass bị chớp tối/đen khi chuyển tab
 - **Lớp nền đục cho nguồn lấy mẫu Dock (`SnapTaskNavHost.kt`, `LiquidGlass.kt`):**

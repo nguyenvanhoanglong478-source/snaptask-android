@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import com.snaptask.app.R
 import com.snaptask.app.SnapTaskApplication
 import com.snaptask.app.data.local.AppDatabase
 import com.snaptask.app.widget.SnapTaskWidgetUpdater
@@ -39,7 +40,11 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 runCatching { notificationManager?.cancel(taskId.toInt()) }
                 if (wasActive) {
                     runCatching {
-                        Toast.makeText(appContext, "Đã tắt chuông báo thức!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            appContext,
+                            appContext.getString(R.string.notif_stopped_alarm),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 }
             }
@@ -73,7 +78,11 @@ class NotificationActionReceiver : BroadcastReceiver() {
                             if (newlyCompleted) {
                                 Handler(Looper.getMainLooper()).post {
                                     runCatching {
-                                        Toast.makeText(appContext, "Đã hoàn thành công việc!", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(
+                                            appContext,
+                                            appContext.getString(R.string.notif_completed_task),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                                 }
                             }
@@ -117,7 +126,11 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
                             Handler(Looper.getMainLooper()).post {
                                 runCatching {
-                                    Toast.makeText(appContext, "Sẽ nhắc lại sau 10 phút!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        appContext,
+                                        appContext.getString(R.string.notif_snoozed_10m),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 }
                             }
                         }

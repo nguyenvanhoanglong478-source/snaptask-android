@@ -1,5 +1,10 @@
 package com.snaptask.app.ui.screens.board
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.snaptask.app.R
+import com.snaptask.app.ui.components.localizedFolderName
+
 import com.snaptask.app.util.FileUtils
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
@@ -135,19 +140,19 @@ fun BoardScreen(
             listOf(
                 KanbanColumnData(
                     key = "status_todo",
-                    title = "Cần làm",
+                    title = "",
                     dotColor = colors.textMuted,
                     tasks = openGeneral
                 ),
                 KanbanColumnData(
                     key = "status_focus",
-                    title = "Đã hẹn & Ghim",
+                    title = "",
                     dotColor = if (hasOverdue) colors.urgent else colors.hm4,
                     tasks = openScheduled
                 ),
                 KanbanColumnData(
                     key = "status_done",
-                    title = "Đã xong",
+                    title = "",
                     dotColor = colors.hm4,
                     tasks = doneList
                 )
@@ -197,7 +202,7 @@ fun BoardScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Bảng",
+                    text = stringResource(R.string.dock_board_short),
                     color = colors.text,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -235,7 +240,7 @@ fun BoardScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Thư mục",
+                            text = stringResource(R.string.dock_folders),
                             color = colors.text,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
@@ -245,7 +250,10 @@ fun BoardScreen(
             }
 
             SnapSegmentedControl(
-                options = listOf("Theo trạng thái", "Theo thư mục"),
+                options = listOf(
+                    stringResource(R.string.board_seg_status),
+                    stringResource(R.string.board_seg_folder)
+                ),
                 selectedIndex = groupMode,
                 onSelect = { groupMode = it },
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
@@ -325,7 +333,7 @@ fun BoardScreen(
                                         modifier = Modifier.size(22.dp)
                                     )
                                     Text(
-                                        text = "Thêm / Sửa thư mục",
+                                        text = stringResource(R.string.board_manage_folders_cta),
                                         color = colors.textSecondary,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold
@@ -386,8 +394,15 @@ private fun BoardKanbanColumn(
                         modifier = Modifier.size(16.dp)
                     )
                 }
+                val displayTitle = when (column.key) {
+                    "status_todo" -> stringResource(R.string.board_col_todo)
+                    "status_focus" -> stringResource(R.string.board_col_focus)
+                    "status_done" -> stringResource(R.string.board_col_done)
+                    "folder_unassigned" -> localizedFolderName(FolderPreferencesRepository.UNASSIGNED_FOLDER_NAME)
+                    else -> localizedFolderName(column.title)
+                }
                 Text(
-                    text = column.title,
+                    text = displayTitle,
                     color = colors.text,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -432,7 +447,7 @@ private fun BoardKanbanColumn(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Đang tải…",
+                            text = stringResource(R.string.board_loading),
                             color = colors.textMuted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
@@ -442,10 +457,10 @@ private fun BoardKanbanColumn(
             } else if (column.tasks.isEmpty()) {
                 item(key = "col_empty") {
                     val emptyText = when (column.key) {
-                        "status_todo" -> "Chưa có việc cần làm."
-                        "status_focus" -> "Chưa có việc hẹn giờ hoặc ghim."
-                        "status_done" -> "Chưa có việc hoàn thành."
-                        else -> "Thư mục này chưa có việc nào."
+                        "status_todo" -> stringResource(R.string.board_empty_todo)
+                        "status_focus" -> stringResource(R.string.board_empty_focus)
+                        "status_done" -> stringResource(R.string.board_empty_done)
+                        else -> stringResource(R.string.board_empty_folder)
                     }
                     val emptyIcon = when (column.key) {
                         "status_focus" -> SnapTaskIcons.Clock
@@ -512,7 +527,7 @@ private fun BoardKanbanColumn(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "+ Chụp thêm",
+                text = stringResource(R.string.board_snap_more),
                 color = colors.text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
@@ -548,14 +563,15 @@ private fun BoardTaskCard(
     val isOverdue = isReminderOverdue || isDueOverdue
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
+    val doneDurationMins = SnapDateHelper.durationMinutes(task)
     val badgeInfo: Triple<String, Color, Color>? = when {
         task.isCompleted -> Triple(
-            "${SnapDateHelper.durationMinutes(task)} phút",
+            pluralStringResource(R.plurals.unit_minutes, doneDurationMins, doneDurationMins),
             colors.flash,
             colors.onFlash
         )
         isOverdue -> Triple(
-            "Trễ hạn",
+            stringResource(R.string.status_overdue_short),
             colors.urgent,
             colors.onUrgent
         )
@@ -565,12 +581,15 @@ private fun BoardTaskCard(
             if (hasPhoto) Color(0xFFFFFDF9) else colors.text
         )
         validDue != null -> Triple(
-            "Hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}",
+            stringResource(
+                R.string.status_due_with_date,
+                DateTimeUtils.formatDueLabel(context, validDue, nowMillis)
+            ),
             if (hasPhoto) Color(0xC7181614) else colors.surface,
             if (hasPhoto) Color(0xFFFFFDF9) else colors.text
         )
         isHighPriority -> Triple(
-            "Gấp",
+            stringResource(R.string.priority_high_title),
             colors.urgent,
             colors.onUrgent
         )
@@ -605,7 +624,7 @@ private fun BoardTaskCard(
                                 .size(480)
                                 .crossfade(true)
                                 .build(),
-                            contentDescription = "Trước",
+                            contentDescription = stringResource(R.string.label_before),
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
@@ -623,7 +642,7 @@ private fun BoardTaskCard(
                                 .size(480)
                                 .crossfade(true)
                                 .build(),
-                            contentDescription = "Sau",
+                            contentDescription = stringResource(R.string.label_after),
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
@@ -730,10 +749,16 @@ private fun BoardTaskCard(
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
+                val folderDisplay = localizedFolderName(task.folderName)
                 val metaText = if (validDue != null && !task.isCompleted) {
-                    "${task.folderName} · Hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}"
+                    "$folderDisplay · ${
+                        stringResource(
+                            R.string.status_due_with_date,
+                            DateTimeUtils.formatDueLabel(context, validDue, nowMillis)
+                        )
+                    }"
                 } else {
-                    task.folderName
+                    folderDisplay
                 }
                 Text(
                     text = metaText,
@@ -751,7 +776,7 @@ private fun BoardTaskCard(
                     .clip(CircleShape)
                     .clickable(
                         role = Role.Checkbox,
-                        onClickLabel = "Đổi trạng thái hoàn thành",
+                        onClickLabel = stringResource(R.string.action_toggle_complete),
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onToggleStatus()

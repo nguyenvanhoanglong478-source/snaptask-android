@@ -1,6 +1,9 @@
 package com.snaptask.app.ui.screens.share
 
+import androidx.compose.ui.res.pluralStringResource
+import com.snaptask.app.R
 import com.snaptask.app.util.FileUtils
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -107,14 +110,19 @@ fun ShareCardScreen(
         FileUtils.toLocalFile(task.afterImageUri)
     }
 
-    val dateLabel = remember(task.completedAt, task.createdAt) {
-        val df = SimpleDateFormat("dd/MM", Locale.getDefault())
+    val df = remember { SimpleDateFormat("dd/MM", Locale.getDefault()) }
+    val dateStr = remember(task.isCompleted, task.completedAt, task.createdAt) {
+        df.format(Date(if (task.isCompleted) (task.completedAt ?: task.createdAt) else task.createdAt))
+    }
+    val dateLabel = if (task.isCompleted) {
         val mins = SnapDateHelper.durationMinutes(task)
-        if (task.isCompleted) {
-            "${df.format(Date(task.completedAt ?: task.createdAt))} · $mins phút"
-        } else {
-            df.format(Date(task.createdAt))
-        }
+        stringResource(
+            R.string.tile_folder_meta,
+            dateStr,
+            pluralStringResource(R.plurals.unit_minutes, mins, mins)
+        )
+    } else {
+        dateStr
     }
 
     val exportAndDispatch: (ShareTarget) -> Unit = { target ->
@@ -122,11 +130,17 @@ fun ShareCardScreen(
             isExporting = true
             var bitmap: Bitmap? = null
             try {
+                val beforeLabel = context.getString(R.string.label_before_caps)
+                val afterLabel = context.getString(R.string.label_after_caps)
+                val currentLabel = context.getString(R.string.label_current_caps)
                 val rendered = withContext(Dispatchers.IO) {
                     renderSharePosterBitmap(
                         task = task,
                         dateLabel = dateLabel,
-                        formatIndex = formatIndex
+                        formatIndex = formatIndex,
+                        beforeLabel = beforeLabel,
+                        afterLabel = afterLabel,
+                        currentLabel = currentLabel
                     )
                 }
                 bitmap = rendered
@@ -139,11 +153,9 @@ fun ShareCardScreen(
                             "snaptask_${task.id}_${System.currentTimeMillis()}.png"
                         )
                     }
-                    val msg = if (savedOk) {
-                        "Đã lưu thẻ Trước / Sau vào Thư viện ảnh!"
-                    } else {
-                        "Không thể lưu ảnh vào bộ nhớ thiết bị."
-                    }
+                    val msg = context.getString(
+                        if (savedOk) R.string.share_saved_gallery else R.string.share_save_failed
+                    )
                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                 } else {
                     val uri = withContext(Dispatchers.IO) {
@@ -173,24 +185,36 @@ fun ShareCardScreen(
                                 sendIntent.setPackage("com.zing.zalo")
                                 runCatching { context.startActivity(sendIntent) }.onFailure {
                                     sendIntent.setPackage(null)
-                                    context.startActivity(Intent.createChooser(sendIntent, "Chia sẻ qua Zalo"))
+                                    context.startActivity(
+                                        Intent.createChooser(sendIntent, context.getString(R.string.share_via_zalo))
+                                    )
                                 }
                             } else {
-                                context.startActivity(Intent.createChooser(sendIntent, "Chia sẻ thẻ Trước / Sau"))
+                                context.startActivity(
+                                    Intent.createChooser(sendIntent, context.getString(R.string.share_card_chooser))
+                                )
                             }
                         }
                         ShareTarget.STORY -> {
-                            context.startActivity(Intent.createChooser(sendIntent, "Đăng lên Story"))
+                            context.startActivity(
+                                Intent.createChooser(sendIntent, context.getString(R.string.share_post_story))
+                            )
                         }
                         else -> {
-                            context.startActivity(Intent.createChooser(sendIntent, "Chia sẻ thẻ Trước / Sau"))
+                            context.startActivity(
+                                Intent.createChooser(sendIntent, context.getString(R.string.share_card_chooser))
+                            )
                         }
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
-                Toast.makeText(context, "Không tạo được ảnh chia sẻ, vui lòng thử lại.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.share_export_failed),
+                    Toast.LENGTH_SHORT
+                ).show()
             } finally {
                 if (bitmap != null && !bitmap.isRecycled) {
                     bitmap.recycle()
@@ -206,7 +230,11 @@ fun ShareCardScreen(
         if (granted) {
             exportAndDispatch(ShareTarget.SAVE_GALLERY)
         } else {
-            Toast.makeText(context, "Cần quyền bộ nhớ để lưu ảnh vào thư viện.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                context.getString(R.string.share_storage_perm_required),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -245,13 +273,13 @@ fun ShareCardScreen(
         ) {
             RoundIconButton(
                 icon = SnapTaskIcons.Close,
-                contentDescription = "Đóng",
+                contentDescription = stringResource(R.string.action_close),
                 onClick = onClose,
                 containerColor = colors.elevated,
                 contentColor = colors.text
             )
             Text(
-                text = "Chia sẻ",
+                text = stringResource(R.string.share_title),
                 color = colors.text,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -322,7 +350,7 @@ fun ShareCardScreen(
                         ) {
                             PosterPhotoSlot(
                                 file = beforeFile,
-                                tagText = "TRƯỚC",
+                                tagText = stringResource(R.string.label_before_caps),
                                 isAfter = false,
                                 modifier = Modifier
                                     .weight(1f)
@@ -331,7 +359,9 @@ fun ShareCardScreen(
                             val afterExists = rememberFileExists(afterFile?.absolutePath)
                             PosterPhotoSlot(
                                 file = if (afterExists) afterFile else beforeFile,
-                                tagText = if (afterExists) "SAU" else "HIỆN TẠI",
+                                tagText = stringResource(
+                                    if (afterExists) R.string.label_after_caps else R.string.label_current_caps
+                                ),
                                 isAfter = true,
                                 modifier = Modifier
                                     .weight(1f)
@@ -345,7 +375,7 @@ fun ShareCardScreen(
                         ) {
                             PosterPhotoSlot(
                                 file = beforeFile,
-                                tagText = "TRƯỚC",
+                                tagText = stringResource(R.string.label_before_caps),
                                 isAfter = false,
                                 modifier = Modifier
                                     .weight(1f)
@@ -354,7 +384,9 @@ fun ShareCardScreen(
                             val afterExists = rememberFileExists(afterFile?.absolutePath)
                             PosterPhotoSlot(
                                 file = if (afterExists) afterFile else beforeFile,
-                                tagText = if (afterExists) "SAU" else "HIỆN TẠI",
+                                tagText = stringResource(
+                                    if (afterExists) R.string.label_after_caps else R.string.label_current_caps
+                                ),
                                 isAfter = true,
                                 modifier = Modifier
                                     .weight(1f)
@@ -417,7 +449,7 @@ fun ShareCardScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Đang xuất ảnh…",
+                            text = stringResource(R.string.share_exporting),
                             color = Color(0xFFFFFDF9),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
@@ -437,7 +469,11 @@ fun ShareCardScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("Dọc 9:16", "Vuông 1:1", "Cạnh nhau").forEachIndexed { idx, label ->
+                listOf(
+                    stringResource(R.string.share_fmt_vertical),
+                    stringResource(R.string.share_fmt_square),
+                    stringResource(R.string.share_fmt_side_by_side)
+                ).forEachIndexed { idx, label ->
                     val selected = idx == formatIndex
                     val fmtInteraction = remember { MutableInteractionSource() }
                     Box(
@@ -486,13 +522,13 @@ fun ShareCardScreen(
                 )
                 ShareActionColumn(
                     icon = SnapTaskIcons.Download,
-                    label = "Lưu ảnh",
+                    label = stringResource(R.string.share_save_btn),
                     enabled = !isExporting,
                     onClick = { saveToGallery() }
                 )
                 ShareActionColumn(
                     icon = SnapTaskIcons.MoreHorizontal,
-                    label = "Khác",
+                    label = stringResource(R.string.share_more_btn),
                     enabled = !isExporting,
                     onClick = { exportAndDispatch(ShareTarget.MORE) }
                 )
@@ -533,7 +569,7 @@ private fun PosterPhotoSlot(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Chưa có ảnh",
+                    text = stringResource(R.string.share_no_photo),
                     color = Color(0xFFB0AFA7),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold

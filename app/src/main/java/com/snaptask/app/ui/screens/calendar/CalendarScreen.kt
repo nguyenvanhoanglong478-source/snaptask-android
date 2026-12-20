@@ -43,7 +43,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.snaptask.app.ui.components.localizedFolderName
 import androidx.compose.ui.semantics.Role
 import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
@@ -266,7 +268,7 @@ fun CalendarScreen(
                         iconSize = 18.dp
                     )
                     Text(
-                        text = "Tháng ${displayMonth + 1}, $displayYear",
+                        text = stringResource(R.string.cal_month_year, displayMonth + 1, displayYear),
                         color = colors.text,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -283,7 +285,10 @@ fun CalendarScreen(
                 }
 
                 SnapSegmentedControl(
-                    options = listOf("Ảnh kỷ niệm", "Chấm tiến độ"),
+                    options = listOf(
+                        stringResource(R.string.cal_seg_photos),
+                        stringResource(R.string.cal_seg_dots)
+                    ),
                     selectedIndex = viewMode,
                     onSelect = { viewMode = it },
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
@@ -446,7 +451,7 @@ private fun CalendarDayCell(
                     .size(220)
                     .crossfade(true)
                     .build(),
-                contentDescription = "Ngày $dayNumber",
+                contentDescription = stringResource(R.string.cal_day_cd, dayNumber),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
@@ -573,10 +578,18 @@ private fun SelectedDayAgendaCard(
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
     val subtitle = when {
-        isLoading -> "ĐANG TẢI DỮ LIỆU"
-        dayTasks.isEmpty() -> "CHƯA CÓ VIỆC"
-        selectedDayKey == todayKey -> "HÔM NAY · $doneCount XONG, $openCount CẦN LÀM"
-        else -> "$doneCount ĐÃ XONG · $openCount CẦN LÀM"
+        isLoading -> stringResource(R.string.cal_loading_caps)
+        dayTasks.isEmpty() -> stringResource(R.string.cal_empty_caps)
+        selectedDayKey == todayKey -> stringResource(
+            R.string.cal_summary_today_caps,
+            pluralStringResource(R.plurals.count_done_caps, doneCount, doneCount),
+            pluralStringResource(R.plurals.count_todo_caps, openCount, openCount)
+        )
+        else -> stringResource(
+            R.string.cal_summary_other_caps,
+            pluralStringResource(R.plurals.count_done_caps, doneCount, doneCount),
+            pluralStringResource(R.plurals.count_todo_caps, openCount, openCount)
+        )
     }
 
     Column(
@@ -602,7 +615,7 @@ private fun SelectedDayAgendaCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = SnapDateHelper.formatVietnameseDate(selectedDayKey),
+                    text = SnapDateHelper.formatLocalizedDate(context, selectedDayKey),
                     color = colors.text,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold
@@ -630,7 +643,7 @@ private fun SelectedDayAgendaCard(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "+ Thêm việc",
+                    text = stringResource(R.string.cal_add_task_cta),
                     color = colors.onFlash,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.ExtraBold
@@ -658,7 +671,7 @@ private fun SelectedDayAgendaCard(
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "Chưa có ảnh hay lịch nhắc nào trong ngày này. Bấm + Thêm việc để chụp nhanh.",
+                    text = stringResource(R.string.cal_day_empty_hint),
                     color = colors.textSecondary,
                     fontSize = 13.sp,
                     lineHeight = 19.sp
@@ -679,16 +692,23 @@ private fun SelectedDayAgendaCard(
                     val isReminderOverdue = !task.isCompleted && task.reminderTime != null && task.reminderTime < nowMillis
                     val isOverdue = isDueOverdue || isReminderOverdue
                     val anchorTime = timeFormat.format(Date(SnapDateHelper.taskAnchorMillis(task)))
-                    val detailSub = buildString {
-                        when {
-                            task.isCompleted -> append("Xong $anchorTime · ${SnapDateHelper.durationMinutes(task)} phút")
-                            isDueOverdue && validDue != null -> append("Quá hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}")
-                            task.reminderTime != null -> append("Nhắc $anchorTime")
-                            validDue != null -> append("Hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}")
-                            else -> append("Tạo $anchorTime")
-                        }
-                        append(" · ${task.folderName}")
+                    val itemContext = LocalContext.current
+                    val doneMins = SnapDateHelper.durationMinutes(task)
+                    val doneMinsText = pluralStringResource(R.plurals.unit_minutes, doneMins, doneMins)
+                    val detailStatus = when {
+                        task.isCompleted -> stringResource(R.string.cal_done_meta, anchorTime, doneMinsText)
+                        isDueOverdue && validDue != null -> stringResource(
+                            R.string.status_overdue_with_date,
+                            DateTimeUtils.formatDueLabel(itemContext, validDue, nowMillis)
+                        )
+                        task.reminderTime != null -> stringResource(R.string.status_remind_with_time, anchorTime)
+                        validDue != null -> stringResource(
+                            R.string.status_due_with_date,
+                            DateTimeUtils.formatDueLabel(itemContext, validDue, nowMillis)
+                        )
+                        else -> stringResource(R.string.cal_created_meta, anchorTime)
                     }
+                    val detailSub = "$detailStatus · ${localizedFolderName(task.folderName)}"
 
                     Row(
                         modifier = Modifier
@@ -760,7 +780,7 @@ private fun SelectedDayAgendaCard(
                                 .clip(CircleShape)
                                 .clickable(
                                     role = Role.Checkbox,
-                                    onClickLabel = "Đổi trạng thái hoàn thành",
+                                    onClickLabel = stringResource(R.string.action_toggle_complete),
                                     onClick = { onToggleTask(task) }
                                 ),
                             contentAlignment = Alignment.Center

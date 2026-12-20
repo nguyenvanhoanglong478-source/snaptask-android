@@ -22,7 +22,10 @@ import kotlin.math.roundToInt
 internal fun renderSharePosterBitmap(
     task: Task,
     dateLabel: String,
-    formatIndex: Int
+    formatIndex: Int,
+    beforeLabel: String = "TRƯỚC",
+    afterLabel: String = "SAU",
+    currentLabel: String = "HIỆN TẠI"
 ): Bitmap {
     return try {
         renderSharePosterAtScale(
@@ -30,7 +33,10 @@ internal fun renderSharePosterBitmap(
             dateLabel = dateLabel,
             formatIndex = formatIndex,
             scale = 1f,
-            config = Bitmap.Config.ARGB_8888
+            config = Bitmap.Config.ARGB_8888,
+            beforeLabel = beforeLabel,
+            afterLabel = afterLabel,
+            currentLabel = currentLabel
         )
     } catch (_: OutOfMemoryError) {
         System.gc()
@@ -39,7 +45,10 @@ internal fun renderSharePosterBitmap(
             dateLabel = dateLabel,
             formatIndex = formatIndex,
             scale = 720f / 1080f,
-            config = Bitmap.Config.RGB_565
+            config = Bitmap.Config.RGB_565,
+            beforeLabel = beforeLabel,
+            afterLabel = afterLabel,
+            currentLabel = currentLabel
         )
     }
 }
@@ -49,7 +58,10 @@ private fun renderSharePosterAtScale(
     dateLabel: String,
     formatIndex: Int,
     scale: Float,
-    config: Bitmap.Config
+    config: Bitmap.Config,
+    beforeLabel: String,
+    afterLabel: String,
+    currentLabel: String
 ): Bitmap {
     val baseWidth = 1080
     val baseHeight = if (formatIndex == 0) 1680 else 1080
@@ -119,12 +131,12 @@ private fun renderSharePosterAtScale(
             val slotW = (width - pad * 2 - gap) / 2f
             val leftRect = RectF(pad, contentTop, pad + slotW, contentBottom)
             val rightRect = RectF(pad + slotW + gap, contentTop, width - pad, contentBottom)
-            drawPhotoSlotOnCanvas(canvas, leftRect, beforeBmp, "TRƯỚC", isAfter = false, slotBgPaint)
+            drawPhotoSlotOnCanvas(canvas, leftRect, beforeBmp, beforeLabel, isAfter = false, slotBgPaint)
             drawPhotoSlotOnCanvas(
                 canvas,
                 rightRect,
                 afterBmp,
-                if (hasAnyAfter) "SAU" else "HIỆN TẠI",
+                if (hasAnyAfter) afterLabel else currentLabel,
                 isAfter = true,
                 slotBgPaint
             )
@@ -132,12 +144,12 @@ private fun renderSharePosterAtScale(
             val slotH = (contentBottom - contentTop - gap) / 2f
             val topRect = RectF(pad, contentTop, width - pad, contentTop + slotH)
             val bottomRect = RectF(pad, contentTop + slotH + gap, width - pad, contentBottom)
-            drawPhotoSlotOnCanvas(canvas, topRect, beforeBmp, "TRƯỚC", isAfter = false, slotBgPaint)
+            drawPhotoSlotOnCanvas(canvas, topRect, beforeBmp, beforeLabel, isAfter = false, slotBgPaint)
             drawPhotoSlotOnCanvas(
                 canvas,
                 bottomRect,
                 afterBmp,
-                if (hasAnyAfter) "SAU" else "HIỆN TẠI",
+                if (hasAnyAfter) afterLabel else currentLabel,
                 isAfter = true,
                 slotBgPaint
             )

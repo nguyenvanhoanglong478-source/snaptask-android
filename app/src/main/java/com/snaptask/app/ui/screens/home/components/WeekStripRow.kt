@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,8 +42,9 @@ fun WeekStripRow(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
+    val context = LocalContext.current
 
-    val weekDays = remember(todayKey) {
+    val weekDays = remember(todayKey, context.resources.configuration.locales[0]) {
         val cal = Calendar.getInstance().apply { timeInMillis = todayKey }
         val offsetFromMonday = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
         cal.add(Calendar.DAY_OF_YEAR, -offsetFromMonday)
@@ -51,7 +53,7 @@ fun WeekStripRow(
             val key = SnapDateHelper.dayKey(cal.timeInMillis)
             Triple(
                 key,
-                SnapDateHelper.vietnameseWeekdayShort(cal.get(Calendar.DAY_OF_WEEK)),
+                SnapDateHelper.weekdayShort(context, cal.get(Calendar.DAY_OF_WEEK)),
                 cal.get(Calendar.DAY_OF_MONTH)
             )
         }

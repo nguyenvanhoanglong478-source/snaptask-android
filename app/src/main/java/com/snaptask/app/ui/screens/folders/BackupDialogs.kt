@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.snaptask.app.R
@@ -45,16 +46,11 @@ import com.snaptask.app.ui.theme.snapColors
 
 internal const val MIN_BACKUP_PASSWORD_LENGTH = 4
 
-/** Kiểm tra mật khẩu sao lưu khi xuất; trả thông báo lỗi hoặc null nếu hợp lệ. */
-internal fun validateBackupPassword(password: String, confirm: String): String? = when {
-    password.length < MIN_BACKUP_PASSWORD_LENGTH -> "Mật khẩu cần ít nhất $MIN_BACKUP_PASSWORD_LENGTH ký tự."
-    password != confirm -> "Hai ô mật khẩu chưa khớp."
-    else -> null
-}
+internal enum class BackupPasswordError { TOO_SHORT, MISMATCH }
 
-internal fun validateBackupPasswordErrorRes(password: String, confirm: String): Int? = when {
-    password.length < MIN_BACKUP_PASSWORD_LENGTH -> R.string.backup_password_too_short
-    password != confirm -> R.string.backup_password_mismatch
+internal fun validateBackupPasswordError(password: String, confirm: String): BackupPasswordError? = when {
+    password.length < MIN_BACKUP_PASSWORD_LENGTH -> BackupPasswordError.TOO_SHORT
+    password != confirm -> BackupPasswordError.MISMATCH
     else -> null
 }
 
@@ -70,7 +66,7 @@ internal fun BackupExportDialog(
     var confirm by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     var showError by remember { mutableStateOf(false) }
-    val errorRes = if (useProtection) validateBackupPasswordErrorRes(password, confirm) else null
+    val error = if (useProtection) validateBackupPasswordError(password, confirm) else null
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -127,13 +123,16 @@ internal fun BackupExportDialog(
                     fontSize = 12.sp,
                     lineHeight = 17.sp
                 )
-                if (showError && errorRes != null) {
+                if (showError && error != null) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = if (errorRes == R.string.backup_password_too_short) {
-                            stringResource(errorRes, MIN_BACKUP_PASSWORD_LENGTH)
-                        } else {
-                            stringResource(errorRes)
+                        text = when (error) {
+                            BackupPasswordError.TOO_SHORT -> pluralStringResource(
+                                R.plurals.backup_password_too_short,
+                                MIN_BACKUP_PASSWORD_LENGTH,
+                                MIN_BACKUP_PASSWORD_LENGTH
+                            )
+                            BackupPasswordError.MISMATCH -> stringResource(R.string.backup_password_mismatch)
                         },
                         color = colors.urgent,
                         fontSize = 12.sp,
@@ -162,7 +161,7 @@ internal fun BackupExportDialog(
                     onClick = {
                         if (!useProtection) {
                             onExportPlain()
-                        } else if (errorRes == null) {
+                        } else if (error == null) {
                             onExportProtected(password)
                         } else {
                             showError = true

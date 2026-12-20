@@ -1,7 +1,9 @@
 package com.snaptask.app.data.preferences
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import com.snaptask.app.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,12 +24,14 @@ data class CustomFolder(
 enum class RepeatCadence(
     val key: String,
     val chipLabel: String,
-    val badgeLabel: String
+    val badgeLabel: String,
+    @StringRes val chipLabelRes: Int,
+    @StringRes val badgeLabelRes: Int
 ) {
-    NONE("NONE", "Lặp lại", ""),
-    DAILY("DAILY", "Hằng ngày", "Hằng ngày"),
-    EVERY_3_DAYS("EVERY_3_DAYS", "3 ngày", "Mỗi 3 ngày"),
-    WEEKLY("WEEKLY", "Hằng tuần", "Hằng tuần");
+    NONE("NONE", "Lặp lại", "", R.string.repeat_none, 0),
+    DAILY("DAILY", "Hằng ngày", "Hằng ngày", R.string.repeat_daily, R.string.repeat_daily),
+    EVERY_3_DAYS("EVERY_3_DAYS", "3 ngày", "Mỗi 3 ngày", R.string.repeat_every_3_days, R.string.repeat_every_3_days_badge),
+    WEEKLY("WEEKLY", "Hằng tuần", "Hằng tuần", R.string.repeat_weekly, R.string.repeat_weekly);
 
     fun next(): RepeatCadence = when (this) {
         NONE -> DAILY
@@ -48,7 +52,11 @@ enum class RepeatCadence(
 }
 
 @Immutable
-data class FolderColorPreset(val hex: Long, val label: String)
+data class FolderColorPreset(
+    val hex: Long,
+    val label: String,
+    @StringRes val labelRes: Int = 0
+)
 
 @Immutable
 data class FolderConfig(
@@ -76,12 +84,12 @@ class FolderPreferencesRepository(context: Context) {
         val ICON_KEYS = listOf("home", "brief", "heart", "wrench", "cart", "leaf", "book", "bike")
 
         val COLOR_PRESETS = listOf(
-            FolderColorPreset(0xFFCC321B, "Đỏ son"),
-            FolderColorPreset(0xFF1E6B4B, "Xanh rêu"),
-            FolderColorPreset(0xFFC97A16, "Hổ phách"),
-            FolderColorPreset(0xFF2E5EA8, "Lam mực"),
-            FolderColorPreset(0xFF8B3A62, "Mận đất"),
-            FolderColorPreset(0xFF5A554D, "Mực đá")
+            FolderColorPreset(0xFFCC321B, "Đỏ son", R.string.color_vermilion),
+            FolderColorPreset(0xFF1E6B4B, "Xanh rêu", R.string.color_moss),
+            FolderColorPreset(0xFFC97A16, "Hổ phách", R.string.color_amber),
+            FolderColorPreset(0xFF2E5EA8, "Lam mực", R.string.color_cobalt),
+            FolderColorPreset(0xFF8B3A62, "Mận đất", R.string.color_plum),
+            FolderColorPreset(0xFF5A554D, "Mực đá", R.string.color_slate)
         )
 
         private const val PREFS_NAME = "snaptask_snappop_prefs"

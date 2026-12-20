@@ -28,7 +28,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,13 +78,13 @@ internal fun CameraCreatorShutterRow(
                         indication = null,
                         enabled = !isBusy,
                         role = Role.Button,
-                        onClickLabel = "Chọn ảnh từ thư viện"
+                        onClickLabel = stringResource(R.string.cam_pick_gallery_cd)
                     ) { onOpenGalleryPicker() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = SnapTaskIcons.Gallery,
-                    contentDescription = "Chọn ảnh từ thư viện",
+                    contentDescription = stringResource(R.string.cam_pick_gallery_cd),
                     tint = colors.text,
                     modifier = Modifier.size(21.dp)
                 )
@@ -108,7 +110,7 @@ internal fun CameraCreatorShutterRow(
                     indication = null,
                     enabled = canShoot,
                     role = Role.Button,
-                    onClickLabel = "Chụp ảnh nhiệm vụ"
+                    onClickLabel = stringResource(R.string.cam_snap_task_cd)
                 ) {
                     cameraController.capturePhoto(
                         filePrefix = "raw_",
@@ -161,7 +163,7 @@ internal fun CameraCreatorShutterRow(
                         indication = null,
                         enabled = canFlip,
                         role = Role.Button,
-                        onClickLabel = "Đổi camera trước sau"
+                        onClickLabel = stringResource(R.string.cam_flip_front_back_cd)
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         cameraController.flipCamera()
@@ -170,7 +172,7 @@ internal fun CameraCreatorShutterRow(
             ) {
                 Icon(
                     imageVector = SnapTaskIcons.CameraFlip,
-                    contentDescription = "Đổi camera",
+                    contentDescription = stringResource(R.string.cam_flip_cd),
                     tint = colors.text,
                     modifier = Modifier.size(21.dp)
                 )
@@ -253,7 +255,7 @@ internal fun CameraCreatorBottomPills(
             }
 
             Text(
-                text = "Việc của tôi ($openCount)",
+                text = stringResource(R.string.cam_my_tasks, openCount),
                 color = colors.text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -291,7 +293,7 @@ internal fun CameraCreatorBottomPills(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Ghi chú nhanh",
+                text = stringResource(R.string.qnote_title),
                 color = colors.text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,

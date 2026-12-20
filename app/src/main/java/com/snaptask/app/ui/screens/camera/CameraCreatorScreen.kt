@@ -53,10 +53,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview as ComposePreview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.snaptask.app.R
 import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.data.preferences.RepeatCadence
@@ -137,8 +139,8 @@ fun CameraCreatorScreen(
     var reminderType by rememberSaveable { mutableStateOf("NOTIFICATION") }
     var showReminderPicker by rememberSaveable { mutableStateOf(false) }
     var showQuickNoteSheet by rememberSaveable { mutableStateOf(false) }
-    var showFolderPicker by remember { mutableStateOf(false) }
-    var showPriorityPicker by remember { mutableStateOf(false) }
+    var showFolderPicker by rememberSaveable { mutableStateOf(false) }
+    var showPriorityPicker by rememberSaveable { mutableStateOf(false) }
 
     // Chọn thư mục theo id (không theo vị trí) để thêm/xoá thư mục không làm nhảy nhầm.
     var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -284,7 +286,7 @@ fun CameraCreatorScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
-                showCameraError("Không thể đọc ảnh đã chọn. Vui lòng thử ảnh khác.")
+                showCameraError(context.getString(R.string.cam_err_read_gallery))
             } finally {
                 isCompressingGallery = false
             }
@@ -298,7 +300,7 @@ fun CameraCreatorScreen(
                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                 )
             } catch (_: Exception) {
-                showCameraError("Không thể mở thư viện ảnh trên thiết bị này.")
+                showCameraError(context.getString(R.string.cam_err_open_gallery))
             }
         }
     }
@@ -326,7 +328,7 @@ fun CameraCreatorScreen(
         isPhotoSaved = true
         val createdTime = System.currentTimeMillis()
         val cleanTitle = title.trim().ifBlank {
-            "Việc mới ${DateTimeUtils.formatTime(createdTime)}"
+            context.getString(R.string.cam_new_task_default_title, DateTimeUtils.formatTime(createdTime))
         }
         val folderName = activeFolder?.name
             ?: FolderPreferencesRepository.UNASSIGNED_FOLDER_NAME
@@ -676,7 +678,7 @@ internal fun CameraCreatorViewfinderFrame(
                             .data(photoFile)
                             .crossfade(true)
                             .build(),
-                        contentDescription = "Ảnh nhiệm vụ vừa chụp",
+                        contentDescription = stringResource(R.string.cam_captured_cd),
                         contentScale = ContentScale.Crop,
                         onSuccess = { viewfinderBackdrop.invalidateFrame() },
                         modifier = Modifier.fillMaxSize()

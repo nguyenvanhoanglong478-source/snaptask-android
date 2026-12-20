@@ -30,7 +30,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,14 +79,14 @@ fun CompletionProofBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Hoàn thành công việc",
+                    text = stringResource(R.string.proof_dialog_title),
                     color = colors.text,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 RoundIconButton(
                     icon = SnapTaskIcons.Close,
-                    contentDescription = "Đóng",
+                    contentDescription = stringResource(R.string.action_close),
                     onClick = onDismissRequest,
                     size = 34.dp,
                     iconSize = 16.dp
@@ -111,7 +113,7 @@ fun CompletionProofBottomSheet(
                             .size(200)
                             .crossfade(true)
                             .build(),
-                        contentDescription = "Before Thumbnail",
+                        contentDescription = stringResource(R.string.label_before),
                         modifier = Modifier
                             .size(56.dp)
                             .clip(RoundedCornerShape(12.dp)),
@@ -146,7 +148,7 @@ fun CompletionProofBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Chụp ảnh kết quả để so sánh Trước / Sau trực quan hoặc lưu thành thẻ chia sẻ.",
+                        text = stringResource(R.string.proof_dialog_body),
                         color = colors.textSecondary,
                         fontSize = 12.sp,
                         lineHeight = 16.sp
@@ -177,7 +179,7 @@ fun CompletionProofBottomSheet(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Chụp ảnh kết quả (After Proof)",
+                    text = stringResource(R.string.proof_dialog_camera_cta),
                     color = colors.onFlash,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp
@@ -207,7 +209,7 @@ fun CompletionProofBottomSheet(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Hoàn thành nhanh (Không chụp ảnh)",
+                    text = stringResource(R.string.proof_dialog_quick_cta),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     color = colors.text

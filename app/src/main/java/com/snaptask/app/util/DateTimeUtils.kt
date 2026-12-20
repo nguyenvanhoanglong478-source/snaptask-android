@@ -1,5 +1,7 @@
 package com.snaptask.app.util
 
+import android.content.Context
+import com.snaptask.app.R
 import com.snaptask.app.data.preferences.RepeatCadence
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -64,6 +66,29 @@ object DateTimeUtils {
         return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(createdAtMillis))
     }
 
+    fun formatCreatedLabel(
+        context: Context,
+        createdAtMillis: Long,
+        nowMillis: Long = System.currentTimeMillis()
+    ): String {
+        if (isSameDay(createdAtMillis, nowMillis)) return context.getString(R.string.dt_today)
+
+        val yesterdayCal = Calendar.getInstance().apply {
+            timeInMillis = nowMillis
+            add(Calendar.DAY_OF_YEAR, -1)
+        }
+        if (isSameDay(createdAtMillis, yesterdayCal.timeInMillis)) {
+            return context.getString(R.string.dt_yesterday)
+        }
+
+        val createdCal = Calendar.getInstance().apply { timeInMillis = createdAtMillis }
+        val nowCal = Calendar.getInstance().apply { timeInMillis = nowMillis }
+        val sameYear = createdCal.get(Calendar.ERA) == nowCal.get(Calendar.ERA) &&
+            createdCal.get(Calendar.YEAR) == nowCal.get(Calendar.YEAR)
+        val pattern = if (sameYear) "dd/MM" else "dd/MM/yyyy"
+        return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(createdAtMillis))
+    }
+
     fun formatTime(timestamp: Long): String {
         val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
         return sdf.format(Date(timestamp))
@@ -115,6 +140,32 @@ object DateTimeUtils {
         return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(dueDate))
     }
 
+    fun formatDueLabel(
+        context: Context,
+        dueDate: Long,
+        nowMillis: Long = System.currentTimeMillis()
+    ): String {
+        if (isSameDay(dueDate, nowMillis)) {
+            return context.getString(R.string.dt_today_time, formatTime(dueDate))
+        }
+
+        val tomorrowCal = Calendar.getInstance().apply {
+            timeInMillis = nowMillis
+            add(Calendar.DAY_OF_YEAR, 1)
+        }
+        if (isSameDay(dueDate, tomorrowCal.timeInMillis)) {
+            return context.getString(R.string.dt_tomorrow_time, formatTime(dueDate))
+        }
+
+        val dueCal = Calendar.getInstance().apply { timeInMillis = dueDate }
+        val nowCal = Calendar.getInstance().apply { timeInMillis = nowMillis }
+        val sameYear = dueCal.get(Calendar.ERA) == nowCal.get(Calendar.ERA) &&
+            dueCal.get(Calendar.YEAR) == nowCal.get(Calendar.YEAR)
+
+        val pattern = if (sameYear) "dd/MM · HH:mm" else "dd/MM/yyyy"
+        return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(dueDate))
+    }
+
     /**
      * Formats the remaining offset until a reminder fires as a concise Vietnamese label
      * (e.g. `"sau 30 giây"`, `"sau 15 phút"`, `"sau 2 giờ 10 phút"`, `"sau 2 ngày (15/11/2026 09:00)"`),
@@ -151,5 +202,49 @@ object DateTimeUtils {
 
         val days = totalHours / 24L
         return "sau $days ngày (${formatDateTime(reminderTime)})"
+    }
+
+    fun formatReminderOffsetLabel(
+        context: Context,
+        reminderTime: Long?,
+        hasReminder: Boolean,
+        nowMillis: Long = System.currentTimeMillis()
+    ): String {
+        if (!hasReminder || reminderTime == null) return ""
+        val diffMs = reminderTime - nowMillis
+        if (diffMs <= 0L) return ""
+
+        val res = context.resources
+        val totalSeconds = (diffMs / 1000L).coerceAtLeast(1L)
+        if (totalSeconds < 60L) {
+            val sec = totalSeconds.toInt()
+            val secText = res.getQuantityString(R.plurals.unit_seconds, sec, sec)
+            return context.getString(R.string.dt_in_one, secText)
+        }
+
+        val totalMinutes = totalSeconds / 60L
+        if (totalMinutes < 60L) {
+            val min = totalMinutes.toInt()
+            val minText = res.getQuantityString(R.plurals.unit_minutes, min, min)
+            return context.getString(R.string.dt_in_one, minText)
+        }
+
+        val totalHours = totalMinutes / 60L
+        val remMinutes = totalMinutes % 60L
+        if (totalHours < 24L) {
+            val hr = totalHours.toInt()
+            val hrText = res.getQuantityString(R.plurals.unit_hours, hr, hr)
+            return if (remMinutes > 0L) {
+                val m = remMinutes.toInt()
+                val minText = res.getQuantityString(R.plurals.unit_minutes, m, m)
+                context.getString(R.string.dt_in_two, hrText, minText)
+            } else {
+                context.getString(R.string.dt_in_one, hrText)
+            }
+        }
+
+        val days = (totalHours / 24L).toInt()
+        val daysText = res.getQuantityString(R.plurals.unit_days, days, days)
+        return context.getString(R.string.dt_in_days_at, daysText, formatDateTime(reminderTime))
     }
 }

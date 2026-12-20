@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.snaptask.app.R
@@ -55,6 +56,7 @@ fun HomeHeader(
     currentStreakDays: Int = 0
 ) {
     val colors = MaterialTheme.snapColors
+    val context = LocalContext.current
     val streakInteraction = remember { MutableInteractionSource() }
 
     Row(
@@ -80,7 +82,7 @@ fun HomeHeader(
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
-                    text = SnapDateHelper.formatVietnameseDate(nowMillis),
+                    text = SnapDateHelper.formatLocalizedDate(context, nowMillis),
                     color = colors.textSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold

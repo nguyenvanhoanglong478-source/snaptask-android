@@ -50,6 +50,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -57,6 +58,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -71,10 +74,12 @@ import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.snaptask.app.R
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.LocalBackdropInvalidator
 import com.snaptask.app.ui.components.RoundIconButton
 import com.snaptask.app.ui.components.liquidGlass
+import com.snaptask.app.ui.components.localizedFolderName
 import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.components.SnapSwitch
 import com.snaptask.app.ui.components.SquareIconButton
@@ -113,7 +118,7 @@ fun FolderManagerScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // Mật khẩu được giao cho ViewModel giữ trong RAM (sống qua xoay màn hình), không nằm trong UI state.
-    var showExportDialog by remember { mutableStateOf(false) }
+    var showExportDialog by rememberSaveable { mutableStateOf(false) }
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
@@ -170,13 +175,13 @@ fun FolderManagerScreen(
         tasks.count { it.hasProof }
     }
 
-    var showEditorSheet by remember { mutableStateOf(false) }
-    var editingId by remember { mutableStateOf<String?>(null) }
-    var editName by remember { mutableStateOf("") }
-    var editIconKey by remember { mutableStateOf("home") }
-    var editColorHex by remember { mutableLongStateOf(0xFFCC321B) }
-    var editMakeDefault by remember { mutableStateOf(false) }
-    var confirmingDelete by remember { mutableStateOf(false) }
+    var showEditorSheet by rememberSaveable { mutableStateOf(false) }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editName by rememberSaveable { mutableStateOf("") }
+    var editIconKey by rememberSaveable { mutableStateOf("home") }
+    var editColorHex by rememberSaveable { mutableLongStateOf(0xFFCC321B) }
+    var editMakeDefault by rememberSaveable { mutableStateOf(false) }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 
     val openNewFolderSheet: () -> Unit = {
         editingId = null
@@ -249,7 +254,7 @@ fun FolderManagerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Thư mục",
+                        text = stringResource(R.string.dock_folders),
                         color = colors.text,
                         fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -278,7 +283,7 @@ fun FolderManagerScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "+ Tạo mới",
+                            text = stringResource(R.string.folder_create_cta),
                             color = colors.onFlash,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold
@@ -294,7 +299,7 @@ fun FolderManagerScreen(
                         .padding(horizontal = 14.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "THƯ MỤC THÔNG MINH (TỰ ĐỘNG GOM)",
+                        text = stringResource(R.string.folder_smart_section),
                         color = colors.textMuted,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -333,13 +338,13 @@ fun FolderManagerScreen(
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Gấp & Trễ hạn",
+                                    text = stringResource(R.string.folder_smart_urgent_title),
                                     color = colors.text,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
                                 Text(
-                                    text = "$urgentCount việc đang cần chú ý",
+                                    text = pluralStringResource(R.plurals.folder_urgent_count, urgentCount, urgentCount),
                                     color = colors.textSecondary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium
@@ -349,7 +354,7 @@ fun FolderManagerScreen(
                             SnapSwitch(
                                 checked = smartUrgentEnabled,
                                 onCheckedChange = onToggleSmartUrgent,
-                                contentDescription = "Bật thư mục thông minh Gấp & Trễ hạn"
+                                contentDescription = stringResource(R.string.folder_smart_urgent_cd)
                             )
                         }
 
@@ -379,13 +384,13 @@ fun FolderManagerScreen(
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Đủ ảnh Trước / Sau",
+                                    text = stringResource(R.string.folder_smart_proof_title),
                                     color = colors.text,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
                                 Text(
-                                    text = "$proofCount cặp ảnh đã hoàn thành",
+                                    text = pluralStringResource(R.plurals.folder_proof_count, proofCount, proofCount),
                                     color = colors.textSecondary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium
@@ -395,7 +400,7 @@ fun FolderManagerScreen(
                             SnapSwitch(
                                 checked = smartProofEnabled,
                                 onCheckedChange = onToggleSmartProof,
-                                contentDescription = "Bật thư mục thông minh Trước / Sau"
+                                contentDescription = stringResource(R.string.folder_smart_proof_cd)
                             )
                         }
                     }
@@ -411,14 +416,14 @@ fun FolderManagerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "THƯ MỤC CỦA TÔI · ${folders.size}",
+                        text = stringResource(R.string.folder_my_folders_header, folders.size),
                         color = colors.textMuted,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.5.sp
                     )
                     Text(
-                        text = "Mũi tên để đổi thứ tự",
+                        text = stringResource(R.string.folder_reorder_hint),
                         color = colors.textMuted,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
@@ -478,7 +483,7 @@ fun FolderManagerScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = folder.name,
+                                text = localizedFolderName(folder.name),
                                 color = colors.text,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -496,7 +501,7 @@ fun FolderManagerScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "Mặc định",
+                                        text = stringResource(R.string.folder_default_badge),
                                         color = colors.onFlash,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.ExtraBold
@@ -506,7 +511,11 @@ fun FolderManagerScreen(
                         }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "${folderTasks.size} việc · $openInFolder cần làm",
+                            text = stringResource(
+                                R.string.folder_item_stats,
+                                pluralStringResource(R.plurals.count_tasks, folderTasks.size, folderTasks.size),
+                                pluralStringResource(R.plurals.count_open_tasks, openInFolder, openInFolder)
+                            ),
                             color = colors.textSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
@@ -519,7 +528,7 @@ fun FolderManagerScreen(
                     ) {
                         SquareIconButton(
                             icon = SnapTaskIcons.ChevronUp,
-                            contentDescription = "Chuyển lên",
+                            contentDescription = stringResource(R.string.folder_move_up),
                             onClick = { onMoveFolder(idx, -1) },
                             size = 34.dp,
                             iconSize = 15.dp,
@@ -528,7 +537,7 @@ fun FolderManagerScreen(
                         )
                         SquareIconButton(
                             icon = SnapTaskIcons.ChevronDown,
-                            contentDescription = "Chuyển xuống",
+                            contentDescription = stringResource(R.string.folder_move_down),
                             onClick = { onMoveFolder(idx, 1) },
                             size = 34.dp,
                             iconSize = 15.dp,
@@ -555,7 +564,7 @@ fun FolderManagerScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Sửa",
+                                text = stringResource(R.string.action_edit),
                                 color = colors.text,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
@@ -598,7 +607,7 @@ fun FolderManagerScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Thêm thư mục mới",
+                            text = stringResource(R.string.folder_add_new_row),
                             color = colors.text,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
@@ -614,7 +623,7 @@ fun FolderManagerScreen(
                         .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 6.dp)
                 ) {
                     Text(
-                        text = "LƯU TRỮ & BỘ NHỚ ĐỆM",
+                        text = stringResource(R.string.folder_storage_section),
                         color = colors.textMuted,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -638,7 +647,7 @@ fun FolderManagerScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Ảnh nhiệm vụ",
+                                    text = stringResource(R.string.folder_storage_photos),
                                     color = colors.textSecondary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -661,7 +670,7 @@ fun FolderManagerScreen(
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Bộ nhớ đệm",
+                                    text = stringResource(R.string.folder_storage_cache),
                                     color = colors.textSecondary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -686,7 +695,7 @@ fun FolderManagerScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = "Xóa file tạm và cache ảnh, giữ nguyên toàn bộ ảnh công việc.",
+                                text = stringResource(R.string.folder_storage_desc),
                                 color = colors.textSecondary,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp,
@@ -720,7 +729,7 @@ fun FolderManagerScreen(
                                             isClearingCache = false
                                             Toast.makeText(
                                                 context,
-                                                "Đã dọn bộ nhớ đệm ảnh!",
+                                                context.getString(R.string.folder_cache_cleared),
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         }
@@ -736,7 +745,7 @@ fun FolderManagerScreen(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = "Dọn bộ nhớ đệm",
+                                    text = stringResource(R.string.folder_clear_cache_btn),
                                     color = colors.text,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
@@ -755,7 +764,7 @@ fun FolderManagerScreen(
                             .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp)
                     ) {
                         Text(
-                            text = "SAO LƯU & KHÔI PHỤC CỤC BỘ",
+                            text = stringResource(R.string.folder_backup_section),
                             color = colors.textMuted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -773,7 +782,7 @@ fun FolderManagerScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = "Đóng gói toàn bộ công việc, thư mục và ảnh Trước / Sau thành 1 tệp lưu hoàn toàn trên máy của bạn. Có thể đặt mật khẩu để mã hóa tệp.",
+                                text = stringResource(R.string.folder_backup_desc),
                                 color = colors.textSecondary,
                                 fontSize = 12.sp,
                                 lineHeight = 18.sp
@@ -815,7 +824,7 @@ fun FolderManagerScreen(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "Sao lưu",
+                                            text = stringResource(R.string.folder_backup_export_btn),
                                             color = colors.onFlash,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.ExtraBold,
@@ -858,7 +867,7 @@ fun FolderManagerScreen(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "Khôi phục",
+                                            text = stringResource(R.string.action_restore),
                                             color = colors.text,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
@@ -881,7 +890,7 @@ fun FolderManagerScreen(
                             .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp)
                     ) {
                         Text(
-                            text = "NHẬT KÝ SỰ CỐ GẦN NHẤT",
+                            text = stringResource(R.string.folder_crash_section),
                             color = colors.urgent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -930,12 +939,12 @@ fun FolderManagerScreen(
                                         ) {
                                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                             cm?.setPrimaryClip(ClipData.newPlainText("SnapTask Crash", crashText))
-                                            Toast.makeText(context, "Đã sao chép nhật ký lỗi", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, context.getString(R.string.folder_crash_copied), Toast.LENGTH_SHORT).show()
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "Sao chép lỗi",
+                                        text = stringResource(R.string.folder_crash_copy_btn),
                                         color = colors.urgent,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.ExtraBold
@@ -969,7 +978,7 @@ fun FolderManagerScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "Xóa nhật ký",
+                                        text = stringResource(R.string.folder_crash_clear_btn),
                                         color = colors.text,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold
@@ -1006,14 +1015,16 @@ fun FolderManagerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (editingId == null) "Thư mục mới" else "Chỉnh sửa thư mục",
+                        text = stringResource(
+                            if (editingId == null) R.string.folder_new_default else R.string.folder_edit_title
+                        ),
                         color = colors.text,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                     RoundIconButton(
                         icon = SnapTaskIcons.Close,
-                        contentDescription = "Đóng",
+                        contentDescription = stringResource(R.string.action_close),
                         onClick = { showEditorSheet = false },
                         size = 36.dp,
                         iconSize = 18.dp
@@ -1033,7 +1044,7 @@ fun FolderManagerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Xem trước nhãn",
+                        text = stringResource(R.string.folder_preview_label),
                         color = colors.textSecondary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
@@ -1065,8 +1076,13 @@ fun FolderManagerScreen(
                                 tint = colors.text,
                                 modifier = Modifier.size(15.dp)
                             )
+                            val trimmedPreviewName = editName.trim()
                             Text(
-                                text = editName.trim().ifBlank { "Thư mục mới" },
+                                text = if (trimmedPreviewName.isBlank()) {
+                                    stringResource(R.string.folder_new_default)
+                                } else {
+                                    localizedFolderName(trimmedPreviewName)
+                                },
                                 color = colors.text,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
@@ -1080,7 +1096,7 @@ fun FolderManagerScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
-                    text = "TÊN THƯ MỤC",
+                    text = stringResource(R.string.folder_name_header),
                     color = colors.textMuted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold
@@ -1091,7 +1107,7 @@ fun FolderManagerScreen(
                     onValueChange = { if (it.length <= 22) editName = it },
                     placeholder = {
                         Text(
-                            text = "Ví dụ: Góc học tập",
+                            text = stringResource(R.string.folder_name_placeholder),
                             color = colors.textMuted,
                             fontSize = 15.sp
                         )
@@ -1117,7 +1133,7 @@ fun FolderManagerScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "BIỂU TƯỢNG",
+                    text = stringResource(R.string.folder_icon_header),
                     color = colors.textMuted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold
@@ -1165,7 +1181,7 @@ fun FolderManagerScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "MÀU NHẬN DIỆN",
+                    text = stringResource(R.string.folder_color_header),
                     color = colors.textMuted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold
@@ -1194,7 +1210,7 @@ fun FolderManagerScreen(
                                     interactionSource = colorInteraction,
                                     indication = null,
                                     role = Role.RadioButton,
-                                    onClickLabel = preset.label
+                                    onClickLabel = stringResource(preset.labelRes)
                                 ) { editColorHex = preset.hex },
                             contentAlignment = Alignment.Center
                         ) {
@@ -1223,13 +1239,13 @@ fun FolderManagerScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Mặc định khi mở Camera",
+                            text = stringResource(R.string.folder_default_switch_title),
                             color = colors.text,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Gắn sẵn nhãn này cho ảnh việc mới",
+                            text = stringResource(R.string.folder_default_switch_desc),
                             color = colors.textSecondary,
                             fontSize = 12.sp
                         )
@@ -1237,7 +1253,7 @@ fun FolderManagerScreen(
                     SnapSwitch(
                         checked = editMakeDefault,
                         onCheckedChange = { editMakeDefault = it },
-                        contentDescription = "Đặt làm thư mục mặc định"
+                        contentDescription = stringResource(R.string.folder_default_switch_cd)
                     )
                 }
 
@@ -1253,14 +1269,17 @@ fun FolderManagerScreen(
                             .padding(16.dp)
                     ) {
                         Text(
-                            text = "Xóa thư mục này?",
+                            text = stringResource(R.string.folder_delete_title),
                             color = colors.urgent,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Các việc bên trong sẽ chuyển sang \"${FolderPreferencesRepository.UNASSIGNED_FOLDER_NAME}\", không mất ảnh hay lịch nhắc.",
+                            text = stringResource(
+                                R.string.folder_delete_body,
+                                localizedFolderName(FolderPreferencesRepository.UNASSIGNED_FOLDER_NAME)
+                            ),
                             color = colors.text,
                             fontSize = 13.sp,
                             lineHeight = 18.sp
@@ -1290,7 +1309,7 @@ fun FolderManagerScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Giữ lại",
+                                    text = stringResource(R.string.folder_delete_keep),
                                     color = colors.text,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
@@ -1322,7 +1341,7 @@ fun FolderManagerScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Xác nhận xóa",
+                                    text = stringResource(R.string.folder_delete_confirm),
                                     color = colors.urgent,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.ExtraBold
@@ -1356,7 +1375,7 @@ fun FolderManagerScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Xóa",
+                                    text = stringResource(R.string.action_delete),
                                     color = colors.urgent,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.ExtraBold
@@ -1393,7 +1412,7 @@ fun FolderManagerScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Lưu thư mục",
+                                text = stringResource(R.string.folder_save_btn),
                                 color = colors.onFlash,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.ExtraBold

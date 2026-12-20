@@ -1,5 +1,7 @@
 package com.snaptask.app.ui.components
 
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -51,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -64,18 +67,25 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.snaptask.app.R
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 
-enum class DockTab(val label: String, val shortLabel: String) {
-    TODAY("Hôm nay", "Hôm nay"),
-    CALENDAR("Lịch & Nhiệt độ", "Lịch"),
-    BOARD("Bảng tiến độ", "Bảng"),
-    FOLDERS("Thư mục", "Thư mục")
+enum class DockTab(
+    @StringRes val labelRes: Int,
+    @StringRes val shortLabelRes: Int
+) {
+    TODAY(R.string.dock_today, R.string.dock_today),
+    CALENDAR(R.string.dock_calendar, R.string.calendar_title),
+    BOARD(R.string.dock_board, R.string.dock_board_short),
+    FOLDERS(R.string.dock_folders, R.string.dock_folders)
 }
 
 /**
@@ -173,16 +183,16 @@ fun FloatingBottomDock(
             ) {
                 DockRailTab(
                     icon = SnapTaskIcons.Today,
-                    label = DockTab.TODAY.shortLabel,
-                    contentDesc = DockTab.TODAY.label,
+                    label = stringResource(DockTab.TODAY.shortLabelRes),
+                    contentDesc = stringResource(DockTab.TODAY.labelRes),
                     selected = activeTab == DockTab.TODAY,
                     onClick = { onSelectTab(DockTab.TODAY) },
                     modifier = Modifier.weight(1f)
                 )
                 DockRailTab(
                     icon = SnapTaskIcons.Calendar,
-                    label = DockTab.CALENDAR.shortLabel,
-                    contentDesc = DockTab.CALENDAR.label,
+                    label = stringResource(DockTab.CALENDAR.shortLabelRes),
+                    contentDesc = stringResource(DockTab.CALENDAR.labelRes),
                     selected = activeTab == DockTab.CALENDAR,
                     onClick = { onSelectTab(DockTab.CALENDAR) },
                     modifier = Modifier.weight(1f)
@@ -217,14 +227,14 @@ fun FloatingBottomDock(
                                 interactionSource = shutterInteraction,
                                 indication = null,
                                 role = Role.Button,
-                                onClickLabel = "Chụp việc mới",
+                                onClickLabel = stringResource(R.string.action_snap_new_task),
                                 onClick = onShutterClick
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = SnapTaskIcons.Camera,
-                            contentDescription = "Chụp việc mới",
+                            contentDescription = stringResource(R.string.action_snap_new_task),
                             tint = Color(0xFFFFFDF9),
                             modifier = Modifier.size(21.dp)
                         )
@@ -233,16 +243,16 @@ fun FloatingBottomDock(
 
                 DockRailTab(
                     icon = SnapTaskIcons.Board,
-                    label = DockTab.BOARD.shortLabel,
-                    contentDesc = DockTab.BOARD.label,
+                    label = stringResource(DockTab.BOARD.shortLabelRes),
+                    contentDesc = stringResource(DockTab.BOARD.labelRes),
                     selected = activeTab == DockTab.BOARD,
                     onClick = { onSelectTab(DockTab.BOARD) },
                     modifier = Modifier.weight(1f)
                 )
                 DockRailTab(
                     icon = SnapTaskIcons.Folder,
-                    label = DockTab.FOLDERS.shortLabel,
-                    contentDesc = DockTab.FOLDERS.label,
+                    label = stringResource(DockTab.FOLDERS.shortLabelRes),
+                    contentDesc = stringResource(DockTab.FOLDERS.labelRes),
                     selected = activeTab == DockTab.FOLDERS,
                     onClick = { onSelectTab(DockTab.FOLDERS) },
                     modifier = Modifier.weight(1f)
@@ -354,7 +364,7 @@ fun SnapSegmentedControl(
             if (options.isNotEmpty() && slotWidth > 0.dp) {
                 Box(
                     modifier = Modifier
-                        .offset(x = indicatorOffset)
+                        .offset { IntOffset(indicatorOffset.roundToPx(), 0) }
                         .width(slotWidth)
                         .fillMaxHeight()
                         .liquidGlass(
@@ -383,7 +393,7 @@ fun SnapSegmentedControl(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 42.dp)
+                            .heightIn(min = 48.dp)
                             .semantics { this.selected = selected }
                             .pressScale(interaction, pressedScale = 0.96f)
                             .clip(innerShape)
@@ -685,6 +695,40 @@ object SnapDateHelper {
         val day = cal.get(Calendar.DAY_OF_MONTH)
         val month = cal.get(Calendar.MONTH) + 1
         return "$wd, $day tháng $month"
+    }
+
+    fun weekdayFull(context: Context, dayOfWeek: Int): String = when (dayOfWeek) {
+        Calendar.MONDAY -> context.getString(R.string.day_mon_full)
+        Calendar.TUESDAY -> context.getString(R.string.day_tue_full)
+        Calendar.WEDNESDAY -> context.getString(R.string.day_wed_full)
+        Calendar.THURSDAY -> context.getString(R.string.day_thu_full)
+        Calendar.FRIDAY -> context.getString(R.string.day_fri_full)
+        Calendar.SATURDAY -> context.getString(R.string.day_sat_full)
+        Calendar.SUNDAY -> context.getString(R.string.day_sun_full)
+        else -> context.getString(R.string.dt_today)
+    }
+
+    fun weekdayShort(context: Context, dayOfWeek: Int): String = when (dayOfWeek) {
+        Calendar.MONDAY -> context.getString(R.string.day_mon_short)
+        Calendar.TUESDAY -> context.getString(R.string.day_tue_short)
+        Calendar.WEDNESDAY -> context.getString(R.string.day_wed_short)
+        Calendar.THURSDAY -> context.getString(R.string.day_thu_short)
+        Calendar.FRIDAY -> context.getString(R.string.day_fri_short)
+        Calendar.SATURDAY -> context.getString(R.string.day_sat_short)
+        Calendar.SUNDAY -> context.getString(R.string.day_sun_short)
+        else -> context.getString(R.string.day_mon_short)
+    }
+
+    fun formatLocalizedDate(context: Context, timeMillis: Long): String {
+        val cal = Calendar.getInstance().apply { timeInMillis = timeMillis }
+        val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+        if (locale.language.equals("vi", ignoreCase = true)) {
+            val wd = weekdayFull(context, cal.get(Calendar.DAY_OF_WEEK))
+            val day = cal.get(Calendar.DAY_OF_MONTH)
+            val month = cal.get(Calendar.MONTH) + 1
+            return context.getString(R.string.dt_header_date, wd, day, month)
+        }
+        return SimpleDateFormat("EEEE, MMM d", locale).format(Date(timeMillis))
     }
 
     fun durationMinutes(task: Task): Int {

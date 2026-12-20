@@ -55,6 +55,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.snaptask.app.R
 import com.snaptask.app.data.preferences.FolderNames
 import com.snaptask.app.SnapTaskApplication
 import com.snaptask.app.domain.model.Task
@@ -367,7 +368,7 @@ class MainActivity : ComponentActivity() {
                         if (!isGranted) {
                             Toast.makeText(
                                 this@MainActivity,
-                                "Thông báo đang tắt. Bạn có thể bật lại trong Cài đặt.",
+                                getString(R.string.perm_notifications_off),
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -410,7 +411,7 @@ class MainActivity : ComponentActivity() {
                         } else {
                             Toast.makeText(
                                 this@MainActivity,
-                                "Cần cấp quyền máy ảnh để chụp ảnh việc cần làm",
+                                getString(R.string.perm_camera_required),
                                 Toast.LENGTH_SHORT
                             ).show()
                         }

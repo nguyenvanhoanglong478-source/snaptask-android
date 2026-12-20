@@ -5,6 +5,22 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-20 · Antigravity · `v3.8.0` (`versionCode = 29`) & ghi nhận `v3.7.1` (`versionCode = 28`): hoàn thiện song ngữ toàn app, `PluralsCandidate = 0`, `rememberSaveable` & tối ưu `SnapSegmentedControl`
+
+- **Nhánh:** `main` (tiếp nối sau `78c8b3d` của `v3.7.1`).
+- **Ghi nhận mốc `v3.7.1` (`78c8b3d`, `versionCode = 28`):** Sửa dứt điểm lỗi chớp đen/tối ở `FloatingBottomDock` khi chuyển tab bằng `.background(colors.bg)` đục trong `SnapTaskNavHost`, `drawRect(activeBackdropBg)` trong `LiquidGlass.kt`, đồng bộ `dockBackdropState` theo từng khung hình suốt thời gian chuyển đổi và chỉnh `fadeOut` `145ms` ở `SnapMotion.kt`.
+- **Nội dung đã sửa ở `v3.8.0` và lý do:**
+  1. **`SnapSegmentedControl` (`SnapPopComponents.kt`):** Đổi `.offset(x = indicatorOffset)` sang lambda `.offset { IntOffset(indicatorOffset.roundToPx(), 0) }` để xóa cảnh báo `UseOfNonLambdaOffsetOverload` và tăng chiều cao mục chọn từ `42.dp` lên `48.dp`.
+  2. **Lưu trạng thái hộp thoại khi xoay màn hình:** Đổi các state popup/hộp thoại trong `CameraCreatorScreen`, `TaskDetailScreen`, `QuickNoteBottomSheet`, `FolderManagerScreen` và `ReminderPickerDialog` sang `rememberSaveable`.
+  3. **Hoàn thiện song ngữ VI / EN & chuẩn hóa `<plurals>` toàn ứng dụng:**
+     - Chuyển toàn bộ chuỗi còn lại ở ViewModel, thông báo, màn Hình/Chụp/Chi tiết/Bảng/Lịch/Heatmap/Nhìn lại tuần/Chia sẻ (`ShareCardScreen` + `SharePosterRenderer`), Quản lý thư mục và 3 Glance Widget (`FocusTaskWidget2x2`, `NotionStackWidget`) sang `values/strings.xml` & `values-en/strings.xml` (468 chuỗi + 22 `<plurals>` khớp 1-1, `0` chuỗi dư/thiếu).
+     - Bổ sung `FolderNames.displayName` / `localizedFolderName`, `DateTimeUtils` bản nhận `Context`, `@StringRes labelRes` trên `TaskPriority`/`RepeatCadence`/`FolderColorPreset`, đồng thời giữ nguyên mọi khóa lưu trữ Room v4 và overload JVM thuần cho unit test; mở rộng `BilingualI18nUiTest`.
+  4. **Tài liệu & phiên bản:** Nâng `versionCode = 29`, `versionName = "3.8.0"`, đồng bộ `CHANGELOG.md`, `README.md`, `PROGRESS.md`.
+- **Quy tắc cần giữ đã bảo toàn:** Không chạm logic/đồ họa `FloatingBottomDock`, `LiquidGlass` (`useBackdrop`/RGSS) của `v3.7.1`, không thêm `fun` cục bộ trong `@Composable`, không thay đổi Room schema `version = 4`.
+- **Kiểm chứng:** Sẽ xác minh toàn bộ qua GitHub Actions `build_apk.yml` và quy trình ký khóa `release.yml` trên tag `v3.8.0`.
+
+---
+
 ## 2026-12-20 · Antigravity · `v3.7.0` (`versionCode = 27`): chuyển cảnh tab/nút chọn, popup Thư mục & Độ quan trọng, đồng bộ nền Ghi chú nhanh
 
 - **Nhánh:** `main` (tiếp nối sau `ab8dc59`).

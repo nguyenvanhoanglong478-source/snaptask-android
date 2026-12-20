@@ -64,6 +64,7 @@ import com.snaptask.app.ui.components.SnapSwitch
 import com.snaptask.app.ui.components.TaskFolderPickerDialog
 import com.snaptask.app.ui.components.TaskPriorityPickerDialog
 import com.snaptask.app.ui.components.liquidGlass
+import com.snaptask.app.ui.components.localizedFolderName
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -102,8 +103,8 @@ fun QuickNoteBottomSheet(
     var reminderTime by rememberSaveable { mutableStateOf<Long?>(null) }
     var reminderType by rememberSaveable { mutableStateOf("NONE") }
     var showReminderDialog by rememberSaveable { mutableStateOf(false) }
-    var showFolderPicker by remember { mutableStateOf(false) }
-    var showPriorityPicker by remember { mutableStateOf(false) }
+    var showFolderPicker by rememberSaveable { mutableStateOf(false) }
+    var showPriorityPicker by rememberSaveable { mutableStateOf(false) }
 
     val defaultFolderOptions = folderNames.ifEmpty { listOf(FALLBACK_FOLDER_NAME) }
     // Thư mục đã chọn luôn hợp lệ: danh sách nạp muộn hoặc thư mục bị xoá/đổi tên thì quay về mặc định.
@@ -157,7 +158,7 @@ fun QuickNoteBottomSheet(
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "Ghi chú nhanh",
+                        text = stringResource(R.string.qnote_title),
                         color = colors.text,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
@@ -166,7 +167,7 @@ fun QuickNoteBottomSheet(
 
                 RoundIconButton(
                     icon = SnapTaskIcons.Close,
-                    contentDescription = "Đóng",
+                    contentDescription = stringResource(R.string.action_close),
                     onClick = onDismissRequest,
                     size = 34.dp,
                     iconSize = 16.dp
@@ -180,7 +181,7 @@ fun QuickNoteBottomSheet(
                 value = title,
                 onValueChange = { title = it },
                 placeholder = {
-                    Text("Nhập việc cần làm...", color = colors.textMuted, fontSize = 16.sp)
+                    Text(stringResource(R.string.qnote_title_placeholder), color = colors.textMuted, fontSize = 16.sp)
                 },
                 modifier = Modifier.fillMaxWidth(),
                 textStyle = androidx.compose.ui.text.TextStyle(
@@ -207,7 +208,7 @@ fun QuickNoteBottomSheet(
                 value = description,
                 onValueChange = { description = it },
                 placeholder = {
-                    Text("Ghi chú chi tiết (không bắt buộc)...", color = colors.textMuted, fontSize = 13.sp)
+                    Text(stringResource(R.string.qnote_desc_placeholder), color = colors.textMuted, fontSize = 13.sp)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -232,7 +233,7 @@ fun QuickNoteBottomSheet(
 
             // Checklist / Sub-tasks Section
             Text(
-                text = "Danh sách việc nhỏ (Checklist)",
+                text = stringResource(R.string.qnote_checklist_label),
                 color = colors.textSecondary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
@@ -278,7 +279,7 @@ fun QuickNoteBottomSheet(
                     ) {
                         Icon(
                             SnapTaskIcons.Trash,
-                            contentDescription = "Xoá",
+                            contentDescription = stringResource(R.string.action_delete),
                             tint = colors.textMuted,
                             modifier = Modifier.size(16.dp)
                         )
@@ -296,7 +297,7 @@ fun QuickNoteBottomSheet(
                 OutlinedTextField(
                     value = newSubtaskText,
                     onValueChange = { newSubtaskText = it },
-                    placeholder = { Text("Thêm bước thực hiện...", color = colors.textMuted, fontSize = 12.sp) },
+                    placeholder = { Text(stringResource(R.string.qnote_add_step_placeholder), color = colors.textMuted, fontSize = 12.sp) },
                     modifier = Modifier.weight(1f),
                     textStyle = androidx.compose.ui.text.TextStyle(color = colors.text, fontSize = 13.sp),
                     shape = RoundedCornerShape(10.dp),
@@ -343,7 +344,7 @@ fun QuickNoteBottomSheet(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(SnapTaskIcons.Plus, contentDescription = "Thêm", tint = colors.onFlash, modifier = Modifier.size(18.dp))
+                    Icon(SnapTaskIcons.Plus, contentDescription = stringResource(R.string.action_add), tint = colors.onFlash, modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -409,7 +410,7 @@ fun QuickNoteBottomSheet(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = effectiveFolder,
+                            text = localizedFolderName(effectiveFolder),
                             color = colors.text,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
@@ -516,7 +517,8 @@ fun QuickNoteBottomSheet(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = reminderTime?.let { DateTimeUtils.formatDateTime(it) } ?: "Hẹn giờ nhắc",
+                            text = reminderTime?.let { DateTimeUtils.formatDateTime(it) }
+                                ?: stringResource(R.string.qnote_remind_unset),
                             color = if (reminderTime != null) selectedChipTint else colors.text,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -534,7 +536,7 @@ fun QuickNoteBottomSheet(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Ghim Widget",
+                        text = stringResource(R.string.qnote_pin_widget),
                         color = if (isPinned) colors.text else colors.textMuted,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
@@ -543,7 +545,7 @@ fun QuickNoteBottomSheet(
                     SnapSwitch(
                         checked = isPinned,
                         onCheckedChange = { isPinned = it },
-                        contentDescription = "Ghim Widget"
+                        contentDescription = stringResource(R.string.qnote_pin_widget)
                     )
                 }
             }
@@ -569,7 +571,11 @@ fun QuickNoteBottomSheet(
                         role = Role.Button
                     ) {
                         if (title.isBlank()) {
-                            Toast.makeText(context, "Vui lòng nhập tiêu đề task!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.qnote_empty_title_toast),
+                                Toast.LENGTH_SHORT
+                            ).show()
                             return@clickable
                         }
                         val newTask = Task(
@@ -592,7 +598,7 @@ fun QuickNoteBottomSheet(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Lưu ghi chú",
+                    text = stringResource(R.string.qnote_save_button),
                     color = colors.onFlash,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold

@@ -1,4 +1,4 @@
-# SnapTask Android (v3.7.0)
+# SnapTask Android (v3.8.0)
 
 Ứng dụng quản lý công việc bằng hình ảnh kết hợp trải nghiệm chụp tức thì kiểu **Locket** với cấu trúc tổ chức theo thư mục, bảng Kanban, lịch tháng và bản đồ nhiệt kiểu **Notion**. Thiết kế theo ngôn ngữ **Vermilion Paper** (Sáng / Tối) kèm hiệu ứng quang học **Liquid Glass**, tối ưu cho cả máy Android RAM thấp (1GB đến 3GB).
 
@@ -31,7 +31,8 @@
   - 2 màn Camera hỗ trợ bố cục 2 cột gọn khi xoay ngang; hộp thoại nhắc giờ bổ sung gợi ý tắt hạn chế pin chuẩn Google Play.
   - Hiệu ứng chuyển cảnh mượt theo hướng giữa các tab và các nút chọn phân đoạn (`SnapMotion` + `SnapSegmentedControl` trượt đàn hồi, giữ nguyên thanh Dock).
   - Popup chọn **Thư mục** và **Độ quan trọng** đồng bộ trên màn chụp, chi tiết việc và **Ghi chú nhanh** (màu nền sheet đồng bộ với toàn app Sáng / Tối).
-  - Nền tảng song ngữ Việt / Anh (`values/strings.xml` & `values-en/strings.xml`) cho các luồng chính (Lịch, Trang chủ, Sao lưu/Khôi phục, Nhắc bị lỡ, hộp thoại quyền/pin, popup chọn) kèm `BackupErrorCode` có kiểu và kiểm tra Lint `MissingTranslation` / `ExtraTranslation` / `StringFormatMatches` trong CI.
+  - Thanh Dock dưới giữ ổn định không chớp tối khi chuyển tab (`v3.7.1`: tô nền đục `colors.bg` trong nguồn lấy mẫu Liquid Glass + đồng bộ backdrop theo khung hình).
+  - Hoàn thiện song ngữ **Việt / Anh** (`values/strings.xml` & `values-en/strings.xml`) trên toàn bộ 10 màn hình, thông báo, trình chia sẻ, camera và 3 widget với đầy đủ `<plurals>` tự nhiên, giữ trạng thái hộp thoại qua `rememberSaveable` khi xoay máy và tối ưu `SnapSegmentedControl` (`offset {}` + `48dp`).
   - Bố cục `HomeScreen` floating header và `ShareCardScreen` căn giữa `680dp` trên tablet; CI đóng gói đầy đủ `assembleDebugAndroidTest` trên mỗi push và release.
   - Tên thư mục so khớp tiếng Việt có dấu theo Unicode; đổi tên trùng bị chặn.
   - Nhắc việc bị lỡ lúc máy tắt được nhắc bù nhẹ nhàng khi khởi động lại; hộp thoại nhắc giờ hướng dẫn bật Báo thức chính xác.

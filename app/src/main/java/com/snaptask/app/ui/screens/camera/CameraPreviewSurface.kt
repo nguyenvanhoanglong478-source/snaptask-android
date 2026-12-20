@@ -41,7 +41,9 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -268,7 +270,7 @@ fun CameraLensControlPills(
                         interactionSource = zoomInteraction,
                         indication = null,
                         role = Role.Button,
-                        onClickLabel = "Đổi mức thu phóng"
+                        onClickLabel = stringResource(R.string.cam_zoom_cd)
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         controller.toggleQuickZoom()
@@ -302,7 +304,7 @@ fun CameraLensControlPills(
                         interactionSource = evInteraction,
                         indication = null,
                         role = Role.Button,
-                        onClickLabel = "Chỉnh độ sáng EV"
+                        onClickLabel = stringResource(R.string.cam_ev_cd)
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         controller.cycleExposurePreset()

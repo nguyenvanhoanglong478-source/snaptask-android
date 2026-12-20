@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -45,6 +46,12 @@ import com.snaptask.app.data.preferences.FolderNames
 import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
+
+@Composable
+fun localizedFolderName(canonicalName: String): String {
+    val context = LocalContext.current
+    return FolderNames.displayName(canonicalName, context)
+}
 
 @Composable
 fun TaskFolderPickerDialog(
@@ -155,7 +162,7 @@ fun TaskFolderPickerDialog(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = folder.name,
+                            text = localizedFolderName(folder.name),
                             color = labelColor,
                             fontSize = 14.sp,
                             fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,

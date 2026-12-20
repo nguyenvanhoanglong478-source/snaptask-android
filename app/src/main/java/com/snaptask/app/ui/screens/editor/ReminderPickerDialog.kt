@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,8 +63,8 @@ fun ReminderPickerDialog(
 ) {
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
-    var selectedTime by remember { mutableStateOf(initialReminderTime) }
-    var selectedType by remember { mutableStateOf(if (initialReminderType == "NONE") "NOTIFICATION" else initialReminderType) }
+    var selectedTime by rememberSaveable { mutableStateOf(initialReminderTime) }
+    var selectedType by rememberSaveable { mutableStateOf(if (initialReminderType == "NONE") "NOTIFICATION" else initialReminderType) }
     var notificationsEnabled by remember { mutableStateOf(NotificationPermissionHelper.areNotificationsEnabled(context)) }
     var exactAlarmsEnabled by remember { mutableStateOf(NotificationPermissionHelper.canScheduleExactAlarms(context)) }
     var ignoringBatteryOpt by remember { mutableStateOf(NotificationPermissionHelper.isIgnoringBatteryOptimizations(context)) }
@@ -114,7 +115,7 @@ fun ReminderPickerDialog(
                     { _, hourOfDay, minute ->
                         val picked = ReminderTimeRules.buildMillis(year, month, dayOfMonth, hourOfDay, minute)
                         if (ReminderTimeRules.isInPast(picked, System.currentTimeMillis())) {
-                            Toast.makeText(context, ReminderTimeRules.PAST_TIME_MESSAGE, Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, context.getString(R.string.rem_past_time_error), Toast.LENGTH_LONG).show()
                         } else {
                             selectedTime = picked
                         }
@@ -152,14 +153,14 @@ fun ReminderPickerDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Hẹn giờ nhắc nhở",
+                    text = stringResource(R.string.rem_dialog_title),
                     color = colors.text,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 RoundIconButton(
                     icon = SnapTaskIcons.Close,
-                    contentDescription = "Đóng",
+                    contentDescription = stringResource(R.string.action_close),
                     onClick = onDismiss,
                     size = 34.dp,
                     iconSize = 16.dp
@@ -265,7 +266,7 @@ fun ReminderPickerDialog(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "HÌNH THỨC NHẮC",
+                text = stringResource(R.string.rem_type_section),
                 color = colors.textSecondary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
@@ -273,7 +274,10 @@ fun ReminderPickerDialog(
             Spacer(modifier = Modifier.height(8.dp))
 
             SnapSegmentedControl(
-                options = listOf("Thông báo nhẹ", "Báo thức lớn"),
+                options = listOf(
+                    stringResource(R.string.rem_type_notif),
+                    stringResource(R.string.rem_type_alarm)
+                ),
                 selectedIndex = if (selectedType == "ALARM") 1 else 0,
                 onSelect = { idx ->
                     selectedType = if (idx == 1) "ALARM" else "NOTIFICATION"
@@ -283,7 +287,7 @@ fun ReminderPickerDialog(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "CHỌN NHANH THỜI GIAN",
+                text = stringResource(R.string.rem_quick_section),
                 color = colors.textSecondary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
@@ -314,7 +318,7 @@ fun ReminderPickerDialog(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("+5 phút", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.rem_quick_5m), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     val m15Interaction = remember { MutableInteractionSource() }
@@ -336,7 +340,7 @@ fun ReminderPickerDialog(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("+15 phút", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.rem_quick_15m), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     val h1Interaction = remember { MutableInteractionSource() }
@@ -358,7 +362,7 @@ fun ReminderPickerDialog(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("+1 giờ", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.rem_quick_1h), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -385,7 +389,7 @@ fun ReminderPickerDialog(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Tối nay (20:00)", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.rem_quick_tonight), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     val tomorrowInteraction = remember { MutableInteractionSource() }
@@ -407,7 +411,7 @@ fun ReminderPickerDialog(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Sáng mai (08:00)", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.rem_quick_tomorrow), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -439,16 +443,21 @@ fun ReminderPickerDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(SnapTaskIcons.Calendar, contentDescription = "Lịch", tint = colors.textSecondary, modifier = Modifier.size(18.dp))
+                        Icon(SnapTaskIcons.Calendar, contentDescription = stringResource(R.string.dock_calendar), tint = colors.textSecondary, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
+                        val chosenTime = selectedTime
                         Text(
-                            text = if (selectedTime != null) "Thời gian: ${DateTimeUtils.formatDateTime(selectedTime!!)}" else "Tự chọn ngày & giờ...",
-                            color = if (selectedTime != null) colors.text else colors.textMuted,
+                            text = if (chosenTime != null) {
+                                stringResource(R.string.rem_selected_time, DateTimeUtils.formatDateTime(chosenTime))
+                            } else {
+                                stringResource(R.string.rem_pick_custom)
+                            },
+                            color = if (chosenTime != null) colors.text else colors.textMuted,
                             fontSize = 13.sp,
-                            fontWeight = if (selectedTime != null) FontWeight.Bold else FontWeight.Normal
+                            fontWeight = if (chosenTime != null) FontWeight.Bold else FontWeight.Normal
                         )
                     }
-                    Text("Thay đổi", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.rem_change_btn), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -477,11 +486,11 @@ fun ReminderPickerDialog(
                     ) {
                         val chosen = selectedTime
                         if (chosen != null && ReminderTimeRules.isInPast(chosen, System.currentTimeMillis())) {
-                            Toast.makeText(context, ReminderTimeRules.PAST_TIME_MESSAGE, Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, context.getString(R.string.rem_past_time_error), Toast.LENGTH_LONG).show()
                             return@clickable
                         }
                         if (!NotificationPermissionHelper.areNotificationsEnabled(context)) {
-                            Toast.makeText(context, "Cần bật quyền thông báo để chuông hoạt động!", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, context.getString(R.string.rem_notif_required_toast), Toast.LENGTH_LONG).show()
                             NotificationPermissionHelper.openNotificationSettings(context)
                         }
                         onConfirm(selectedTime, selectedType)
@@ -489,7 +498,7 @@ fun ReminderPickerDialog(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Xác nhận hẹn giờ",
+                    text = stringResource(R.string.rem_confirm_btn),
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp,
                     color = if (canConfirm) colors.onFlash else colors.textMuted
@@ -520,7 +529,7 @@ fun ReminderPickerDialog(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Tắt báo thức / nhắc nhở", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary)
+                    Text(stringResource(R.string.rem_clear_btn), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary)
                 }
             }
         }

@@ -55,7 +55,7 @@ object MissedReminderNotifier {
         val publicText = if (missed.size == 1) {
             context.getString(R.string.missed_reminder_public_single)
         } else {
-            context.getString(R.string.missed_reminder_public_many, missed.size)
+            context.resources.getQuantityString(R.plurals.missed_reminder_public_many, missed.size, missed.size)
         }
         val publicNotification = NotificationCompat.Builder(context, TaskReminderReceiver.CHANNEL_NOTIFICATION)
             .setSmallIcon(R.drawable.ic_stat_snaptask)
@@ -106,12 +106,15 @@ object MissedReminderNotifier {
             val inbox = NotificationCompat.InboxStyle()
             missed.take(MAX_LISTED).forEach { inbox.addLine(it.title.ifBlank { defaultTitle }) }
             if (missed.size > MAX_LISTED) {
+                val extra = missed.size - MAX_LISTED
                 inbox.setSummaryText(
-                    context.getString(R.string.missed_reminder_summary_more, missed.size - MAX_LISTED)
+                    context.resources.getQuantityString(R.plurals.missed_reminder_summary_more, extra, extra)
                 )
             }
             builder
-                .setContentTitle(context.getString(R.string.missed_reminder_title_many, missed.size))
+                .setContentTitle(
+                    context.resources.getQuantityString(R.plurals.missed_reminder_title_many, missed.size, missed.size)
+                )
                 .setContentText(missed.take(MAX_LISTED).joinToString(", ") { it.title.ifBlank { defaultTitle } })
                 .setStyle(inbox)
                 .setContentIntent(

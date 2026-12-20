@@ -61,7 +61,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
+import com.snaptask.app.ui.components.localizedFolderName
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -157,7 +161,7 @@ internal fun TaskDetailTopBar(
     ) {
         RoundIconButton(
             icon = SnapTaskIcons.ChevronLeft,
-            contentDescription = "Quay lại",
+            contentDescription = stringResource(R.string.action_back),
             onClick = onBack
         )
 
@@ -196,8 +200,9 @@ internal fun TaskDetailTopBar(
                             tint = colors.onFlash,
                             modifier = Modifier.size(15.dp)
                         )
+                        val minsText = pluralStringResource(R.plurals.unit_minutes, durationMinutes, durationMinutes)
                         Text(
-                            text = "Xong sau $durationMinutes phút",
+                            text = stringResource(R.string.detail_done_after, minsText),
                             color = colors.onFlash,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold
@@ -225,7 +230,7 @@ internal fun TaskDetailTopBar(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Đánh dấu xong",
+                        text = stringResource(R.string.detail_mark_done),
                         color = colors.text,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
@@ -237,7 +242,7 @@ internal fun TaskDetailTopBar(
         Box {
             RoundIconButton(
                 icon = SnapTaskIcons.MoreHorizontal,
-                contentDescription = "Tùy chọn",
+                contentDescription = stringResource(R.string.detail_options_cd),
                 onClick = { onShowMenuChange(true) }
             )
 
@@ -251,7 +256,9 @@ internal fun TaskDetailTopBar(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = if (isPinned) "Bỏ ghim widget" else "Ghim ra widget",
+                            text = stringResource(
+                                if (isPinned) R.string.detail_unpin_widget else R.string.detail_pin_widget
+                            ),
                             color = colors.text,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
@@ -273,7 +280,7 @@ internal fun TaskDetailTopBar(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = "Đặt giờ nhắc",
+                            text = stringResource(R.string.detail_set_reminder),
                             color = colors.text,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
@@ -295,7 +302,9 @@ internal fun TaskDetailTopBar(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = if (hasAfter) "Chụp lại ảnh SAU" else "Chụp ảnh kết quả (SAU)",
+                            text = stringResource(
+                                if (hasAfter) R.string.detail_retake_after_menu else R.string.detail_take_after_menu
+                            ),
                             color = colors.text,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
@@ -317,7 +326,7 @@ internal fun TaskDetailTopBar(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = "Mở thẻ chia sẻ",
+                            text = stringResource(R.string.detail_open_share),
                             color = colors.text,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
@@ -339,7 +348,7 @@ internal fun TaskDetailTopBar(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = "Xóa việc",
+                            text = stringResource(R.string.detail_delete_confirm),
                             color = colors.urgent,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
@@ -403,7 +412,11 @@ internal fun TaskDetailMediaSection(
         }
         Spacer(modifier = Modifier.height(10.dp))
         SnapSegmentedControl(
-            options = listOf("Tách đôi", "Cạnh nhau", "Lật"),
+            options = listOf(
+                stringResource(R.string.detail_cmp_split),
+                stringResource(R.string.detail_cmp_side),
+                stringResource(R.string.detail_cmp_flip)
+            ),
             selectedIndex = compareMode,
             onSelect = onCompareModeChange
         )
@@ -429,7 +442,7 @@ internal fun TaskDetailMediaSection(
                     .size(900)
                     .crossfade(true)
                     .build(),
-                contentDescription = "Ảnh trước",
+                contentDescription = stringResource(R.string.detail_before_photo_cd),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
@@ -444,7 +457,7 @@ internal fun TaskDetailMediaSection(
                     )
             )
             CompareBadgeTag(
-                text = "TRƯỚC",
+                text = stringResource(R.string.label_before_caps),
                 isAfter = false,
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -486,7 +499,7 @@ internal fun TaskDetailMediaSection(
                     modifier = Modifier.size(17.dp)
                 )
                 Text(
-                    text = "Chụp ảnh kết quả (SAU)",
+                    text = stringResource(R.string.detail_take_after_menu),
                     color = colors.onFlash,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.ExtraBold
@@ -515,12 +528,12 @@ internal fun TaskDetailMediaSection(
                     .size(900)
                     .crossfade(true)
                     .build(),
-                contentDescription = "Ảnh sau",
+                contentDescription = stringResource(R.string.detail_after_photo_cd),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
             CompareBadgeTag(
-                text = "SAU",
+                text = stringResource(R.string.label_after_caps),
                 isAfter = true,
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -594,7 +607,7 @@ internal fun TaskDetailMetaChipsRow(
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
-                    text = currentPriority.label,
+                    text = stringResource(currentPriority.labelRes),
                     color = if (isUrgentPriority) colors.urgent else colors.text,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -604,8 +617,9 @@ internal fun TaskDetailMetaChipsRow(
             }
         }
 
-        val remShort = remember(reminderTime) {
-            reminderTime?.let { timeFormat.format(Date(it)) } ?: "Nhắc giờ"
+        val remUnsetLabel = stringResource(R.string.cam_remind_unset)
+        val remShort = remember(reminderTime, remUnsetLabel) {
+            reminderTime?.let { timeFormat.format(Date(it)) } ?: remUnsetLabel
         }
         val remInteraction = remember { MutableInteractionSource() }
         Box(
@@ -681,7 +695,7 @@ internal fun TaskDetailMetaChipsRow(
                         .background(Color(matchedFolder?.colorHex ?: 0xFFCC321B))
                 )
                 Text(
-                    text = currentFolder,
+                    text = localizedFolderName(currentFolder),
                     color = colors.text,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -703,10 +717,11 @@ internal fun TaskDetailScheduleRow(
     onCycleRepeat: () -> Unit
 ) {
     val colors = MaterialTheme.snapColors
+    val context = LocalContext.current
     val selectedChipTint = if (colors.isDark) Color(0xFFFFD8CF) else colors.flash
     val nowMillis = rememberLifecycleTickerMillis(intervalMs = 30_000L)
     val isTaskOverdue = DateTimeUtils.isOverdue(currentDueDate, isCompleted, nowMillis)
-    val dueLabel = currentDueDate?.let { DateTimeUtils.formatDueLabel(it, nowMillis) }
+    val dueLabel = currentDueDate?.let { DateTimeUtils.formatDueLabel(context, it, nowMillis) }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -754,9 +769,9 @@ internal fun TaskDetailScheduleRow(
                 )
                 Text(
                     text = when {
-                        isTaskOverdue && dueLabel != null -> "Quá hạn · $dueLabel"
-                        dueLabel != null -> "Hạn chót · $dueLabel"
-                        else -> "Đặt hạn chót"
+                        isTaskOverdue && dueLabel != null -> stringResource(R.string.detail_due_overdue, dueLabel)
+                        dueLabel != null -> stringResource(R.string.detail_due_set, dueLabel)
+                        else -> stringResource(R.string.detail_due_unset)
                     },
                     color = when {
                         isTaskOverdue -> colors.urgent
@@ -793,7 +808,7 @@ internal fun TaskDetailScheduleRow(
             ) {
                 Icon(
                     imageVector = SnapTaskIcons.Close,
-                    contentDescription = "Xóa hạn chót",
+                    contentDescription = stringResource(R.string.detail_due_clear_cd),
                     tint = colors.textSecondary,
                     modifier = Modifier.size(14.dp)
                 )
@@ -831,7 +846,7 @@ internal fun TaskDetailScheduleRow(
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
-                    text = currentRepeat.chipLabel,
+                    text = stringResource(currentRepeat.chipLabelRes),
                     color = if (currentRepeat != RepeatCadence.NONE) selectedChipTint else colors.text,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -864,7 +879,11 @@ internal fun TaskDetailSubtasksCard(
             .padding(16.dp)
     ) {
         Text(
-            text = "CÁC BƯỚC NHỎ · ${subtasks.count { it.isDone }}/${subtasks.size}",
+            text = stringResource(
+                R.string.detail_subtasks_header,
+                subtasks.count { it.isDone },
+                subtasks.size
+            ),
             color = colors.textMuted,
             fontSize = 12.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -915,7 +934,7 @@ internal fun TaskDetailSubtasksCard(
                         ) {
                             Icon(
                                 imageVector = SnapTaskIcons.Close,
-                                contentDescription = "Xóa bước nhỏ",
+                                contentDescription = stringResource(R.string.detail_subtask_delete_cd),
                                 tint = colors.textMuted,
                                 modifier = Modifier.size(15.dp)
                             )
@@ -936,7 +955,7 @@ internal fun TaskDetailSubtasksCard(
                 value = newSubtaskText,
                 onValueChange = onNewSubtaskTextChange,
                 placeholder = {
-                    Text("Thêm bước nhỏ…", color = colors.textMuted, fontSize = 13.sp)
+                    Text(stringResource(R.string.detail_subtask_add_placeholder), color = colors.textMuted, fontSize = 13.sp)
                 },
                 textStyle = TextStyle(color = colors.text, fontSize = 14.sp),
                 singleLine = true,
@@ -982,7 +1001,7 @@ internal fun TaskDetailSubtasksCard(
             ) {
                 Icon(
                     imageVector = SnapTaskIcons.Plus,
-                    contentDescription = "Thêm bước nhỏ",
+                    contentDescription = stringResource(R.string.detail_subtask_add_cd),
                     tint = colors.onFlash,
                     modifier = Modifier.size(20.dp)
                 )
@@ -1045,7 +1064,7 @@ internal fun TaskDetailBottomBar(
                     modifier = Modifier.size(17.dp)
                 )
                 Text(
-                    text = if (isEditing) "Lưu" else "Sửa",
+                    text = stringResource(if (isEditing) R.string.action_save else R.string.action_edit),
                     color = if (isEditing) colors.flash else colors.text,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.ExtraBold
@@ -1091,7 +1110,9 @@ internal fun TaskDetailBottomBar(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = if (showCaptureAfterPrimary) "Chụp kết quả (SAU)" else "Chia sẻ Trước / Sau",
+                    text = stringResource(
+                        if (showCaptureAfterPrimary) R.string.detail_capture_after_cta else R.string.detail_share_after_cta
+                    ),
                     color = colors.onFlash,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -1157,7 +1178,7 @@ private fun BeforeAfterComparisonBox(
                                 .size(900)
                                 .crossfade(false)
                                 .build(),
-                            contentDescription = "Ảnh trước",
+                            contentDescription = stringResource(R.string.detail_before_photo_cd),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
@@ -1174,7 +1195,7 @@ private fun BeforeAfterComparisonBox(
                                 .size(900)
                                 .crossfade(false)
                                 .build(),
-                            contentDescription = "Ảnh sau",
+                            contentDescription = stringResource(R.string.detail_after_photo_cd),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
@@ -1206,14 +1227,14 @@ private fun BeforeAfterComparisonBox(
                 ) {
                     Icon(
                         imageVector = SnapTaskIcons.CompareArrows,
-                        contentDescription = "Kéo để so sánh",
+                        contentDescription = stringResource(R.string.detail_slider_cd),
                         tint = colors.onFlash,
                         modifier = Modifier.size(20.dp)
                     )
                 }
 
                 CompareBadgeTag(
-                    text = "TRƯỚC",
+                    text = stringResource(R.string.label_before_caps),
                     isAfter = false,
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -1221,7 +1242,7 @@ private fun BeforeAfterComparisonBox(
                 )
 
                 CompareBadgeTag(
-                    text = "SAU",
+                    text = stringResource(R.string.label_after_caps),
                     isAfter = true,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -1261,7 +1282,7 @@ private fun BeforeAfterComparisonBox(
                             .size(900)
                             .crossfade(false)
                             .build(),
-                        contentDescription = "Ảnh trước",
+                        contentDescription = stringResource(R.string.detail_before_photo_cd),
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -1285,7 +1306,7 @@ private fun BeforeAfterComparisonBox(
                             .size(900)
                             .crossfade(false)
                             .build(),
-                        contentDescription = "Ảnh sau",
+                        contentDescription = stringResource(R.string.detail_after_photo_cd),
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -1299,7 +1320,7 @@ private fun BeforeAfterComparisonBox(
                 }
 
                 CompareBadgeTag(
-                    text = "TRƯỚC",
+                    text = stringResource(R.string.label_before_caps),
                     isAfter = false,
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -1307,7 +1328,7 @@ private fun BeforeAfterComparisonBox(
                 )
 
                 CompareBadgeTag(
-                    text = "SAU",
+                    text = stringResource(R.string.label_after_caps),
                     isAfter = true,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -1371,7 +1392,7 @@ private fun BeforeAfterComparisonBox(
                                 .size(900)
                                 .crossfade(false)
                                 .build(),
-                            contentDescription = "Ảnh trước",
+                            contentDescription = stringResource(R.string.detail_before_photo_cd),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer { alpha = if (showingAfter) 0f else 1f },
@@ -1383,7 +1404,7 @@ private fun BeforeAfterComparisonBox(
                                 .size(900)
                                 .crossfade(false)
                                 .build(),
-                            contentDescription = "Ảnh sau",
+                            contentDescription = stringResource(R.string.detail_after_photo_cd),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer { alpha = if (showingAfter) 1f else 0f },
@@ -1392,7 +1413,7 @@ private fun BeforeAfterComparisonBox(
                     }
 
                     CompareBadgeTag(
-                        text = if (showingAfter) "SAU" else "TRƯỚC",
+                        text = stringResource(if (showingAfter) R.string.label_after_caps else R.string.label_before_caps),
                         isAfter = showingAfter,
                         modifier = Modifier
                             .align(Alignment.TopStart)
@@ -1420,7 +1441,9 @@ private fun BeforeAfterComparisonBox(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (showingAfter) "Chạm để xem ảnh TRƯỚC" else "Chạm để lật sang ảnh SAU",
+                            text = stringResource(
+                                if (showingAfter) R.string.detail_flip_to_before else R.string.detail_flip_to_after
+                            ),
                             color = Color(0xFFFFFDF9),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -1452,7 +1475,7 @@ private fun RetakeAfterPillButton(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
-                onClickLabel = "Chụp lại ảnh Sau",
+                onClickLabel = stringResource(R.string.detail_retake_after_cd),
                 onClick = onClick
             )
             .padding(horizontal = 12.dp),
@@ -1466,7 +1489,7 @@ private fun RetakeAfterPillButton(
             modifier = Modifier.size(14.dp)
         )
         Text(
-            text = "Chụp lại SAU",
+            text = stringResource(R.string.detail_retake_after_btn),
             color = Color(0xFFFFFDF9),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
@@ -1500,7 +1523,7 @@ private fun ExpandPhotoButton(
     ) {
         Icon(
             imageVector = ExpandPhotoIcon,
-            contentDescription = "Xem ảnh toàn màn hình",
+            contentDescription = stringResource(R.string.detail_fullscreen_cd),
             tint = Color(0xFFFFFDF9),
             modifier = Modifier.size(18.dp)
         )

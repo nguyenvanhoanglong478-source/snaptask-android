@@ -1,5 +1,7 @@
 package com.snaptask.app.data.preferences
 
+import android.content.Context
+import com.snaptask.app.R
 import java.text.Normalizer
 import java.util.Locale
 
@@ -15,4 +17,14 @@ object FolderNames {
         Normalizer.normalize(name.trim(), Normalizer.Form.NFC).lowercase(VI)
 
     fun same(a: String, b: String): Boolean = normalize(a) == normalize(b)
+
+    fun displayName(canonicalName: String, context: Context): String = when {
+        same(canonicalName, "Nhà") -> context.getString(R.string.folder_default_home)
+        same(canonicalName, "Công việc") -> context.getString(R.string.folder_default_work)
+        same(canonicalName, "Cá nhân") -> context.getString(R.string.folder_default_personal)
+        same(canonicalName, "Gia đình") -> context.getString(R.string.folder_default_family)
+        same(canonicalName, FolderPreferencesRepository.UNASSIGNED_FOLDER_NAME) ->
+            context.getString(R.string.folder_unassigned)
+        else -> canonicalName
+    }
 }

@@ -26,7 +26,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,6 +39,7 @@ import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.liquidGlass
+import com.snaptask.app.ui.components.localizedFolderName
 import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
@@ -55,6 +59,7 @@ fun QuickNoteFeedCard(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
+    val context = LocalContext.current
     val cardInteraction = remember { MutableInteractionSource() }
     val checkInteraction = remember { MutableInteractionSource() }
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
@@ -67,11 +72,23 @@ fun QuickNoteFeedCard(
     val isOverdue = overdueReminderMs != null || isDueOverdue
 
     val statusChipLabel = when {
-        overdueReminderMs != null -> "Trễ ${formatOverdueDuration(nowMillis - overdueReminderMs)}"
-        overdueDueMs != null -> "Quá hạn ${DateTimeUtils.formatDueLabel(overdueDueMs, nowMillis)}"
-        validReminder != null -> "Nhắc ${timeFormat.format(Date(validReminder))}"
-        validDue != null -> "Hạn ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}"
-        isHighPriority -> "Gấp"
+        overdueReminderMs != null -> stringResource(
+            R.string.status_late_with_dur,
+            formatOverdueDuration(context, nowMillis - overdueReminderMs)
+        )
+        overdueDueMs != null -> stringResource(
+            R.string.status_overdue_with_date,
+            DateTimeUtils.formatDueLabel(context, overdueDueMs, nowMillis)
+        )
+        validReminder != null -> stringResource(
+            R.string.status_remind_with_time,
+            timeFormat.format(Date(validReminder))
+        )
+        validDue != null -> stringResource(
+            R.string.status_due_with_date,
+            DateTimeUtils.formatDueLabel(context, validDue, nowMillis)
+        )
+        isHighPriority -> stringResource(R.string.priority_high_title)
         else -> null
     }
 
@@ -105,7 +122,7 @@ fun QuickNoteFeedCard(
                     modifier = Modifier.size(15.dp)
                 )
                 Text(
-                    text = "Ghi chú nhanh",
+                    text = stringResource(R.string.qnote_title),
                     color = colors.textSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
@@ -167,7 +184,10 @@ fun QuickNoteFeedCard(
         if (validDue != null && validReminder != null) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Hạn chót: ${DateTimeUtils.formatDueLabel(validDue, nowMillis)}",
+                text = stringResource(
+                    R.string.qnote_card_due,
+                    DateTimeUtils.formatDueLabel(context, validDue, nowMillis)
+                ),
                 color = if (isDueOverdue) colors.urgent else colors.textSecondary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -181,7 +201,7 @@ fun QuickNoteFeedCard(
             val doneCount = subs.count { it.isDone }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Các bước nhỏ: $doneCount/${subs.size}",
+                text = stringResource(R.string.qnote_card_subtasks, doneCount, subs.size),
                 color = colors.textSecondary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
@@ -227,7 +247,7 @@ fun QuickNoteFeedCard(
                             .background(Color(folder?.colorHex ?: 0xFFCC321B))
                     )
                     Text(
-                        text = task.folderName,
+                        text = localizedFolderName(task.folderName),
                         color = colors.text,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -244,7 +264,7 @@ fun QuickNoteFeedCard(
                         interactionSource = checkInteraction,
                         indication = null,
                         role = Role.Button,
-                        onClickLabel = "Hoàn thành ghi chú",
+                        onClickLabel = stringResource(R.string.qnote_complete_cd),
                         onClick = onCompleteClick
                     ),
                 contentAlignment = Alignment.Center
@@ -263,7 +283,7 @@ fun QuickNoteFeedCard(
                 ) {
                     Icon(
                         imageVector = SnapTaskIcons.Check,
-                        contentDescription = "Hoàn thành",
+                        contentDescription = stringResource(R.string.action_complete),
                         tint = colors.text,
                         modifier = Modifier.size(19.dp)
                     )

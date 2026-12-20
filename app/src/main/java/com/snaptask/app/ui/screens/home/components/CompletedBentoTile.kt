@@ -32,7 +32,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +46,7 @@ import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.SnapDateHelper
 import com.snaptask.app.ui.components.liquidGlass
+import com.snaptask.app.ui.components.localizedFolderName
 import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.components.rememberFileExists
 import com.snaptask.app.ui.theme.SnapTaskIcons
@@ -100,7 +104,7 @@ fun CompletedBentoTile(
                             .size(360)
                             .crossfade(true)
                             .build(),
-                        contentDescription = "Trước",
+                        contentDescription = stringResource(R.string.label_before),
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
@@ -118,7 +122,7 @@ fun CompletedBentoTile(
                             .size(360)
                             .crossfade(true)
                             .build(),
-                        contentDescription = "Sau",
+                        contentDescription = stringResource(R.string.label_after),
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
@@ -171,7 +175,7 @@ fun CompletedBentoTile(
                     ) {
                         Icon(
                             imageVector = SnapTaskIcons.CompareArrows,
-                            contentDescription = "Trước / Sau",
+                            contentDescription = stringResource(R.string.label_before_after),
                             tint = Color(0xFFFFFDF9),
                             modifier = Modifier.size(12.dp)
                         )
@@ -194,14 +198,14 @@ fun CompletedBentoTile(
                             interactionSource = reopenInteraction,
                             indication = null,
                             role = Role.Button,
-                            onClickLabel = "Mở lại việc",
+                            onClickLabel = stringResource(R.string.action_reopen_task),
                             onClick = onReopen
                         )
                         .padding(horizontal = 9.dp, vertical = 3.5.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Xong",
+                        text = stringResource(R.string.status_done_pill),
                         color = Color(0xFFFFFDF9),
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -226,8 +230,13 @@ fun CompletedBentoTile(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                val minsText = pluralStringResource(R.plurals.unit_minutes, mins, mins)
                 Text(
-                    text = if (hasBefore && hasAfter) "Trước / Sau · $mins phút" else "$mins phút · ${task.folderName}",
+                    text = if (hasBefore && hasAfter) {
+                        stringResource(R.string.tile_proof_meta, minsText)
+                    } else {
+                        stringResource(R.string.tile_folder_meta, minsText, localizedFolderName(task.folderName))
+                    },
                     color = Color(0xCCFFFDF9),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -279,14 +288,14 @@ fun CompletedBentoTile(
                             interactionSource = reopenNoteInteraction,
                             indication = null,
                             role = Role.Button,
-                            onClickLabel = "Mở lại việc",
+                            onClickLabel = stringResource(R.string.action_reopen_task),
                             onClick = onReopen
                         )
                         .padding(horizontal = 9.dp, vertical = 3.5.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Xong",
+                        text = stringResource(R.string.status_done_pill),
                         color = colors.done,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -305,7 +314,7 @@ fun CompletedBentoTile(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = task.description.ifBlank { task.folderName },
+                    text = task.description.ifBlank { localizedFolderName(task.folderName) },
                     color = colors.textSecondary,
                     fontSize = 11.5.sp,
                     lineHeight = 15.sp,
@@ -315,7 +324,7 @@ fun CompletedBentoTile(
             }
 
             Text(
-                text = "$mins phút",
+                text = pluralStringResource(R.plurals.unit_minutes, mins, mins),
                 color = colors.done,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,

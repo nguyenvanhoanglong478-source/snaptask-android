@@ -40,7 +40,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -72,14 +74,14 @@ internal fun DeleteTaskConfirmDialog(
                 .padding(20.dp)
         ) {
             Text(
-                text = "Xóa công việc này?",
+                text = stringResource(R.string.detail_delete_title),
                 color = colors.text,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.ExtraBold
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "“$taskTitle” cùng ảnh đính kèm sẽ bị xóa. Bạn vẫn có thể bấm Hoàn tác ngay sau đó nếu đổi ý.",
+                text = stringResource(R.string.detail_delete_body, taskTitle),
                 color = colors.textSecondary,
                 fontSize = 14.sp,
                 lineHeight = 20.sp
@@ -111,7 +113,7 @@ internal fun DeleteTaskConfirmDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Hủy",
+                        text = stringResource(R.string.action_cancel),
                         color = colors.text,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
@@ -139,7 +141,7 @@ internal fun DeleteTaskConfirmDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Xóa việc",
+                        text = stringResource(R.string.detail_delete_confirm),
                         color = colors.urgent,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -167,14 +169,14 @@ internal fun UnsavedChangesDialog(
                 .padding(20.dp)
         ) {
             Text(
-                text = "Lưu thay đổi?",
+                text = stringResource(R.string.detail_unsaved_title),
                 color = colors.text,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.ExtraBold
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Bạn có chỉnh sửa chưa lưu. Bạn muốn lưu trước khi quay lại không?",
+                text = stringResource(R.string.detail_unsaved_body),
                 color = colors.textSecondary,
                 fontSize = 14.sp,
                 lineHeight = 20.sp
@@ -202,7 +204,7 @@ internal fun UnsavedChangesDialog(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Lưu",
+                    text = stringResource(R.string.action_save),
                     color = colors.onFlash,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold
@@ -236,7 +238,7 @@ internal fun UnsavedChangesDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Bỏ thay đổi",
+                        text = stringResource(R.string.detail_discard_changes),
                         color = colors.urgent,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
@@ -264,7 +266,7 @@ internal fun UnsavedChangesDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Hủy",
+                        text = stringResource(R.string.action_cancel),
                         color = colors.text,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
@@ -316,7 +318,10 @@ internal fun FullscreenPhotoDialog(
                         .size(1440)
                         .crossfade(true)
                         .build(),
-                    contentDescription = if (showingAfter) "Ảnh kết quả Sau toàn màn hình" else "Ảnh Trước toàn màn hình",
+                    contentDescription = stringResource(
+                        if (showingAfter) R.string.detail_fullscreen_after_cd
+                        else R.string.detail_fullscreen_before_cd
+                    ),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
@@ -399,7 +404,7 @@ internal fun FullscreenPhotoDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "TRƯỚC",
+                                text = stringResource(R.string.label_before_caps),
                                 color = if (!showingAfter) colors.onFlash else Color(0xFFFAFAF6),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -426,7 +431,7 @@ internal fun FullscreenPhotoDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "SAU",
+                                text = stringResource(R.string.label_after_caps),
                                 color = if (showingAfter) colors.onFlash else Color(0xFFFAFAF6),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -435,7 +440,7 @@ internal fun FullscreenPhotoDialog(
                     }
                 } else {
                     CompareBadgeTag(
-                        text = if (showingAfter) "SAU" else "TRƯỚC",
+                        text = stringResource(if (showingAfter) R.string.label_after_caps else R.string.label_before_caps),
                         isAfter = showingAfter
                     )
                 }
@@ -461,7 +466,7 @@ internal fun FullscreenPhotoDialog(
                 ) {
                     Icon(
                         imageVector = SnapTaskIcons.Close,
-                        contentDescription = "Đóng",
+                        contentDescription = stringResource(R.string.action_close),
                         tint = Color(0xFFFAFAF6),
                         modifier = Modifier.size(20.dp)
                     )
@@ -494,7 +499,7 @@ internal fun FullscreenPhotoDialog(
                 }
 
                 Text(
-                    text = "Chụm hoặc nhấn đúp để thu phóng",
+                    text = stringResource(R.string.detail_zoom_hint),
                     color = Color(0x99FAFAF6),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium

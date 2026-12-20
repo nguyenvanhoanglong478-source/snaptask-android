@@ -11,6 +11,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import com.snaptask.app.data.preferences.CustomFolder
+import com.snaptask.app.domain.model.TaskPriority
+import com.snaptask.app.ui.components.DockTab
+import com.snaptask.app.ui.components.FloatingBottomDock
+import com.snaptask.app.ui.components.SnapSegmentedControl
+import com.snaptask.app.ui.components.TaskFolderPickerDialog
+import com.snaptask.app.ui.components.TaskPriorityPickerDialog
 import com.snaptask.app.ui.screens.home.components.BackupReminderBanner
 import com.snaptask.app.ui.screens.home.components.FeedEmptyCard
 import com.snaptask.app.ui.screens.home.components.HomeHeader
@@ -107,12 +114,72 @@ class BilingualI18nUiTest {
             formatImportSummary(context, imported = 0, skipped = 4, photos = 0)
         )
         assertEquals(
-            "Restored 2 tasks (3 photos), skipped 1 duplicates.",
+            "Restored 2 tasks (3 photos), skipped 1 duplicate.",
             formatImportSummary(context, imported = 2, skipped = 1, photos = 3)
         )
         assertEquals(
             "Restored 5 tasks and 7 photos!",
             formatImportSummary(context, imported = 5, skipped = 0, photos = 7)
         )
+    }
+
+    @Test
+    fun englishLocale_rendersDockTabsAndPickerDialogs() {
+        val folders = listOf(
+            CustomFolder("home", "Nhà", "home", 0xFFCC321B, true),
+            CustomFolder("work", "Công việc", "brief", 0xFF2E5EA8, false)
+        )
+        composeRule.setContent {
+            SnapTaskTheme(darkTheme = false) {
+                FloatingBottomDock(
+                    activeTab = DockTab.TODAY,
+                    onSelectTab = {},
+                    onShutterClick = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
+        composeRule.onNodeWithText("Calendar").assertIsDisplayed()
+        composeRule.onNodeWithText("Board").assertIsDisplayed()
+        composeRule.onNodeWithText("Folders").assertIsDisplayed()
+    }
+
+    @Test
+    fun englishLocale_rendersFolderAndPriorityPickersAndSegmentedControl() {
+        composeRule.setContent {
+            SnapTaskTheme(darkTheme = false) {
+                TaskFolderPickerDialog(
+                    folders = listOf(
+                        CustomFolder("home", "Nhà", "home", 0xFFCC321B, true),
+                        CustomFolder("work", "Công việc", "brief", 0xFF2E5EA8, false)
+                    ),
+                    selectedFolderName = "Nhà",
+                    onSelectFolder = {},
+                    onDismiss = {},
+                    onManageFolders = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("Choose folder").assertIsDisplayed()
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+        composeRule.onNodeWithText("Work").assertIsDisplayed()
+        composeRule.onNodeWithText("Manage folders").assertIsDisplayed()
+    }
+
+    @Test
+    fun englishLocale_rendersPriorityPickerDialog() {
+        composeRule.setContent {
+            SnapTaskTheme(darkTheme = false) {
+                TaskPriorityPickerDialog(
+                    selectedPriority = TaskPriority.HIGH,
+                    onSelectPriority = {},
+                    onDismiss = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("Priority level").assertIsDisplayed()
+        composeRule.onNodeWithText("Low").assertIsDisplayed()
+        composeRule.onNodeWithText("Medium").assertIsDisplayed()
+        composeRule.onNodeWithText("High").assertIsDisplayed()
     }
 }

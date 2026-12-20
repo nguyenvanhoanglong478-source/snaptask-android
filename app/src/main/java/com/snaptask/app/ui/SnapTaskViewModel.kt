@@ -87,11 +87,11 @@ class SnapTaskViewModel(
         _themeMode.value = nextMode
         themePrefs.edit().putString(KEY_THEME_MODE, nextMode).apply()
         val label = when (nextMode) {
-            THEME_LIGHT -> "Sáng (Vermilion Paper)"
-            THEME_DARK -> "Tối (Vermilion Paper)"
-            else -> "Theo hệ thống"
+            THEME_LIGHT -> appContext.getString(R.string.theme_light_label)
+            THEME_DARK -> appContext.getString(R.string.theme_dark_label)
+            else -> appContext.getString(R.string.theme_system_label)
         }
-        emitFeedback("Giao diện: $label")
+        emitFeedback(appContext.getString(R.string.theme_changed_feedback, label))
     }
 
     fun syncDiscoveredFolders(tasks: List<Task>) {
@@ -111,7 +111,7 @@ class SnapTaskViewModel(
         cadence: RepeatCadence,
         onSaved: () -> Unit
     ) {
-        launchSafely("Không thể lưu việc. Vui lòng kiểm tra dung lượng bộ nhớ trống.") {
+        launchSafely(appContext.getString(R.string.vm_err_save_task)) {
             val createdId = repository.createTask(newTask)
             if (cadence != RepeatCadence.NONE) {
                 folderPrefs.setTaskRepeat(createdId, cadence)
@@ -119,7 +119,7 @@ class SnapTaskViewModel(
             }
             onSaved()
             val reminderNotice = buildReminderNotice(newTask)
-            emitFeedback("Đã lưu việc cần làm!$reminderNotice")
+            emitFeedback(appContext.getString(R.string.vm_saved_task, reminderNotice))
         }
     }
 
@@ -127,16 +127,16 @@ class SnapTaskViewModel(
         noteTask: Task,
         onSaved: () -> Unit
     ) {
-        launchSafely("Không thể lưu ghi chú. Vui lòng kiểm tra dung lượng bộ nhớ trống.") {
+        launchSafely(appContext.getString(R.string.vm_err_save_note)) {
             repository.createTask(noteTask)
             onSaved()
             val reminderNotice = buildReminderNotice(noteTask)
-            emitFeedback("Đã lưu ghi chú!$reminderNotice")
+            emitFeedback(appContext.getString(R.string.vm_saved_note, reminderNotice))
         }
     }
 
     fun quickCompleteTask(task: Task) {
-        launchSafely("Không thể cập nhật trạng thái công việc.") {
+        launchSafely(appContext.getString(R.string.vm_err_update_status)) {
             repository.completeTaskWithProof(
                 taskId = task.id,
                 afterImageUri = null,
@@ -146,10 +146,10 @@ class SnapTaskViewModel(
             val titlePreview = task.title.take(28)
             _feedback.tryEmit(
                 SnapTaskFeedback(
-                    message = "Đã hoàn thành \"$titlePreview\"",
-                    actionLabel = "Hoàn tác",
+                    message = appContext.getString(R.string.vm_completed_task, titlePreview),
+                    actionLabel = appContext.getString(R.string.action_undo),
                     onAction = {
-                        launchSafely("Không thể cập nhật trạng thái công việc.") {
+                        launchSafely(appContext.getString(R.string.vm_err_update_status)) {
                             repository.reopenTask(task.id)
                         }
                     }
@@ -159,13 +159,13 @@ class SnapTaskViewModel(
     }
 
     fun toggleTaskStatus(task: Task) {
-        launchSafely("Không thể cập nhật trạng thái công việc.") {
+        launchSafely(appContext.getString(R.string.vm_err_update_status)) {
             repository.toggleTaskStatus(task.id)
         }
     }
 
     fun saveTaskDetail(updated: Task, repeatCadence: RepeatCadence? = null) {
-        launchSafely("Không thể lưu chỉnh sửa công việc.") {
+        launchSafely(appContext.getString(R.string.vm_err_save_detail)) {
             val taskToSave = if (repeatCadence != null) {
                 updated.copy(tag = repeatCadence.toTaskTag())
             } else {
@@ -177,7 +177,7 @@ class SnapTaskViewModel(
                 SnapTaskWidgetUpdater.requestUpdate(appContext)
             }
             val reminderNotice = buildReminderNotice(taskToSave)
-            emitFeedback("Đã cập nhật việc cần làm!$reminderNotice")
+            emitFeedback(appContext.getString(R.string.vm_updated_task, reminderNotice))
         }
     }
 
@@ -185,7 +185,7 @@ class SnapTaskViewModel(
         toDelete: Task,
         onDeleted: () -> Unit
     ) {
-        launchSafely("Không thể xóa công việc lúc này.") {
+        launchSafely(appContext.getString(R.string.vm_err_delete_task)) {
             val savedRepeat = folderPrefs.getTaskRepeat(toDelete.id)
                 .takeIf { it != RepeatCadence.NONE }
                 ?: RepeatCadence.fromKeyOrTag(toDelete.tag)
@@ -196,16 +196,16 @@ class SnapTaskViewModel(
             val titlePreview = toDelete.title.take(26)
             _feedback.tryEmit(
                 SnapTaskFeedback(
-                    message = "Đã xóa \"$titlePreview\"",
-                    actionLabel = "Hoàn tác",
+                    message = appContext.getString(R.string.vm_deleted_task, titlePreview),
+                    actionLabel = appContext.getString(R.string.action_undo),
                     onAction = {
-                        launchSafely("Không thể khôi phục công việc vừa xóa.") {
+                        launchSafely(appContext.getString(R.string.vm_err_restore_task)) {
                             val restoredId = repository.restoreTask(toDelete)
                             if (savedRepeat != RepeatCadence.NONE) {
                                 folderPrefs.setTaskRepeat(restoredId, savedRepeat)
                                 SnapTaskWidgetUpdater.requestUpdate(appContext)
                             }
-                            emitFeedback("Đã khôi phục công việc!")
+                            emitFeedback(appContext.getString(R.string.vm_restored_task))
                         }
                     },
                     onDismissWithoutAction = {
@@ -224,7 +224,7 @@ class SnapTaskViewModel(
         caption: String,
         onSaved: () -> Unit
     ) {
-        launchSafely("Không thể lưu ảnh kết quả. Vui lòng thử lại.") {
+        launchSafely(appContext.getString(R.string.vm_err_save_proof)) {
             repository.completeTaskWithProof(
                 taskId = targetTask.id,
                 afterImageUri = afterUri,
@@ -232,7 +232,7 @@ class SnapTaskViewModel(
                 completedAt = System.currentTimeMillis()
             )
             onSaved()
-            emitFeedback("Đã lưu ảnh kết quả Trước / Sau!")
+            emitFeedback(appContext.getString(R.string.vm_saved_proof))
         }
     }
 
@@ -241,7 +241,7 @@ class SnapTaskViewModel(
         currentSelected: Task?,
         onReady: (Long) -> Unit
     ) {
-        launchSafely("Không thể mở thẻ chia sẻ lúc này.") {
+        launchSafely(appContext.getString(R.string.vm_err_open_share)) {
             if (latestSnapshot != currentSelected) {
                 repository.updateTask(latestSnapshot)
             }
@@ -279,13 +279,13 @@ class SnapTaskViewModel(
             makeDefault = makeDefault
         )
         if (result.rejectedDuplicate) {
-            emitFeedback("Đã có thư mục tên \"${result.newName}\". Bạn chọn một tên khác nhé.")
+            emitFeedback(appContext.getString(R.string.vm_folder_duplicate_name, result.newName))
             return
         }
         val oldName = result.oldNameIfRenamed
         val newName = result.newName
         if (oldName != null) {
-            launchSafely("Không thể đổi tên thư mục cho các công việc.") {
+            launchSafely(appContext.getString(R.string.vm_err_rename_folder)) {
                 repository.renameFolderTasks(oldName, newName)
             }
         } else {
@@ -296,7 +296,7 @@ class SnapTaskViewModel(
     fun deleteFolder(id: String) {
         val removedName = folderPrefs.deleteFolder(id)
         if (removedName != null) {
-            launchSafely("Không thể cập nhật thư mục cho công việc.") {
+            launchSafely(appContext.getString(R.string.vm_err_delete_folder)) {
                 repository.renameFolderTasks(
                     removedName,
                     FolderPreferencesRepository.UNASSIGNED_FOLDER_NAME
@@ -332,7 +332,10 @@ class SnapTaskViewModel(
             } else {
                 R.string.backup_export_success
             }
-            emitFeedback(appContext.getString(msgRes, result.taskCount, result.photoCount))
+            val res = appContext.resources
+            val tasksStr = res.getQuantityString(R.plurals.count_tasks, result.taskCount, result.taskCount)
+            val photosStr = res.getQuantityString(R.plurals.count_photos, result.photoCount, result.photoCount)
+            emitFeedback(appContext.getString(msgRes, tasksStr, photosStr))
         }
     }
 
@@ -448,8 +451,8 @@ class SnapTaskViewModel(
     }
 
     private fun buildReminderNotice(task: Task): String {
-        val offset = DateTimeUtils.formatReminderOffsetLabel(task.reminderTime, task.hasReminder)
-        return if (offset.isNotEmpty()) " · Nhắc $offset" else ""
+        val offset = DateTimeUtils.formatReminderOffsetLabel(appContext, task.reminderTime, task.hasReminder)
+        return if (offset.isNotEmpty()) appContext.getString(R.string.vm_reminder_notice_suffix, offset) else ""
     }
 
     private fun emitFeedback(message: String) {
@@ -516,13 +519,23 @@ internal fun formatImportSummary(
     imported: Int,
     skipped: Int,
     photos: Int
-): String = when {
-    imported == 0 && skipped > 0 ->
-        context.getString(R.string.backup_import_all_skipped, skipped)
-    skipped > 0 ->
-        context.getString(R.string.backup_import_partial, imported, photos, skipped)
-    else ->
-        context.getString(R.string.backup_import_success, imported, photos)
+): String {
+    val res = context.resources
+    return when {
+        imported == 0 && skipped > 0 ->
+            res.getQuantityString(R.plurals.backup_import_all_skipped, skipped, skipped)
+        skipped > 0 -> {
+            val importedStr = res.getQuantityString(R.plurals.count_tasks, imported, imported)
+            val photosStr = res.getQuantityString(R.plurals.count_photos, photos, photos)
+            val skippedStr = res.getQuantityString(R.plurals.count_duplicates, skipped, skipped)
+            context.getString(R.string.backup_import_partial, importedStr, photosStr, skippedStr)
+        }
+        else -> {
+            val importedStr = res.getQuantityString(R.plurals.count_tasks, imported, imported)
+            val photosStr = res.getQuantityString(R.plurals.count_photos, photos, photos)
+            context.getString(R.string.backup_import_success, importedStr, photosStr)
+        }
+    }
 }
 
 internal fun resolveBackupErrorMessage(context: Context, error: Throwable): String =

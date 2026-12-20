@@ -58,11 +58,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview as ComposePreview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.snaptask.app.R
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.ui.components.LiquidGlassBackdropState
 import com.snaptask.app.ui.components.LiquidGlassSafety
@@ -219,7 +221,7 @@ fun CameraAfterProofScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
-                showCameraError("Không thể chọn ảnh kết quả từ thư viện.")
+                showCameraError(context.getString(R.string.proof_err_pick_gallery))
             } finally {
                 isCompressingGallery = false
             }
@@ -233,7 +235,7 @@ fun CameraAfterProofScreen(
                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                 )
             } catch (_: Exception) {
-                showCameraError("Không thể mở thư viện ảnh trên thiết bị này.")
+                showCameraError(context.getString(R.string.cam_err_open_gallery))
             }
         }
     }
@@ -481,7 +483,7 @@ internal fun CameraAfterProofViewfinderFrame(
                                 .data(beforeFile)
                                 .size(900)
                                 .build(),
-                            contentDescription = "Lớp gióng góc ảnh Trước",
+                            contentDescription = stringResource(R.string.proof_ghost_cd),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -513,7 +515,7 @@ internal fun CameraAfterProofViewfinderFrame(
                             .data(afterFile)
                             .crossfade(true)
                             .build(),
-                        contentDescription = "Ảnh kết quả Sau",
+                        contentDescription = stringResource(R.string.proof_photo_cd),
                         contentScale = ContentScale.Crop,
                         onSuccess = { viewfinderBackdrop.invalidateFrame() },
                         modifier = Modifier.fillMaxSize()

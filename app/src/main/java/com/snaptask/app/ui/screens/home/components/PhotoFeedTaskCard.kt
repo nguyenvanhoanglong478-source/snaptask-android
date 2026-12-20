@@ -1,5 +1,7 @@
 package com.snaptask.app.ui.screens.home.components
 
+import android.content.Context
+import com.snaptask.app.R
 import com.snaptask.app.util.FileUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,6 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +48,7 @@ import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.ui.components.GlassTone
+import com.snaptask.app.ui.components.localizedFolderName
 import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.components.pressScale
 import com.snaptask.app.ui.components.rememberFileExists
@@ -95,10 +100,13 @@ fun PhotoFeedTaskCard(
     val cardShape = RoundedCornerShape(20.dp)
 
     val urgentBadgeText = when {
-        overdueReminderMs != null -> "Trễ ${formatOverdueDuration(nowMillis - overdueReminderMs)}"
-        isDueOverdue -> "Quá hạn"
-        isHighPriority -> "Gấp"
-        repeatCadence != RepeatCadence.NONE -> repeatCadence.badgeLabel
+        overdueReminderMs != null -> stringResource(
+            R.string.status_late_with_dur,
+            formatOverdueDuration(context, nowMillis - overdueReminderMs)
+        )
+        isDueOverdue -> stringResource(R.string.status_overdue_short)
+        isHighPriority -> stringResource(R.string.priority_high_title)
+        repeatCadence != RepeatCadence.NONE -> stringResource(repeatCadence.badgeLabelRes)
         else -> null
     }
     val isUrgentBadgeRed = isOverdue || isHighPriority
@@ -109,21 +117,32 @@ fun PhotoFeedTaskCard(
             validReminder != null -> {
                 append(timeFormat.format(Date(validReminder)))
                 append(" · ")
-                append(DateTimeUtils.formatDueLabel(validReminder, nowMillis))
+                append(DateTimeUtils.formatDueLabel(context, validReminder, nowMillis))
             }
             validDue != null -> {
-                append("Hạn ")
-                append(DateTimeUtils.formatDueLabel(validDue, nowMillis))
+                append(
+                    context.getString(
+                        R.string.status_due_with_date,
+                        DateTimeUtils.formatDueLabel(context, validDue, nowMillis)
+                    )
+                )
             }
             else -> {
                 append(timeFormat.format(Date(task.createdAt)))
                 append(" · ")
-                append(DateTimeUtils.formatCreatedLabel(task.createdAt, nowMillis))
+                append(DateTimeUtils.formatCreatedLabel(context, task.createdAt, nowMillis))
             }
         }
         if (subs.isNotEmpty()) {
             append(" · ")
-            append("${subs.count { it.isDone }}/${subs.size} bước")
+            append(
+                context.resources.getQuantityString(
+                    R.plurals.photo_subtasks_progress,
+                    subs.size,
+                    subs.count { it.isDone },
+                    subs.size
+                )
+            )
         }
     }
 
@@ -178,7 +197,7 @@ fun PhotoFeedTaskCard(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Ảnh gốc không còn trên thiết bị",
+                    text = stringResource(R.string.photo_missing_local),
                     color = colors.textSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
@@ -227,7 +246,7 @@ fun PhotoFeedTaskCard(
                             .background(Color(folder?.colorHex ?: DEFAULT_FOLDER_VERMILION))
                     )
                     Text(
-                        text = task.folderName,
+                        text = localizedFolderName(task.folderName),
                         color = PHOTO_PILL_TEXT,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -299,7 +318,7 @@ fun PhotoFeedTaskCard(
                         interactionSource = checkInteraction,
                         indication = null,
                         role = Role.Button,
-                        onClickLabel = "Đánh dấu hoàn thành",
+                        onClickLabel = stringResource(R.string.action_mark_complete),
                         onClick = onCompleteClick
                     ),
                 contentAlignment = Alignment.Center
@@ -318,7 +337,7 @@ fun PhotoFeedTaskCard(
                 ) {
                     Icon(
                         imageVector = SnapTaskIcons.Check,
-                        contentDescription = "Hoàn thành",
+                        contentDescription = stringResource(R.string.action_complete),
                         tint = PHOTO_PILL_TEXT,
                         modifier = Modifier.size(18.dp)
                     )
@@ -348,7 +367,7 @@ fun PhotoFeedTaskCard(
                         .padding(horizontal = 22.dp, vertical = 9.dp)
                 ) {
                     Text(
-                        text = "ĐÃ XONG",
+                        text = stringResource(R.string.status_done_caps),
                         color = colors.onFlash,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -360,11 +379,18 @@ fun PhotoFeedTaskCard(
     }
 }
 
-internal fun formatOverdueDuration(diffMs: Long): String {
+internal fun formatOverdueDuration(context: Context, diffMs: Long): String {
     val mins = (diffMs / 60_000L).coerceAtLeast(1L)
+    val res = context.resources
     return when {
-        mins < 60L -> "$mins phút"
-        mins < 1440L -> "${mins / 60L} giờ"
-        else -> "${mins / 1440L} ngày"
+        mins < 60L -> res.getQuantityString(R.plurals.unit_minutes, mins.toInt(), mins.toInt())
+        mins < 1440L -> {
+            val hrs = (mins / 60L).toInt()
+            res.getQuantityString(R.plurals.unit_hours, hrs, hrs)
+        }
+        else -> {
+            val days = (mins / 1440L).toInt()
+            res.getQuantityString(R.plurals.unit_days, days, days)
+        }
     }
 }

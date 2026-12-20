@@ -37,7 +37,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
+import com.snaptask.app.ui.components.localizedFolderName
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -90,7 +93,7 @@ internal fun CameraCreatorTopBar(
                         interactionSource = progressInteraction,
                         indication = null,
                         role = Role.Button,
-                        onClickLabel = "Về trang Hôm nay"
+                        onClickLabel = stringResource(R.string.cam_go_home_cd)
                     ) { onGoHome() }
                     .padding(horizontal = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -124,7 +127,7 @@ internal fun CameraCreatorTopBar(
 
         val folderColor = Color(activeFolder?.colorHex ?: 0xFFB0AFA7)
         val folderIcon = SnapTaskIcons.folderIconByKey(activeFolder?.iconKey ?: "folder")
-        val folderLabel = activeFolder?.name ?: "Thư mục"
+        val folderLabel = activeFolder?.let { localizedFolderName(it.name) } ?: stringResource(R.string.folder_generic_name)
         val folderInteraction = remember { MutableInteractionSource() }
 
         Row(
@@ -142,7 +145,7 @@ internal fun CameraCreatorTopBar(
                     interactionSource = folderInteraction,
                     indication = null,
                     role = Role.Button,
-                    onClickLabel = "Đổi thư mục"
+                    onClickLabel = stringResource(R.string.cam_change_folder_cd)
                 ) { onCycleFolder() }
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -198,7 +201,7 @@ internal fun CameraCreatorTopBar(
                         indication = null,
                         enabled = isFlashSupported,
                         role = Role.Button,
-                        onClickLabel = "Chế độ đèn flash"
+                        onClickLabel = stringResource(R.string.cam_flash_mode_cd)
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         cameraController.cycleFlashMode()
@@ -211,7 +214,7 @@ internal fun CameraCreatorTopBar(
                         CameraFlashMode.AUTO -> SnapTaskIcons.FlashAuto
                         CameraFlashMode.ON, CameraFlashMode.TORCH -> SnapTaskIcons.FlashOn
                     },
-                    contentDescription = "Đèn flash",
+                    contentDescription = stringResource(R.string.cam_flash_cd),
                     tint = if (isFlashActive) Color(0xFFFFFDF9) else colors.text,
                     modifier = Modifier.size(18.dp)
                 )
@@ -232,13 +235,13 @@ internal fun CameraCreatorTopBar(
                         interactionSource = manageFolderInteraction,
                         indication = null,
                         role = Role.Button,
-                        onClickLabel = "Quản lý thư mục"
+                        onClickLabel = stringResource(R.string.picker_manage_folders)
                     ) { onOpenFolders() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = SnapTaskIcons.Folder,
-                    contentDescription = "Quản lý thư mục",
+                    contentDescription = stringResource(R.string.picker_manage_folders),
                     tint = colors.text,
                     modifier = Modifier.size(18.dp)
                 )
@@ -255,9 +258,9 @@ internal fun BoxScope.CameraFlashBadge(
     if (cameraController.hasFlashUnit && cameraController.flashMode != CameraFlashMode.OFF) {
         val flashBadgeInteraction = remember { MutableInteractionSource() }
         val flashBadgeText = when (cameraController.flashMode) {
-            CameraFlashMode.ON -> "FLASH BẬT"
-            CameraFlashMode.AUTO -> "FLASH TỰ ĐỘNG"
-            CameraFlashMode.TORCH -> "ĐÈN PIN LIÊN TỤC"
+            CameraFlashMode.ON -> stringResource(R.string.cam_flash_on)
+            CameraFlashMode.AUTO -> stringResource(R.string.cam_flash_auto)
+            CameraFlashMode.TORCH -> stringResource(R.string.cam_flash_torch)
             CameraFlashMode.OFF -> ""
         }
         Box(
@@ -276,7 +279,7 @@ internal fun BoxScope.CameraFlashBadge(
                     interactionSource = flashBadgeInteraction,
                     indication = null,
                     role = Role.Button,
-                    onClickLabel = "Đổi chế độ đèn flash"
+                    onClickLabel = stringResource(R.string.cam_flash_change_cd)
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     cameraController.cycleFlashMode()
@@ -316,7 +319,7 @@ internal fun BoxScope.CameraCaptionPill(
     ) {
         if (title.isEmpty()) {
             Text(
-                text = "Gõ tên việc cần làm...",
+                text = stringResource(R.string.cam_task_title_placeholder),
                 color = Color(0xD6FFFDF9),
                 fontSize = 14.5.sp,
                 fontWeight = FontWeight.SemiBold
@@ -373,7 +376,7 @@ internal fun CameraPermissionPrompt(
         }
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Mở máy ảnh để chụp việc nhanh",
+            text = stringResource(R.string.cam_perm_title),
             color = colors.text,
             fontSize = 18.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -381,7 +384,7 @@ internal fun CameraPermissionPrompt(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "SnapTask cần quyền máy ảnh để chụp góc cần làm và lưu ảnh Trước / Sau.",
+            text = stringResource(R.string.cam_perm_body),
             color = colors.textSecondary,
             fontSize = 13.sp,
             lineHeight = 19.sp,
@@ -409,7 +412,7 @@ internal fun CameraPermissionPrompt(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Cấp quyền máy ảnh",
+                text = stringResource(R.string.cam_perm_cta),
                 color = colors.onFlash,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.ExtraBold
@@ -438,7 +441,7 @@ internal fun CameraPermissionPrompt(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Chọn ảnh từ thư viện",
+                text = stringResource(R.string.cam_pick_gallery_cd),
                 color = colors.text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold

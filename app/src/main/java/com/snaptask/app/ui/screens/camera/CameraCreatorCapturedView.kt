@@ -24,7 +24,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,7 +57,7 @@ internal fun BoxScope.CameraCapturedBadge(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = if (isFromGallery) "ẢNH THƯ VIỆN" else "ẢNH TRƯỚC",
+            text = stringResource(if (isFromGallery) R.string.cam_gallery_tag else R.string.cam_before_tag),
             color = Color(0xFFFFFDF9),
             fontSize = 11.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -86,7 +88,7 @@ internal fun CameraCreatorMetadataChips(
         val hasReminder = reminderTime != null
         val remLabel = reminderTime?.let {
             SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(it))
-        } ?: "Nhắc giờ"
+        } ?: stringResource(R.string.cam_remind_unset)
         val remInteraction = remember { MutableInteractionSource() }
 
         Row(
@@ -127,11 +129,7 @@ internal fun CameraCreatorMetadataChips(
         }
 
         val isHighPrio = selectedPriority == TaskPriority.HIGH
-        val prioText = when (selectedPriority) {
-            TaskPriority.LOW -> "Thấp"
-            TaskPriority.MEDIUM -> "Vừa"
-            TaskPriority.HIGH -> "Gấp"
-        }
+        val prioText = stringResource(selectedPriority.labelRes)
         val prioInteraction = remember { MutableInteractionSource() }
 
         Row(
@@ -207,7 +205,7 @@ internal fun CameraCreatorMetadataChips(
             )
             Spacer(modifier = Modifier.width(5.dp))
             Text(
-                text = repeatCadence.chipLabel,
+                text = stringResource(repeatCadence.chipLabelRes),
                 color = if (hasRepeat) selectedChipTextColor else colors.text,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
@@ -249,7 +247,7 @@ internal fun CameraCreatorCapturedActions(
                     indication = null,
                     enabled = !isBusy,
                     role = Role.Button,
-                    onClickLabel = "Chụp lại"
+                    onClickLabel = stringResource(R.string.cam_retake_cd)
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onRetake()
@@ -258,7 +256,7 @@ internal fun CameraCreatorCapturedActions(
         ) {
             Icon(
                 imageVector = SnapTaskIcons.Retake,
-                contentDescription = "Chụp lại",
+                contentDescription = stringResource(R.string.cam_retake_cd),
                 tint = colors.text,
                 modifier = Modifier.size(22.dp)
             )
@@ -302,7 +300,7 @@ internal fun CameraCreatorCapturedActions(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Lưu việc",
+                text = stringResource(R.string.cam_save_task),
                 color = colors.onFlash,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.ExtraBold
@@ -326,13 +324,13 @@ internal fun CameraCreatorCapturedActions(
                     indication = null,
                     enabled = !isBusy,
                     role = Role.Button,
-                    onClickLabel = "Chọn ảnh khác từ thư viện"
+                    onClickLabel = stringResource(R.string.cam_change_gallery_cd)
                 ) { onOpenGalleryPicker() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = SnapTaskIcons.Gallery,
-                contentDescription = "Đổi ảnh thư viện",
+                contentDescription = stringResource(R.string.cam_change_gallery_cd),
                 tint = colors.text,
                 modifier = Modifier.size(22.dp)
             )

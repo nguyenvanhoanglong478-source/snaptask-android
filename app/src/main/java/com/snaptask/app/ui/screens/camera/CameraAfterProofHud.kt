@@ -36,7 +36,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.snaptask.app.R
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -86,13 +88,13 @@ internal fun CameraAfterProofHeader(
                     interactionSource = closeInteraction,
                     indication = null,
                     role = Role.Button,
-                    onClickLabel = "Đóng màn hình chụp kết quả"
+                    onClickLabel = stringResource(R.string.proof_close_cd)
                 ) { onClose() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = SnapTaskIcons.Close,
-                contentDescription = "Đóng",
+                contentDescription = stringResource(R.string.action_close),
                 tint = colors.text,
                 modifier = Modifier.size(19.dp)
             )
@@ -114,7 +116,7 @@ internal fun CameraAfterProofHeader(
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "ẢNH KẾT QUẢ (SAU)",
+                text = stringResource(R.string.proof_header_title),
                 color = colors.flash,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -143,7 +145,7 @@ internal fun CameraAfterProofHeader(
                     indication = null,
                     enabled = isFlashSupported,
                     role = Role.Button,
-                    onClickLabel = "Chế độ đèn flash"
+                    onClickLabel = stringResource(R.string.cam_flash_mode_cd)
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     cameraController.cycleFlashMode()
@@ -156,7 +158,7 @@ internal fun CameraAfterProofHeader(
                     CameraFlashMode.AUTO -> SnapTaskIcons.FlashAuto
                     CameraFlashMode.ON, CameraFlashMode.TORCH -> SnapTaskIcons.FlashOn
                 },
-                contentDescription = "Đèn flash",
+                contentDescription = stringResource(R.string.cam_flash_cd),
                 tint = if (isFlashActive) Color(0xFFFFFDF9) else colors.text,
                 modifier = Modifier.size(19.dp)
             )
@@ -178,9 +180,9 @@ internal fun BoxScope.CameraAfterProofFlashBadge(
     ) {
         val flashBadgeInteraction = remember { MutableInteractionSource() }
         val flashBadgeText = when (cameraController.flashMode) {
-            CameraFlashMode.ON -> "FLASH BẬT"
-            CameraFlashMode.AUTO -> "FLASH TỰ ĐỘNG"
-            CameraFlashMode.TORCH -> "ĐÈN PIN LIÊN TỤC"
+            CameraFlashMode.ON -> stringResource(R.string.cam_flash_on)
+            CameraFlashMode.AUTO -> stringResource(R.string.cam_flash_auto)
+            CameraFlashMode.TORCH -> stringResource(R.string.cam_flash_torch)
             CameraFlashMode.OFF -> ""
         }
         Box(
@@ -199,7 +201,7 @@ internal fun BoxScope.CameraAfterProofFlashBadge(
                     interactionSource = flashBadgeInteraction,
                     indication = null,
                     role = Role.Button,
-                    onClickLabel = "Đổi chế độ đèn flash"
+                    onClickLabel = stringResource(R.string.cam_flash_change_cd)
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     cameraController.cycleFlashMode()
@@ -260,7 +262,7 @@ internal fun BoxScope.CameraGhostBeforeThumbnail(
                         .size(240)
                         .crossfade(true)
                         .build(),
-                    contentDescription = "Ảnh Trước đối chiếu",
+                    contentDescription = stringResource(R.string.proof_ref_before_cd),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -272,7 +274,9 @@ internal fun BoxScope.CameraGhostBeforeThumbnail(
                         .padding(horizontal = 7.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = if (showGhostBeforeOverlay) "GIÓNG BẬT" else "TRƯỚC",
+                        text = stringResource(
+                            if (showGhostBeforeOverlay) R.string.proof_align_on else R.string.label_before_caps
+                        ),
                         color = if (showGhostBeforeOverlay) colors.flash else Color(0xFFFFFDF9),
                         fontSize = 9.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -286,7 +290,7 @@ internal fun BoxScope.CameraGhostBeforeThumbnail(
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = "Chạm gióng góc",
+                        text = stringResource(R.string.proof_align_hint),
                         color = Color(0xFFFFFDF9),
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold
@@ -310,7 +314,7 @@ internal fun CameraAfterProofPermissionPrompt(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Cấp quyền máy ảnh để chụp ảnh Sau",
+            text = stringResource(R.string.proof_perm_title),
             color = colors.text,
             fontSize = 18.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -339,7 +343,7 @@ internal fun CameraAfterProofPermissionPrompt(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Cấp quyền máy ảnh",
+                text = stringResource(R.string.cam_perm_cta),
                 color = colors.onFlash,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.ExtraBold
@@ -363,7 +367,7 @@ internal fun BoxScope.CameraAfterProofDoneBadge(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "SAU · ĐÃ XONG",
+            text = stringResource(R.string.proof_captured_tag),
             color = colors.done,
             fontSize = 11.sp,
             fontWeight = FontWeight.ExtraBold
@@ -392,7 +396,7 @@ internal fun BoxScope.CameraAfterProofCaptionPill(
     ) {
         if (completionCaption.isEmpty()) {
             Text(
-                text = "Ghi chú kết quả hoàn thành (tuỳ chọn)...",
+                text = stringResource(R.string.proof_note_placeholder),
                 color = Color(0xC7FFFDF9),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium

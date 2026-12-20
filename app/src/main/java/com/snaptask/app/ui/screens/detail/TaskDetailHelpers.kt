@@ -18,7 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import com.snaptask.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,7 +125,7 @@ internal fun TaskDetailTitleAndNote(
             value = currentTitle,
             onValueChange = onTitleChange,
             placeholder = {
-                Text("Tiêu đề công việc", color = colors.textMuted, fontSize = 16.sp)
+                Text(stringResource(R.string.detail_title_placeholder), color = colors.textMuted, fontSize = 16.sp)
             },
             textStyle = TextStyle(
                 color = colors.text,
@@ -172,7 +174,10 @@ internal fun TaskDetailTitleAndNote(
             onValueChange = onNoteChange,
             placeholder = {
                 Text(
-                    text = if (isCompleted) "Ghi chú sau khi hoàn thành…" else "Ghi chú chi tiết…",
+                    text = stringResource(
+                        if (isCompleted) R.string.detail_desc_done_placeholder
+                        else R.string.detail_desc_placeholder
+                    ),
                     color = colors.textMuted,
                     fontSize = 14.sp
                 )

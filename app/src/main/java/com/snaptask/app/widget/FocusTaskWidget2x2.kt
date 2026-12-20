@@ -155,7 +155,7 @@ fun EmptyWidgetContent2x2() {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "Tất cả đã xong",
+                text = context.getString(R.string.widget_all_done),
                 style = TextStyle(
                     color = WidgetColors.textProvider,
                     fontWeight = FontWeight.Bold,
@@ -173,7 +173,7 @@ fun EmptyWidgetContent2x2() {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "+ Chụp việc mới",
+                    text = context.getString(R.string.widget_snap_new),
                     style = TextStyle(
                         color = WidgetColors.onAccentProvider,
                         fontWeight = FontWeight.Bold,
@@ -211,14 +211,17 @@ fun FocusContent2x2(
     val isOverdue = overdueReminderMs != null || isDueOverdue
 
     val statusText: String? = when {
-        overdueReminderMs != null -> "Trễ ${formatShortOverdue(now - overdueReminderMs)}"
-        isDueOverdue -> "Quá hạn"
+        overdueReminderMs != null -> context.getString(
+            R.string.status_late_with_dur,
+            formatShortOverdue(now - overdueReminderMs)
+        )
+        isDueOverdue -> context.getString(R.string.status_overdue_short)
         validReminder != null -> DateTimeUtils.formatTime(validReminder)
-        validDue != null -> DateTimeUtils.formatDueLabel(validDue, now)
-        isHighPriority -> "Gấp"
+        validDue != null -> DateTimeUtils.formatDueLabel(context, validDue, now)
+        isHighPriority -> context.getString(R.string.priority_high_title)
         else -> null
     }
-    val isUrgentBadge = isOverdue || statusText == "Gấp"
+    val isUrgentBadge = isOverdue || (validReminder == null && validDue == null && isHighPriority)
 
     Box(
         modifier = GlanceModifier
@@ -316,7 +319,7 @@ fun FocusContent2x2(
                 ) {
                     Column(modifier = GlanceModifier.defaultWeight()) {
                         Text(
-                            text = title.ifBlank { "Việc cần làm" },
+                            text = title.ifBlank { context.getString(R.string.task_default_title) },
                             style = TextStyle(
                                 color = WidgetColors.photoTextProvider,
                                 fontWeight = FontWeight.Bold,
@@ -327,8 +330,15 @@ fun FocusContent2x2(
 
                         val remaining = maxOf(0, totalTasks - taskIndex)
                         val subLabel = when {
-                            remaining > 0 -> "Còn $remaining việc"
-                            validReminder != null && validDue != null -> "Hạn ${DateTimeUtils.formatDueLabel(validDue, now)}"
+                            remaining > 0 -> context.resources.getQuantityString(
+                                R.plurals.widget_remaining_tasks,
+                                remaining,
+                                remaining
+                            )
+                            validReminder != null && validDue != null -> context.getString(
+                                R.string.status_due_with_date,
+                                DateTimeUtils.formatDueLabel(context, validDue, now)
+                            )
                             else -> null
                         }
                         if (subLabel != null) {
@@ -349,7 +359,7 @@ fun FocusContent2x2(
 
                     Image(
                         provider = ImageProvider(R.drawable.ic_widget_check_done),
-                        contentDescription = "Hoàn thành",
+                        contentDescription = context.getString(R.string.action_complete),
                         modifier = GlanceModifier
                             .size(40.dp)
                             .clickable(

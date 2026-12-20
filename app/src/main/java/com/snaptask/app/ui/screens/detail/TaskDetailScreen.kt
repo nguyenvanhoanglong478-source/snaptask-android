@@ -26,7 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.snaptask.app.R
+import com.snaptask.app.ui.components.localizedFolderName
 import com.snaptask.app.data.local.Converters
 import com.snaptask.app.data.preferences.CustomFolder
 import com.snaptask.app.data.preferences.RepeatCadence
@@ -78,11 +81,11 @@ fun TaskDetailScreen(
 
     var newSubtaskText by remember { mutableStateOf("") }
     var showMenu by remember { mutableStateOf(false) }
-    var showReminderPicker by remember { mutableStateOf(false) }
-    var showUnsavedDialog by remember { mutableStateOf(false) }
-    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
-    var showFolderPicker by remember { mutableStateOf(false) }
-    var showPriorityPicker by remember { mutableStateOf(false) }
+    var showReminderPicker by rememberSaveable { mutableStateOf(false) }
+    var showUnsavedDialog by rememberSaveable { mutableStateOf(false) }
+    var showDeleteConfirmDialog by rememberSaveable { mutableStateOf(false) }
+    var showFolderPicker by rememberSaveable { mutableStateOf(false) }
+    var showPriorityPicker by rememberSaveable { mutableStateOf(false) }
     var fullscreenShowingAfter by remember { mutableStateOf<Boolean?>(null) }
     var isEditing by rememberSaveable { mutableStateOf(false) }
     var compareMode by rememberSaveable { mutableIntStateOf(0) }
@@ -177,18 +180,27 @@ fun TaskDetailScreen(
 
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
     val dateTimeShortFormat = remember { SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()) }
-    val subtitleText = remember(isCompleted, task.createdAt, task.completedAt, reminderTime, currentFolder) {
-        val createdStr = timeFormat.format(Date(task.createdAt))
-        val completedAt = task.completedAt
-        val rem = reminderTime
-        when {
-            isCompleted && completedAt != null -> {
-                val doneStr = timeFormat.format(Date(completedAt))
-                "Chụp $createdStr · Xong $doneStr · $currentFolder"
-            }
-            rem != null -> "Nhắc ${dateTimeShortFormat.format(Date(rem))} · $currentFolder"
-            else -> "Tạo $createdStr · $currentFolder"
-        }
+    val createdStr = remember(task.createdAt) { timeFormat.format(Date(task.createdAt)) }
+    val folderDisplay = localizedFolderName(currentFolder)
+    val completedAtVal = task.completedAt
+    val remVal = reminderTime
+    val subtitleText = when {
+        isCompleted && completedAtVal != null -> stringResource(
+            R.string.detail_meta_completed,
+            createdStr,
+            timeFormat.format(Date(completedAtVal)),
+            folderDisplay
+        )
+        remVal != null -> stringResource(
+            R.string.detail_meta_reminder,
+            dateTimeShortFormat.format(Date(remVal)),
+            folderDisplay
+        )
+        else -> stringResource(
+            R.string.detail_meta_created,
+            createdStr,
+            folderDisplay
+        )
     }
 
     Box(

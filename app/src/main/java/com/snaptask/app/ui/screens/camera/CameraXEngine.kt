@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.IntSize
 import androidx.core.content.ContextCompat
 import com.google.common.util.concurrent.ListenableFuture
+import com.snaptask.app.R
 import com.snaptask.app.ui.components.LiquidGlassSafety
 import com.snaptask.app.util.FileUtils
 import com.snaptask.app.util.ImageCompressor
@@ -432,7 +433,7 @@ class CameraXSessionController internal constructor(
         if (isCapturing || isDisposed) return
         val capture = imageCapture
         if (capture == null) {
-            onError("Máy ảnh đang khởi tạo. Vui lòng đợi giây lát rồi thử lại.")
+            onError(context.getString(R.string.cam_err_initializing))
             return
         }
 
@@ -572,7 +573,7 @@ class CameraXSessionController internal constructor(
                                     throw e
                                 } catch (_: Throwable) {
                                     if (!isDisposed) {
-                                        onError("Không thể xử lý ảnh vừa chụp. Vui lòng thử lại.")
+                                        onError(context.getString(R.string.cam_err_process_failed))
                                     }
                                 } finally {
                                     FileUtils.deleteTaskImages(createdRaw.absolutePath)
@@ -586,7 +587,7 @@ class CameraXSessionController internal constructor(
                             FileUtils.deleteTaskImages(createdRaw.absolutePath)
                             isCapturing = false
                             if (!isDisposed) {
-                                onError("Chụp ảnh không thành công. Vui lòng giữ chắc máy và thử lại.")
+                                onError(context.getString(R.string.cam_err_capture_steady))
                             }
                         }
                     }
@@ -603,7 +604,7 @@ class CameraXSessionController internal constructor(
                 FileUtils.deleteTaskImages(rawFile?.absolutePath)
                 isCapturing = false
                 if (!isDisposed) {
-                    onError("Không thể chụp ảnh. Vui lòng thử lại.")
+                    onError(context.getString(R.string.cam_err_capture_failed))
                 }
             } finally {
                 if (!submitted) {
@@ -663,7 +664,7 @@ fun rememberCameraXSessionController(
                 controller.cameraProvider = providerFuture.get()
             } catch (_: Throwable) {
                 if (!controller.isDisposed) {
-                    currentOnError("Không thể khởi tạo dịch vụ máy ảnh trên thiết bị.")
+                    currentOnError(context.getString(R.string.cam_err_init_service))
                 }
             }
         }, ContextCompat.getMainExecutor(context))
@@ -794,7 +795,7 @@ fun rememberCameraXSessionController(
             throw e
         } catch (_: Throwable) {
             if (!controller.isDisposed) {
-                currentOnError("Không thể kết nối ống kính máy ảnh. Vui lòng thử lại.")
+                currentOnError(context.getString(R.string.cam_err_bind_lens))
             }
         }
     }

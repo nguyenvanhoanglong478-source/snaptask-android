@@ -1,5 +1,9 @@
 package com.snaptask.app.ui.screens.recap
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.snaptask.app.R
+
 import androidx.compose.foundation.layout.widthIn
 import com.snaptask.app.util.FileUtils
 import androidx.compose.foundation.background
@@ -111,17 +115,19 @@ fun WeeklyRecapScreen(
         else weekDoneTasks.map { SnapDateHelper.durationMinutes(it) }.average().toInt()
     }
 
-    val busiestWeekday = remember(weekDoneTasks) {
-        if (weekDoneTasks.isEmpty()) "Chưa có"
+    val busiestWeekdayInt = remember(weekDoneTasks) {
+        if (weekDoneTasks.isEmpty()) null
         else {
             val cal = Calendar.getInstance()
-            val top = weekDoneTasks.groupBy {
+            weekDoneTasks.groupBy {
                 cal.timeInMillis = it.completedAt ?: it.createdAt
                 cal.get(Calendar.DAY_OF_WEEK)
             }.maxByOrNull { it.value.size }?.key
-            if (top != null) SnapDateHelper.vietnameseWeekdayShort(top) else "Chưa có"
         }
     }
+    val busiestWeekday = busiestWeekdayInt?.let {
+        SnapDateHelper.weekdayShort(context, it)
+    } ?: stringResource(R.string.recap_empty_day)
 
     var bestProofTask by remember(weekDoneTasks, tasks) { mutableStateOf<Task?>(null) }
     LaunchedEffect(weekDoneTasks, tasks) {
@@ -138,7 +144,7 @@ fun WeeklyRecapScreen(
     }
 
     var weekPhotoItems by remember(weekDoneTasks) {
-        mutableStateOf<List<Triple<Task, File, String>>>(emptyList())
+        mutableStateOf<List<Triple<Task, File, Int>>>(emptyList())
     }
     LaunchedEffect(weekDoneTasks) {
         weekPhotoItems = withContext(Dispatchers.IO) {
@@ -148,7 +154,7 @@ fun WeeklyRecapScreen(
                 val f = FileUtils.toLocalFile(path)
                 if (f != null && runCatching { f.exists() }.getOrDefault(false)) {
                     cal.timeInMillis = t.completedAt ?: t.createdAt
-                    Triple(t, f, SnapDateHelper.vietnameseWeekdayShort(cal.get(Calendar.DAY_OF_WEEK)))
+                    Triple(t, f, cal.get(Calendar.DAY_OF_WEEK))
                 } else {
                     null
                 }
@@ -179,7 +185,7 @@ fun WeeklyRecapScreen(
                 ) {
                     RoundIconButton(
                         icon = SnapTaskIcons.ChevronLeft,
-                        contentDescription = "Quay lại",
+                        contentDescription = stringResource(R.string.action_back),
                         onClick = onBack
                     )
                     Text(
@@ -192,7 +198,7 @@ fun WeeklyRecapScreen(
                     )
                     RoundIconButton(
                         icon = SnapTaskIcons.HeatMap,
-                        contentDescription = "Mở bản đồ nhiệt",
+                        contentDescription = stringResource(R.string.recap_open_heatmap_cd),
                         onClick = onOpenHeatmap
                     )
                 }
@@ -201,7 +207,7 @@ fun WeeklyRecapScreen(
             item(key = "recap_headline") {
                 Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
                     Text(
-                        text = "NHÌN LẠI TUẦN $weekNumber",
+                        text = stringResource(R.string.recap_title_week, weekNumber),
                         color = colors.textSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -209,7 +215,11 @@ fun WeeklyRecapScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "${weekDoneTasks.size} việc xong,\nchuỗi $currentStreak ngày.",
+                        text = stringResource(
+                            R.string.recap_headline,
+                            pluralStringResource(R.plurals.count_done_short, weekDoneTasks.size, weekDoneTasks.size),
+                            pluralStringResource(R.plurals.unit_days, currentStreak, currentStreak)
+                        ),
                         color = colors.text,
                         fontSize = 30.sp,
                         lineHeight = 36.sp,
@@ -242,7 +252,7 @@ fun WeeklyRecapScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "việc xong",
+                            text = stringResource(R.string.recap_stat_done),
                             color = colors.onFlash.copy(alpha = 0.85f),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -258,14 +268,17 @@ fun WeeklyRecapScreen(
                             .padding(14.dp)
                     ) {
                         Text(
-                            text = if (avgMinutes > 0) "${avgMinutes}p" else "0p",
+                            text = pluralStringResource(R.plurals.unit_minutes, avgMinutes, avgMinutes),
                             color = colors.text,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontSize = 18.sp,
+                            lineHeight = 28.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "trung bình",
+                            text = stringResource(R.string.recap_stat_avg),
                             color = colors.textSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -291,7 +304,7 @@ fun WeeklyRecapScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "chăm nhất",
+                            text = stringResource(R.string.recap_stat_best_day),
                             color = colors.textSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -327,7 +340,7 @@ fun WeeklyRecapScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Mở bản đồ nhiệt 12 tuần & cả năm",
+                                text = stringResource(R.string.recap_open_heatmap_cta),
                                 color = colors.text,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
@@ -346,7 +359,7 @@ fun WeeklyRecapScreen(
             item(key = "recap_highlight") {
                 Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp)) {
                     Text(
-                        text = "TRƯỚC / SAU ĐÁNG NHỚ",
+                        text = stringResource(R.string.recap_proof_section),
                         color = colors.textSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -375,7 +388,7 @@ fun WeeklyRecapScreen(
                                         .size(560)
                                         .crossfade(true)
                                         .build(),
-                                    contentDescription = "Trước",
+                                    contentDescription = stringResource(R.string.label_before),
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
@@ -393,7 +406,7 @@ fun WeeklyRecapScreen(
                                         .size(560)
                                         .crossfade(true)
                                         .build(),
-                                    contentDescription = "Sau",
+                                    contentDescription = stringResource(R.string.label_after),
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
@@ -424,7 +437,7 @@ fun WeeklyRecapScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "TRƯỚC",
+                                    text = stringResource(R.string.label_before_caps),
                                     color = Color(0xFFFAFAF6),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
@@ -442,7 +455,7 @@ fun WeeklyRecapScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "SAU",
+                                    text = stringResource(R.string.label_after_caps),
                                     color = colors.onFlash,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold
@@ -458,8 +471,13 @@ fun WeeklyRecapScreen(
                                     .border(1.dp, Color(0x2EFFFFFF), CircleShape)
                                     .padding(horizontal = 14.dp, vertical = 7.dp)
                             ) {
+                                val bestProofMins = SnapDateHelper.durationMinutes(bestProof)
                                 Text(
-                                    text = "${bestProof.title} · ${SnapDateHelper.durationMinutes(bestProof)} phút",
+                                    text = stringResource(
+                                        R.string.tile_folder_meta,
+                                        bestProof.title,
+                                        pluralStringResource(R.plurals.unit_minutes, bestProofMins, bestProofMins)
+                                    ),
                                     color = Color(0xFFFAFAF6),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
@@ -479,13 +497,13 @@ fun WeeklyRecapScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "Chưa có cặp ảnh Trước / Sau",
+                                text = stringResource(R.string.recap_no_proof_title),
                                 color = colors.text,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Khi hoàn thành một việc, chọn \"Chụp ảnh kết quả\" để lưu lại thay đổi.",
+                                text = stringResource(R.string.recap_no_proof_body),
                                 color = colors.textSecondary,
                                 fontSize = 13.sp,
                                 lineHeight = 19.sp
@@ -498,7 +516,7 @@ fun WeeklyRecapScreen(
             item(key = "recap_week_photos") {
                 Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp)) {
                     Text(
-                        text = "CẢ TUẦN · ${weekPhotoItems.size} ẢNH",
+                        text = pluralStringResource(R.plurals.recap_week_photos, weekPhotoItems.size, weekPhotoItems.size),
                         color = colors.textSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -517,13 +535,13 @@ fun WeeklyRecapScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "Tuần này chưa có ảnh hoàn thành",
+                                text = stringResource(R.string.recap_no_photos_title),
                                 color = colors.text,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Chụp ảnh công việc hoàn tất để tổng hợp khoảnh khắc trong tuần.",
+                                text = stringResource(R.string.recap_no_photos_body),
                                 color = colors.textSecondary,
                                 fontSize = 13.sp,
                                 lineHeight = 19.sp
@@ -538,7 +556,7 @@ fun WeeklyRecapScreen(
                                 ) {
                                     for (colIdx in 0 until 3) {
                                         if (colIdx < row.size) {
-                                            val (taskItem, file, wdLabel) = row[colIdx]
+                                            val (taskItem, file, wdDayOfWeek) = row[colIdx]
                                             Box(
                                                 modifier = Modifier
                                                     .weight(1f)
@@ -568,7 +586,7 @@ fun WeeklyRecapScreen(
                                                         .padding(horizontal = 8.dp, vertical = 3.dp)
                                                 ) {
                                                     Text(
-                                                        text = wdLabel,
+                                                        text = SnapDateHelper.weekdayShort(context, wdDayOfWeek),
                                                         color = Color(0xFFFAFAF6),
                                                         fontSize = 12.sp,
                                                         fontWeight = FontWeight.Bold

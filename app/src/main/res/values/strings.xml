@@ -8,6 +8,71 @@
     <string name="widget_notion_stack_desc">Bảng tiến độ trực quan: ảnh task ưu tiên kèm danh sách checklist 3 việc tiếp theo.</string>
     <string name="widget_error_subtitle">Chạm để mở và đồng bộ việc cần làm</string>
 
+    <plurals name="count_tasks">
+        <item quantity="other">%1$d việc</item>
+    </plurals>
+    <plurals name="count_photos">
+        <item quantity="other">%1$d ảnh</item>
+    </plurals>
+    <plurals name="count_duplicates">
+        <item quantity="other">%1$d việc trùng</item>
+    </plurals>
+    <plurals name="count_open_tasks">
+        <item quantity="other">%1$d cần làm</item>
+    </plurals>
+    <plurals name="count_done_tasks">
+        <item quantity="other">%1$d việc hoàn thành</item>
+    </plurals>
+    <plurals name="count_done_short">
+        <item quantity="other">%1$d việc xong</item>
+    </plurals>
+    <plurals name="count_done_caps">
+        <item quantity="other">%1$d XONG</item>
+    </plurals>
+    <plurals name="count_todo_caps">
+        <item quantity="other">%1$d CẦN LÀM</item>
+    </plurals>
+    <plurals name="unit_seconds">
+        <item quantity="other">%1$d giây</item>
+    </plurals>
+    <plurals name="unit_minutes">
+        <item quantity="other">%1$d phút</item>
+    </plurals>
+    <plurals name="unit_hours">
+        <item quantity="other">%1$d giờ</item>
+    </plurals>
+    <plurals name="unit_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+
+    <string name="label_before_caps">TRƯỚC</string>
+    <string name="label_after_caps">SAU</string>
+    <string name="label_current_caps">HIỆN TẠI</string>
+    <string name="label_before">Trước</string>
+    <string name="label_after">Sau</string>
+    <string name="label_before_after">Trước / Sau</string>
+    <string name="status_done_pill">Xong</string>
+    <string name="tile_folder_meta">%1$s · %2$s</string>
+    <string name="qnote_pin_widget">Ghim Widget</string>
+    <string name="action_close">Đóng</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_save">Lưu</string>
+    <string name="action_edit">Sửa</string>
+    <string name="action_delete">Xóa</string>
+    <string name="action_undo">Hoàn tác</string>
+    <string name="action_add">Thêm</string>
+    <string name="action_complete">Hoàn thành</string>
+    <string name="action_reopen_task">Mở lại việc</string>
+    <string name="action_mark_complete">Đánh dấu hoàn thành</string>
+    <string name="action_toggle_complete">Đổi trạng thái hoàn thành</string>
+    <string name="status_overdue_short">Quá hạn</string>
+    <string name="status_overdue_with_date">Quá hạn %1$s</string>
+    <string name="status_late_short">Trễ</string>
+    <string name="status_late_with_dur">Trễ %1$s</string>
+    <string name="status_due_with_date">Hạn %1$s</string>
+    <string name="status_remind_with_time">Nhắc %1$s</string>
+    <string name="status_done_caps">ĐÃ XONG</string>
+
     <string name="day_mon_short">T2</string>
     <string name="day_tue_short">T3</string>
     <string name="day_wed_short">T4</string>
@@ -15,21 +80,117 @@
     <string name="day_fri_short">T6</string>
     <string name="day_sat_short">T7</string>
     <string name="day_sun_short">CN</string>
+    <string name="day_mon_full">Thứ Hai</string>
+    <string name="day_tue_full">Thứ Ba</string>
+    <string name="day_wed_full">Thứ Tư</string>
+    <string name="day_thu_full">Thứ Năm</string>
+    <string name="day_fri_full">Thứ Sáu</string>
+    <string name="day_sat_full">Thứ Bảy</string>
+    <string name="day_sun_full">Chủ Nhật</string>
+
+    <string name="dt_today">Hôm nay</string>
+    <string name="dt_yesterday">Hôm qua</string>
+    <string name="dt_today_time">Hôm nay %1$s</string>
+    <string name="dt_tomorrow_time">Ngày mai %1$s</string>
+    <string name="dt_header_date">%1$s, %2$d tháng %3$d</string>
+    <string name="dt_in_one">sau %1$s</string>
+    <string name="dt_in_two">sau %1$s %2$s</string>
+    <string name="dt_in_days_at">sau %1$s (%2$s)</string>
+
+    <string name="folder_default_home">Nhà</string>
+    <string name="folder_default_work">Công việc</string>
+    <string name="folder_default_personal">Cá nhân</string>
+    <string name="folder_default_family">Gia đình</string>
+    <string name="folder_unassigned">Không thư mục</string>
+    <string name="folder_generic_name">Thư mục</string>
+    <string name="folder_new_default">Thư mục mới</string>
+
+    <string name="color_vermilion">Đỏ son</string>
+    <string name="color_moss">Xanh rêu</string>
+    <string name="color_amber">Hổ phách</string>
+    <string name="color_cobalt">Lam mực</string>
+    <string name="color_plum">Mận đất</string>
+    <string name="color_slate">Mực đá</string>
+
+    <string name="repeat_none">Lặp lại</string>
+    <string name="repeat_daily">Hằng ngày</string>
+    <string name="repeat_every_3_days">3 ngày</string>
+    <string name="repeat_every_3_days_badge">Mỗi 3 ngày</string>
+    <string name="repeat_weekly">Hằng tuần</string>
+
+    <string name="dock_today">Hôm nay</string>
+    <string name="dock_calendar">Lịch &amp; Nhiệt độ</string>
+    <string name="dock_board">Bảng tiến độ</string>
+    <string name="dock_board_short">Bảng</string>
+    <string name="dock_folders">Thư mục</string>
 
     <string name="calendar_title">Lịch</string>
     <string name="calendar_prev_month">Tháng trước</string>
     <string name="calendar_next_month">Tháng sau</string>
+    <string name="cal_month_year">Tháng %1$d, %2$d</string>
+    <string name="cal_seg_photos">Ảnh kỷ niệm</string>
+    <string name="cal_seg_dots">Chấm tiến độ</string>
+    <string name="cal_day_cd">Ngày %1$d</string>
+    <string name="cal_loading_caps">ĐANG TẢI DỮ LIỆU</string>
+    <string name="cal_empty_caps">CHƯA CÓ VIỆC</string>
+    <string name="cal_summary_today_caps">HÔM NAY · %1$s, %2$s</string>
+    <string name="cal_summary_other_caps">%1$s · %2$s</string>
+    <string name="cal_add_task_cta">+ Thêm việc</string>
+    <string name="cal_day_empty_hint">Chưa có ảnh hay lịch nhắc nào trong ngày này. Bấm + Thêm việc để chụp nhanh.</string>
+    <string name="cal_done_meta">Xong %1$s · %2$s</string>
+    <string name="cal_created_meta">Tạo %1$s</string>
 
-    <string name="backup_export_success">Đã sao lưu %1$d việc và %2$d ảnh!</string>
-    <string name="backup_export_success_protected">Đã sao lưu %1$d việc và %2$d ảnh (có mật khẩu)!</string>
+    <string name="board_col_todo">Cần làm</string>
+    <string name="board_col_focus">Đã hẹn &amp; Ghim</string>
+    <string name="board_col_done">Đã xong</string>
+    <string name="board_seg_status">Theo trạng thái</string>
+    <string name="board_seg_folder">Theo thư mục</string>
+    <string name="board_manage_folders_cta">Thêm / Sửa thư mục</string>
+    <string name="board_loading">Đang tải…</string>
+    <string name="board_empty_todo">Chưa có việc cần làm.</string>
+    <string name="board_empty_focus">Chưa có việc hẹn giờ hoặc ghim.</string>
+    <string name="board_empty_done">Chưa có việc hoàn thành.</string>
+    <string name="board_empty_folder">Thư mục này chưa có việc nào.</string>
+    <string name="board_snap_more">+ Chụp thêm</string>
+
+    <string name="heat_calendar_btn">Lịch tháng</string>
+    <string name="heat_range_12w">12 tuần gần đây</string>
+    <string name="heat_range_year">Cả năm %1$d</string>
+    <string name="heat_all">Tất cả</string>
+    <string name="heat_all_folders">Tất cả thư mục</string>
+    <string name="heat_stat_streak">CHUỖI</string>
+    <string name="heat_best_streak">Kỷ lục %1$d</string>
+    <string name="heat_stat_done">ĐÃ XONG</string>
+    <string name="heat_range_label_12w">12 tuần qua</string>
+    <string name="heat_range_label_year">năm %1$d</string>
+    <string name="heat_stat_consistency">ĐỀU ĐẶN</string>
+    <string name="heat_active_days_sub">ngày có việc</string>
+    <string name="heat_grid_hint">Mỗi ô là 1 ngày (bấm để xem)</string>
+    <string name="heat_legend_label">Số việc xong / ngày</string>
+    <string name="heat_loading">Đang tải dữ liệu…</string>
+    <string name="heat_day_empty">0 việc hoàn thành · Ngày nghỉ ngơi</string>
+    <string name="heat_day_summary">%1$s · Trung bình %2$s</string>
+    <string name="heat_view_calendar">Xem lịch</string>
+    <string name="heat_peak_title">Khung giờ hay xong việc nhất</string>
+    <string name="heat_peak_summary">Bạn hoàn thành nhiều nhất vào khung %1$s (%2$d%%).</string>
+    <string name="heat_peak_empty">Hoàn thành việc đầu tiên để xem khung giờ hiệu quả của bạn.</string>
+    <string name="heat_slot_morning">Sáng 6-12h</string>
+    <string name="heat_slot_afternoon">Chiều 12-18h</string>
+    <string name="heat_slot_evening">Tối 18-22h</string>
+    <string name="heat_slot_night">Khuya 22h+</string>
+
+    <string name="backup_export_success">Đã sao lưu %1$s và %2$s!</string>
+    <string name="backup_export_success_protected">Đã sao lưu %1$s và %2$s (có mật khẩu)!</string>
     <string name="backup_error_export_failed">Sao lưu thất bại. Vui lòng kiểm tra bộ nhớ thiết bị và thử lại.</string>
     <string name="backup_error_session_expired">Phiên đặt mật khẩu đã hết, bạn hãy chọn Xuất sao lưu lại nhé.</string>
     <string name="backup_error_wrong_password">Sai mật khẩu hoặc tệp sao lưu đã bị sửa hoặc hỏng.</string>
     <string name="backup_error_unzip_limit">Bản sao lưu giải nén ra quá lớn, đã dừng để bảo vệ thiết bị.</string>
     <string name="backup_error_import_failed">Khôi phục thất bại. Tệp sao lưu không hợp lệ hoặc bị hỏng.</string>
-    <string name="backup_import_all_skipped">Không có việc mới nào được thêm (đã bỏ qua %1$d việc trùng).</string>
-    <string name="backup_import_partial">Đã khôi phục %1$d việc (%2$d ảnh), bỏ qua %3$d việc trùng.</string>
-    <string name="backup_import_success">Đã khôi phục %1$d việc và %2$d ảnh!</string>
+    <plurals name="backup_import_all_skipped">
+        <item quantity="other">Không có việc mới nào được thêm (đã bỏ qua %1$d việc trùng).</item>
+    </plurals>
+    <string name="backup_import_partial">Đã khôi phục %1$s (%2$s), bỏ qua %3$s.</string>
+    <string name="backup_import_success">Đã khôi phục %1$s và %2$s!</string>
 
     <string name="backup_dialog_title">Sao lưu dữ liệu</string>
     <string name="backup_choice_zip_title">Xuất nhanh (.zip)</string>
@@ -39,7 +200,9 @@
     <string name="backup_password_placeholder">Mật khẩu</string>
     <string name="backup_password_confirm_placeholder">Nhập lại mật khẩu</string>
     <string name="backup_password_warning">SnapTask không lưu mật khẩu này. Nếu quên sẽ không khôi phục được tệp.</string>
-    <string name="backup_password_too_short">Mật khẩu cần ít nhất %1$d ký tự.</string>
+    <plurals name="backup_password_too_short">
+        <item quantity="other">Mật khẩu cần ít nhất %1$d ký tự.</item>
+    </plurals>
     <string name="backup_password_mismatch">Hai ô mật khẩu chưa khớp.</string>
     <string name="backup_restore_title">Bản sao lưu có mật khẩu</string>
     <string name="backup_restore_body">Nhập mật khẩu đã đặt lúc sao lưu để khôi phục.</string>
@@ -62,6 +225,21 @@
     <string name="home_close_search">Đóng tìm kiếm</string>
     <string name="home_toggle_theme">Chuyển chế độ giao diện sáng, tối hoặc theo hệ thống</string>
     <string name="home_weekly_recap">Nhìn lại tuần</string>
+    <string name="home_sort_priority">Ưu tiên</string>
+    <string name="home_sort_newest">Mới nhất</string>
+    <string name="home_sort_due">Hạn chót</string>
+    <string name="home_filter_all">Cần làm (%1$d)</string>
+    <string name="home_filter_done">Đã xong (%1$d)</string>
+    <string name="home_filter_urgent">Gấp &amp; Trễ (%1$d)</string>
+    <string name="home_filter_proof">Trước / Sau (%1$d)</string>
+    <string name="home_done_all_section">Tất cả đã xong (%1$d)</string>
+    <string name="home_done_proof_section">Album Trước / Sau (%1$d)</string>
+    <string name="home_done_folder_section">Đã xong trong thư mục (%1$d)</string>
+    <string name="home_done_today_section">Đã xong hôm nay (%1$d)</string>
+    <string name="home_loading_tasks">Đang tải danh sách việc…</string>
+    <string name="home_search_placeholder">Tìm tiêu đề, ghi chú, thư mục…</string>
+    <string name="home_search_clear">Xóa từ khóa tìm kiếm</string>
+    <string name="home_sort_cd">Đổi thứ tự sắp xếp</string>
 
     <string name="empty_search_title">Không tìm thấy kết quả</string>
     <string name="empty_search_body">Không có việc nào khớp với “%1$s”. Thử từ khóa khác hoặc xóa bộ lọc.</string>
@@ -81,18 +259,92 @@
     <string name="action_snap_new_task">Chụp việc mới</string>
     <string name="action_quick_note">Ghi chú chữ</string>
 
+    <string name="photo_missing_local">Ảnh gốc không còn trên thiết bị</string>
+    <plurals name="photo_subtasks_progress">
+        <item quantity="other">%1$d/%2$d bước</item>
+    </plurals>
+    <string name="qnote_title">Ghi chú nhanh</string>
+    <string name="qnote_title_placeholder">Nhập việc cần làm...</string>
+    <string name="qnote_desc_placeholder">Ghi chú chi tiết (không bắt buộc)...</string>
+    <string name="qnote_checklist_label">Danh sách việc nhỏ (Checklist)</string>
+    <string name="qnote_add_step_placeholder">Thêm bước thực hiện...</string>
+    <string name="qnote_remind_unset">Hẹn giờ nhắc</string>
+    <string name="qnote_empty_title_toast">Vui lòng nhập tiêu đề task!</string>
+    <string name="qnote_save_button">Lưu ghi chú</string>
+    <string name="qnote_card_due">Hạn chót: %1$s</string>
+    <string name="qnote_card_subtasks">Các bước nhỏ: %1$d/%2$d</string>
+    <string name="qnote_complete_cd">Hoàn thành ghi chú</string>
+
+    <string name="proof_dialog_title">Hoàn thành công việc</string>
+    <string name="proof_dialog_body">Chụp ảnh kết quả để so sánh Trước / Sau trực quan hoặc lưu thành thẻ chia sẻ.</string>
+    <string name="proof_dialog_camera_cta">Chụp ảnh kết quả (After Proof)</string>
+    <string name="proof_dialog_quick_cta">Hoàn thành nhanh (Không chụp ảnh)</string>
+    <string name="tile_proof_meta">Trước / Sau · %1$s</string>
+
     <string name="missed_reminder_public_single">Bạn có 1 nhắc việc bị lỡ lúc máy tắt</string>
-    <string name="missed_reminder_public_many">Bạn có %1$d nhắc việc bị lỡ lúc máy tắt</string>
+    <plurals name="missed_reminder_public_many">
+        <item quantity="other">Bạn có %1$d nhắc việc bị lỡ lúc máy tắt</item>
+    </plurals>
     <string name="missed_reminder_title_single">Bạn đã lỡ nhắc: %1$s</string>
     <string name="missed_reminder_body_single">Nhắc lúc máy tắt. Chạm để mở việc này.</string>
-    <string name="missed_reminder_title_many">Bạn đã lỡ %1$d nhắc việc lúc máy tắt</string>
-    <string name="missed_reminder_summary_more">và %1$d việc khác</string>
+    <plurals name="missed_reminder_title_many">
+        <item quantity="other">Bạn đã lỡ %1$d nhắc việc lúc máy tắt</item>
+    </plurals>
+    <plurals name="missed_reminder_summary_more">
+        <item quantity="other">và %1$d việc khác</item>
+    </plurals>
     <string name="task_default_title">Việc cần làm</string>
 
     <string name="reminder_notif_disabled_warning">Quyền thông báo đang TẮT. Chạm vào đây để bật trong Cài đặt!</string>
     <string name="reminder_exact_alarm_warning">Chưa bật quyền Báo thức chính xác. Chạm để cấp quyền giúp chuông reo đúng giây.</string>
     <string name="reminder_exact_notif_warning">Chưa bật Báo thức chính xác, nhắc việc có thể trễ vài phút. Chạm để bật.</string>
     <string name="reminder_battery_opt_hint">Máy có thể trì hoãn nhắc giờ khi tắt màn hình. Chạm để tắt hạn chế pin cho SnapTask.</string>
+
+    <string name="notif_stopped_alarm">Đã tắt chuông báo thức!</string>
+    <string name="notif_completed_task">Đã hoàn thành công việc!</string>
+    <string name="notif_snoozed_10m">Sẽ nhắc lại sau 10 phút!</string>
+    <string name="notif_channel_reminder_name">Nhắc nhở công việc</string>
+    <string name="notif_channel_reminder_desc">Thông báo nhắc nhở nhẹ nhàng về các nhiệm vụ cần thực hiện</string>
+    <string name="notif_channel_alarm_name">Chuông báo thức công việc</string>
+    <string name="notif_channel_alarm_desc">Chuông báo thức lớn nhắc nhở nhiệm vụ khẩn cấp</string>
+    <string name="notif_ticker_alarm">Bạn có một báo thức công việc đang reo</string>
+    <string name="notif_ticker_reminder">Bạn có một nhắc việc đang đến giờ</string>
+    <string name="notif_title_alarm">Báo thức: %1$s</string>
+    <string name="notif_title_reminder">Đến giờ làm: %1$s</string>
+    <string name="notif_body_tap_proof">Chạm để chụp ảnh hoàn thành (After Proof)</string>
+    <string name="notif_summary_alarm">Báo thức công việc</string>
+    <string name="notif_summary_reminder">Nhiệm vụ SnapTask</string>
+    <string name="notif_action_stop_alarm">Tắt chuông</string>
+    <string name="notif_action_snooze_10m">Báo lại 10p</string>
+    <string name="notif_action_complete_quick">Hoàn thành nhanh</string>
+    <string name="notif_action_snooze_later_10m">Báo lại sau 10p</string>
+
+    <string name="perm_notifications_off">Thông báo đang tắt. Bạn có thể bật lại trong Cài đặt.</string>
+    <string name="perm_camera_required">Cần cấp quyền máy ảnh để chụp ảnh việc cần làm</string>
+    <string name="theme_light_label">Sáng (Vermilion Paper)</string>
+    <string name="theme_dark_label">Tối (Vermilion Paper)</string>
+    <string name="theme_system_label">Theo hệ thống</string>
+    <string name="theme_changed_feedback">Giao diện: %1$s</string>
+
+    <string name="vm_err_save_task">Không thể lưu việc. Vui lòng kiểm tra dung lượng bộ nhớ trống.</string>
+    <string name="vm_saved_task">Đã lưu việc cần làm!%1$s</string>
+    <string name="vm_err_save_note">Không thể lưu ghi chú. Vui lòng kiểm tra dung lượng bộ nhớ trống.</string>
+    <string name="vm_saved_note">Đã lưu ghi chú!%1$s</string>
+    <string name="vm_err_update_status">Không thể cập nhật trạng thái công việc.</string>
+    <string name="vm_completed_task">Đã hoàn thành “%1$s”</string>
+    <string name="vm_err_save_detail">Không thể lưu chỉnh sửa công việc.</string>
+    <string name="vm_updated_task">Đã cập nhật việc cần làm!%1$s</string>
+    <string name="vm_err_delete_task">Không thể xóa công việc lúc này.</string>
+    <string name="vm_deleted_task">Đã xóa “%1$s”</string>
+    <string name="vm_err_restore_task">Không thể khôi phục công việc vừa xóa.</string>
+    <string name="vm_restored_task">Đã khôi phục công việc!</string>
+    <string name="vm_err_save_proof">Không thể lưu ảnh kết quả. Vui lòng thử lại.</string>
+    <string name="vm_saved_proof">Đã lưu ảnh kết quả Trước / Sau!</string>
+    <string name="vm_err_open_share">Không thể mở thẻ chia sẻ lúc này.</string>
+    <string name="vm_folder_duplicate_name">Đã có thư mục tên “%1$s”. Bạn chọn một tên khác nhé.</string>
+    <string name="vm_err_rename_folder">Không thể đổi tên thư mục cho các công việc.</string>
+    <string name="vm_err_delete_folder">Không thể cập nhật thư mục cho công việc.</string>
+    <string name="vm_reminder_notice_suffix"> · Nhắc %1$s</string>
 
     <string name="picker_folder_title">Chọn thư mục</string>
     <string name="picker_folder_subtitle">Phân loại công việc vào thư mục phù hợp</string>
@@ -107,4 +359,210 @@
     <string name="priority_high_desc">Cần ưu tiên xử lý ngay.</string>
     <string name="picker_field_folder">Thư mục</string>
     <string name="picker_field_priority">Ưu tiên</string>
+
+    <string name="folder_create_cta">+ Tạo mới</string>
+    <string name="folder_smart_section">THƯ MỤC THÔNG MINH (TỰ ĐỘNG GOM)</string>
+    <string name="folder_smart_urgent_title">Gấp &amp; Trễ hạn</string>
+    <plurals name="folder_urgent_count">
+        <item quantity="other">%1$d việc đang cần chú ý</item>
+    </plurals>
+    <string name="folder_smart_urgent_cd">Bật thư mục thông minh Gấp &amp; Trễ hạn</string>
+    <string name="folder_smart_proof_title">Đủ ảnh Trước / Sau</string>
+    <plurals name="folder_proof_count">
+        <item quantity="other">%1$d cặp ảnh đã hoàn thành</item>
+    </plurals>
+    <string name="folder_smart_proof_cd">Bật thư mục thông minh Trước / Sau</string>
+    <string name="folder_my_folders_header">THƯ MỤC CỦA TÔI · %1$d</string>
+    <string name="folder_reorder_hint">Mũi tên để đổi thứ tự</string>
+    <string name="folder_default_badge">Mặc định</string>
+    <string name="folder_item_stats">%1$s · %2$s</string>
+    <string name="folder_move_up">Chuyển lên</string>
+    <string name="folder_move_down">Chuyển xuống</string>
+    <string name="folder_add_new_row">Thêm thư mục mới</string>
+    <string name="folder_storage_section">LƯU TRỮ &amp; BỘ NHỚ ĐỆM</string>
+    <string name="folder_storage_photos">Ảnh nhiệm vụ</string>
+    <string name="folder_storage_cache">Bộ nhớ đệm</string>
+    <string name="folder_storage_desc">Xóa file tạm và cache ảnh, giữ nguyên toàn bộ ảnh công việc.</string>
+    <string name="folder_cache_cleared">Đã dọn bộ nhớ đệm ảnh!</string>
+    <string name="folder_clear_cache_btn">Dọn bộ nhớ đệm</string>
+    <string name="folder_backup_section">SAO LƯU &amp; KHÔI PHỤC CỤC BỘ</string>
+    <string name="folder_backup_desc">Đóng gói toàn bộ công việc, thư mục và ảnh Trước / Sau thành 1 tệp lưu hoàn toàn trên máy của bạn. Có thể đặt mật khẩu để mã hóa tệp.</string>
+    <string name="folder_backup_export_btn">Sao lưu</string>
+    <string name="folder_crash_section">NHẬT KÝ SỰ CỐ GẦN NHẤT</string>
+    <string name="folder_crash_copied">Đã sao chép nhật ký lỗi</string>
+    <string name="folder_crash_copy_btn">Sao chép lỗi</string>
+    <string name="folder_crash_clear_btn">Xóa nhật ký</string>
+    <string name="folder_edit_title">Chỉnh sửa thư mục</string>
+    <string name="folder_preview_label">Xem trước nhãn</string>
+    <string name="folder_name_header">TÊN THƯ MỤC</string>
+    <string name="folder_name_placeholder">Ví dụ: Góc học tập</string>
+    <string name="folder_icon_header">BIỂU TƯỢNG</string>
+    <string name="folder_color_header">MÀU NHẬN DIỆN</string>
+    <string name="folder_default_switch_title">Mặc định khi mở Camera</string>
+    <string name="folder_default_switch_desc">Gắn sẵn nhãn này cho ảnh việc mới</string>
+    <string name="folder_default_switch_cd">Đặt làm thư mục mặc định</string>
+    <string name="folder_delete_title">Xóa thư mục này?</string>
+    <string name="folder_delete_body">Các việc bên trong sẽ chuyển sang “%1$s”, không mất ảnh hay lịch nhắc.</string>
+    <string name="folder_delete_keep">Giữ lại</string>
+    <string name="folder_delete_confirm">Xác nhận xóa</string>
+    <string name="folder_save_btn">Lưu thư mục</string>
+
+    <string name="recap_empty_day">Chưa có</string>
+    <string name="recap_open_heatmap_cd">Mở bản đồ nhiệt</string>
+    <string name="recap_title_week">NHÌN LẠI TUẦN %1$d</string>
+    <string name="recap_headline">%1$s,\nchuỗi %2$s.</string>
+    <string name="recap_stat_done">việc xong</string>
+    <string name="recap_stat_avg">trung bình</string>
+    <string name="recap_stat_best_day">chăm nhất</string>
+    <string name="recap_open_heatmap_cta">Mở bản đồ nhiệt 12 tuần &amp; cả năm</string>
+    <string name="recap_proof_section">TRƯỚC / SAU ĐÁNG NHỚ</string>
+    <string name="recap_no_proof_title">Chưa có cặp ảnh Trước / Sau</string>
+    <string name="recap_no_proof_body">Khi hoàn thành một việc, chọn “Chụp ảnh kết quả” để lưu lại thay đổi.</string>
+    <plurals name="recap_week_photos">
+        <item quantity="other">CẢ TUẦN · %1$d ẢNH</item>
+    </plurals>
+    <string name="recap_no_photos_title">Tuần này chưa có ảnh hoàn thành</string>
+    <string name="recap_no_photos_body">Chụp ảnh công việc hoàn tất để tổng hợp khoảnh khắc trong tuần.</string>
+
+    <string name="share_title">Chia sẻ</string>
+    <string name="share_saved_gallery">Đã lưu thẻ Trước / Sau vào Thư viện ảnh!</string>
+    <string name="share_save_failed">Không thể lưu ảnh vào bộ nhớ thiết bị.</string>
+    <string name="share_via_zalo">Chia sẻ qua Zalo</string>
+    <string name="share_card_chooser">Chia sẻ thẻ Trước / Sau</string>
+    <string name="share_post_story">Đăng lên Story</string>
+    <string name="share_export_failed">Không tạo được ảnh chia sẻ, vui lòng thử lại.</string>
+    <string name="share_storage_perm_required">Cần quyền bộ nhớ để lưu ảnh vào thư viện.</string>
+    <string name="share_exporting">Đang xuất ảnh…</string>
+    <string name="share_fmt_vertical">Dọc 9:16</string>
+    <string name="share_fmt_square">Vuông 1:1</string>
+    <string name="share_fmt_side_by_side">Cạnh nhau</string>
+    <string name="share_save_btn">Lưu ảnh</string>
+    <string name="share_more_btn">Khác</string>
+    <string name="share_no_photo">Chưa có ảnh</string>
+
+    <string name="cam_flash_mode_cd">Chế độ đèn flash</string>
+    <string name="cam_flash_cd">Đèn flash</string>
+    <string name="cam_flash_on">FLASH BẬT</string>
+    <string name="cam_flash_auto">FLASH TỰ ĐỘNG</string>
+    <string name="cam_flash_torch">ĐÈN PIN LIÊN TỤC</string>
+    <string name="cam_flash_change_cd">Đổi chế độ đèn flash</string>
+    <string name="cam_flip_cd">Đổi camera</string>
+    <string name="cam_retake_cd">Chụp lại</string>
+    <string name="cam_change_gallery_cd">Đổi ảnh thư viện</string>
+    <string name="cam_pick_gallery_cd">Chọn ảnh từ thư viện</string>
+    <string name="cam_snap_task_cd">Chụp ảnh nhiệm vụ</string>
+    <string name="cam_flip_front_back_cd">Đổi camera trước sau</string>
+    <string name="cam_my_tasks">Việc của tôi (%1$d)</string>
+    <string name="cam_gallery_tag">ẢNH THƯ VIỆN</string>
+    <string name="cam_before_tag">ẢNH TRƯỚC</string>
+    <string name="cam_remind_unset">Nhắc giờ</string>
+    <string name="cam_save_task">Lưu việc</string>
+    <string name="cam_go_home_cd">Về trang Hôm nay</string>
+    <string name="cam_change_folder_cd">Đổi thư mục</string>
+    <string name="cam_task_title_placeholder">Gõ tên việc cần làm...</string>
+    <string name="cam_perm_title">Mở máy ảnh để chụp việc nhanh</string>
+    <string name="cam_perm_body">SnapTask cần quyền máy ảnh để chụp góc cần làm và lưu ảnh Trước / Sau.</string>
+    <string name="cam_perm_cta">Cấp quyền máy ảnh</string>
+    <string name="cam_err_read_gallery">Không thể đọc ảnh đã chọn. Vui lòng thử ảnh khác.</string>
+    <string name="cam_err_open_gallery">Không thể mở thư viện ảnh trên thiết bị này.</string>
+    <string name="cam_new_task_default_title">Việc mới %1$s</string>
+    <string name="cam_captured_cd">Ảnh nhiệm vụ vừa chụp</string>
+    <string name="cam_zoom_cd">Đổi mức thu phóng</string>
+    <string name="cam_ev_cd">Chỉnh độ sáng EV</string>
+    <string name="cam_err_initializing">Máy ảnh đang khởi tạo. Vui lòng đợi giây lát rồi thử lại.</string>
+    <string name="cam_err_process_failed">Không thể xử lý ảnh vừa chụp. Vui lòng thử lại.</string>
+    <string name="cam_err_capture_steady">Chụp ảnh không thành công. Vui lòng giữ chắc máy và thử lại.</string>
+    <string name="cam_err_capture_failed">Không thể chụp ảnh. Vui lòng thử lại.</string>
+    <string name="cam_err_init_service">Không thể khởi tạo dịch vụ máy ảnh trên thiết bị.</string>
+    <string name="cam_err_bind_lens">Không thể kết nối ống kính máy ảnh. Vui lòng thử lại.</string>
+
+    <string name="proof_pick_gallery_cd">Chọn ảnh kết quả từ thư viện</string>
+    <string name="proof_capture_cd">Chụp ảnh kết quả</string>
+    <string name="proof_retake_cd">Chụp lại ảnh kết quả</string>
+    <string name="proof_save_complete">Lưu &amp; Hoàn thành</string>
+    <string name="proof_close_cd">Đóng màn hình chụp kết quả</string>
+    <string name="proof_header_title">ẢNH KẾT QUẢ (SAU)</string>
+    <string name="proof_ref_before_cd">Ảnh Trước đối chiếu</string>
+    <string name="proof_align_on">GIÓNG BẬT</string>
+    <string name="proof_align_hint">Chạm gióng góc</string>
+    <string name="proof_perm_title">Cấp quyền máy ảnh để chụp ảnh Sau</string>
+    <string name="proof_captured_tag">SAU · ĐÃ XONG</string>
+    <string name="proof_note_placeholder">Ghi chú kết quả hoàn thành (tuỳ chọn)...</string>
+    <string name="proof_err_pick_gallery">Không thể chọn ảnh kết quả từ thư viện.</string>
+    <string name="proof_ghost_cd">Lớp gióng góc ảnh Trước</string>
+    <string name="proof_photo_cd">Ảnh kết quả Sau</string>
+
+    <string name="detail_delete_title">Xóa công việc này?</string>
+    <string name="detail_delete_body">“%1$s” cùng ảnh đính kèm sẽ bị xóa. Bạn vẫn có thể bấm Hoàn tác ngay sau đó nếu đổi ý.</string>
+    <string name="detail_delete_confirm">Xóa việc</string>
+    <string name="detail_unsaved_title">Lưu thay đổi?</string>
+    <string name="detail_unsaved_body">Bạn có chỉnh sửa chưa lưu. Bạn muốn lưu trước khi quay lại không?</string>
+    <string name="detail_discard_changes">Bỏ thay đổi</string>
+    <string name="detail_fullscreen_after_cd">Ảnh kết quả Sau toàn màn hình</string>
+    <string name="detail_fullscreen_before_cd">Ảnh Trước toàn màn hình</string>
+    <string name="detail_zoom_hint">Chụm hoặc nhấn đúp để thu phóng</string>
+    <string name="detail_title_placeholder">Tiêu đề công việc</string>
+    <string name="detail_desc_done_placeholder">Ghi chú sau khi hoàn thành…</string>
+    <string name="detail_desc_placeholder">Ghi chú chi tiết…</string>
+    <string name="detail_meta_completed">Chụp %1$s · Xong %2$s · %3$s</string>
+    <string name="detail_meta_reminder">Nhắc %1$s · %2$s</string>
+    <string name="detail_meta_created">Tạo %1$s · %2$s</string>
+    <string name="detail_done_after">Xong sau %1$s</string>
+    <string name="detail_mark_done">Đánh dấu xong</string>
+    <string name="detail_options_cd">Tùy chọn</string>
+    <string name="detail_unpin_widget">Bỏ ghim widget</string>
+    <string name="detail_pin_widget">Ghim ra widget</string>
+    <string name="detail_set_reminder">Đặt giờ nhắc</string>
+    <string name="detail_retake_after_menu">Chụp lại ảnh SAU</string>
+    <string name="detail_take_after_menu">Chụp ảnh kết quả (SAU)</string>
+    <string name="detail_open_share">Mở thẻ chia sẻ</string>
+    <string name="detail_cmp_split">Tách đôi</string>
+    <string name="detail_cmp_side">Cạnh nhau</string>
+    <string name="detail_cmp_flip">Lật</string>
+    <string name="detail_before_photo_cd">Ảnh trước</string>
+    <string name="detail_after_photo_cd">Ảnh sau</string>
+    <string name="detail_due_overdue">Quá hạn · %1$s</string>
+    <string name="detail_due_set">Hạn chót · %1$s</string>
+    <string name="detail_due_unset">Đặt hạn chót</string>
+    <string name="detail_due_clear_cd">Xóa hạn chót</string>
+    <string name="detail_subtasks_header">CÁC BƯỚC NHỎ · %1$d/%2$d</string>
+    <string name="detail_subtask_delete_cd">Xóa bước nhỏ</string>
+    <string name="detail_subtask_add_placeholder">Thêm bước nhỏ…</string>
+    <string name="detail_subtask_add_cd">Thêm bước nhỏ</string>
+    <string name="detail_capture_after_cta">Chụp kết quả (SAU)</string>
+    <string name="detail_share_after_cta">Chia sẻ Trước / Sau</string>
+    <string name="detail_slider_cd">Kéo để so sánh</string>
+    <string name="detail_flip_to_before">Chạm để xem ảnh TRƯỚC</string>
+    <string name="detail_flip_to_after">Chạm để lật sang ảnh SAU</string>
+    <string name="detail_retake_after_cd">Chụp lại ảnh Sau</string>
+    <string name="detail_retake_after_btn">Chụp lại SAU</string>
+    <string name="detail_fullscreen_cd">Xem ảnh toàn màn hình</string>
+
+    <string name="rem_dialog_title">Hẹn giờ nhắc nhở</string>
+    <string name="rem_type_section">HÌNH THỨC NHẮC</string>
+    <string name="rem_type_notif">Thông báo nhẹ</string>
+    <string name="rem_type_alarm">Báo thức lớn</string>
+    <string name="rem_quick_section">CHỌN NHANH THỜI GIAN</string>
+    <string name="rem_quick_5m">+5 phút</string>
+    <string name="rem_quick_15m">+15 phút</string>
+    <string name="rem_quick_1h">+1 giờ</string>
+    <string name="rem_quick_tonight">Tối nay (20:00)</string>
+    <string name="rem_quick_tomorrow">Sáng mai (08:00)</string>
+    <string name="rem_selected_time">Thời gian: %1$s</string>
+    <string name="rem_pick_custom">Tự chọn ngày &amp; giờ...</string>
+    <string name="rem_change_btn">Thay đổi</string>
+    <string name="rem_notif_required_toast">Cần bật quyền thông báo để chuông hoạt động!</string>
+    <string name="rem_confirm_btn">Xác nhận hẹn giờ</string>
+    <string name="rem_clear_btn">Tắt báo thức / nhắc nhở</string>
+    <string name="rem_past_time_error">Giờ nhắc này đã qua rồi, bạn chọn một mốc trong tương lai nhé.</string>
+
+    <string name="widget_all_done">Tất cả đã xong</string>
+    <string name="widget_snap_new">+ Chụp việc mới</string>
+    <plurals name="widget_remaining_tasks">
+        <item quantity="other">Còn %1$d việc</item>
+    </plurals>
+    <string name="widget_no_tasks">Hết việc</string>
+    <string name="widget_next_up_caps">TIẾP THEO</string>
+    <string name="widget_no_next_tasks">Không có việc chờ tiếp theo</string>
+    <string name="widget_select_complete_cd">Chọn hoàn thành</string>
 </resources>

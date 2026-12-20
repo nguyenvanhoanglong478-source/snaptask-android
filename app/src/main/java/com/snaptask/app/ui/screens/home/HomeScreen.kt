@@ -54,10 +54,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.annotation.StringRes
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -65,7 +68,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.snaptask.app.R
 import com.snaptask.app.data.preferences.CustomFolder
+import com.snaptask.app.data.preferences.FolderNames
 import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
@@ -92,10 +97,10 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class HomeSortOrder(val label: String) {
-    PRIORITY("Ưu tiên"),
-    NEWEST("Mới nhất"),
-    DUE_DATE("Hạn chót");
+private enum class HomeSortOrder(@StringRes val labelRes: Int) {
+    PRIORITY(R.string.home_sort_priority),
+    NEWEST(R.string.home_sort_newest),
+    DUE_DATE(R.string.home_sort_due);
 
     fun next(): HomeSortOrder = when (this) {
         PRIORITY -> NEWEST
@@ -141,6 +146,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.snapColors
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val nowBucketMillis = rememberLifecycleTickerMillis(intervalMs = 30_000L)
@@ -245,24 +251,26 @@ fun HomeScreen(
         urgentTasks.size,
         proofTasks.size,
         smartUrgentEnabled,
-        smartProofEnabled
+        smartProofEnabled,
+        context.resources.configuration.locales[0]
     ) {
         buildList {
-            add(SmartFilterChip("all", "Cần làm (${openTasks.size})"))
-            add(SmartFilterChip("done", "Đã xong (${completedTasks.size})"))
+            add(SmartFilterChip("all", context.getString(R.string.home_filter_all, openTasks.size)))
+            add(SmartFilterChip("done", context.getString(R.string.home_filter_done, completedTasks.size)))
             if (smartUrgentEnabled) {
-                add(SmartFilterChip("urgent", "Gấp & Trễ (${urgentTasks.size})"))
+                add(SmartFilterChip("urgent", context.getString(R.string.home_filter_urgent, urgentTasks.size)))
             }
             if (smartProofEnabled) {
-                add(SmartFilterChip("proof", "Trước / Sau (${proofTasks.size})"))
+                add(SmartFilterChip("proof", context.getString(R.string.home_filter_proof, proofTasks.size)))
             }
         }
     }
 
-    val folderFilters = remember(folders, openTasks) {
+    val folderFilters = remember(folders, openTasks, context.resources.configuration.locales[0]) {
         folders.map { f ->
             val folderOpen = openTasks.count { it.folderName.equals(f.name, ignoreCase = true) }
-            val label = if (folderOpen > 0) "${f.name} ($folderOpen)" else f.name
+            val display = FolderNames.displayName(f.name, context)
+            val label = if (folderOpen > 0) "$display ($folderOpen)" else display
             FolderFilterChip(
                 key = "folder:${f.name}",
                 label = label,
@@ -303,12 +311,17 @@ fun HomeScreen(
         }
     }
 
-    val completedSectionTitle = remember(effectiveFilter, visibleCompletedGrid.size) {
+    val completedSectionTitle = remember(
+        effectiveFilter,
+        visibleCompletedGrid.size,
+        context.resources.configuration.locales[0]
+    ) {
+        val count = visibleCompletedGrid.size
         when {
-            effectiveFilter == "done" -> "Tất cả đã xong (${visibleCompletedGrid.size})"
-            effectiveFilter == "proof" -> "Album Trước / Sau (${visibleCompletedGrid.size})"
-            effectiveFilter.startsWith("folder:") -> "Đã xong trong thư mục (${visibleCompletedGrid.size})"
-            else -> "Đã xong hôm nay (${visibleCompletedGrid.size})"
+            effectiveFilter == "done" -> context.getString(R.string.home_done_all_section, count)
+            effectiveFilter == "proof" -> context.getString(R.string.home_done_proof_section, count)
+            effectiveFilter.startsWith("folder:") -> context.getString(R.string.home_done_folder_section, count)
+            else -> context.getString(R.string.home_done_today_section, count)
         }
     }
 
@@ -399,7 +412,7 @@ fun HomeScreen(
                                 modifier = Modifier.size(32.dp)
                             )
                             Text(
-                                text = "Đang tải danh sách việc…",
+                                text = stringResource(R.string.home_loading_tasks),
                                 color = colors.textSecondary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -495,7 +508,7 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = "Nhìn lại tuần",
+                                    text = stringResource(R.string.home_weekly_recap),
                                     color = selectedChipTextColor,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold
@@ -629,7 +642,7 @@ fun HomeScreen(
                     Box(modifier = Modifier.weight(1f)) {
                         if (searchQuery.isEmpty()) {
                             Text(
-                                text = "Tìm tiêu đề, ghi chú, thư mục…",
+                                text = stringResource(R.string.home_search_placeholder),
                                 color = colors.textMuted,
                                 fontSize = 14.sp,
                                 maxLines = 1
@@ -658,7 +671,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 imageVector = SnapTaskIcons.Close,
-                                contentDescription = "Xóa từ khóa tìm kiếm",
+                                contentDescription = stringResource(R.string.home_search_clear),
                                 tint = colors.textSecondary,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -706,12 +719,12 @@ fun HomeScreen(
                     ) {
                         Icon(
                             imageVector = SnapTaskIcons.Sort,
-                            contentDescription = "Đổi thứ tự sắp xếp",
+                            contentDescription = stringResource(R.string.home_sort_cd),
                             tint = if (isCustomSort) selectedChipTextColor else colors.textSecondary,
                             modifier = Modifier.size(13.dp)
                         )
                         Text(
-                            text = sortOrder.label,
+                            text = stringResource(sortOrder.labelRes),
                             color = if (isCustomSort) selectedChipTextColor else colors.text,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -832,7 +845,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 imageVector = SnapTaskIcons.Folder,
-                                contentDescription = "Quản lý thư mục",
+                                contentDescription = stringResource(R.string.picker_manage_folders),
                                 tint = colors.textSecondary,
                                 modifier = Modifier.size(15.dp)
                             )
