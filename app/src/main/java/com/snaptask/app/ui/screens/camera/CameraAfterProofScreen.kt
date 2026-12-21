@@ -135,13 +135,6 @@ fun CameraAfterProofScreen(
         onError = showCameraError
     )
 
-    BindLiveCameraBlur(
-        cameraController = cameraController,
-        backdrop = viewfinderBackdrop,
-        cameraState = cameraState,
-        hasCameraPermission = hasCameraPermission
-    )
-
     val isBusy = cameraController.isCapturing || isCompressingGallery
 
     val discardUnsavedPhoto: () -> Unit = {
@@ -429,15 +422,13 @@ internal fun CameraAfterProofViewfinderFrame(
                 shape = viewfinderShape
             )
     ) {
-        val enableLiveCameraBlur = cameraState == CameraState.PREVIEWING && hasCameraPermission
         val enablePhotoBackdrop = cameraState == CameraState.CAPTURED
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .cameraBlurSource(
                     state = viewfinderBackdrop,
-                    livePreviewEnabled = enableLiveCameraBlur,
-                    photoLayerEnabled = enablePhotoBackdrop
+                    enabled = enablePhotoBackdrop
                 )
         ) {
             if (cameraState == CameraState.PREVIEWING) {
@@ -513,9 +504,8 @@ internal fun CameraAfterProofViewfinderFrame(
             )
         }
 
-        val provideBackdrop = enableLiveCameraBlur || enablePhotoBackdrop
         CompositionLocalProvider(
-            LocalCameraBlurBackdrop provides if (provideBackdrop) viewfinderBackdrop else null
+            LocalCameraBlurBackdrop provides if (enablePhotoBackdrop) viewfinderBackdrop else null
         ) {
             CameraAfterProofFlashBadge(
                 cameraState = cameraState,

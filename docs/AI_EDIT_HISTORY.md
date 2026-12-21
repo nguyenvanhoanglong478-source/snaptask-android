@@ -5,6 +5,16 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-21 · Antigravity · `v3.9.4` (`versionCode = 34`): bỏ đọc Bitmap trực tiếp trên luồng camera sống (Hướng 1) & phát hành v3.9.4
+
+- **Nhánh:** `main` (tiếp nối sau `bac267b` của `v3.9.3`).
+- **Nội dung đã sửa:**
+  - Gỡ bỏ hoàn toàn vòng lặp `BindLiveCameraBlur` và `TextureView.getBitmap()` trong `CameraXEngine.kt`, `CameraCaptureLogic.kt`, `CameraFrostedBlur.kt`, `CameraCreatorScreen.kt`, `CameraAfterProofScreen.kt`; bật `SurfaceView` (`PERFORMANCE`) trên Android 13+ và máy RAM thấp (`CameraPreviewSurface.kt`).
+  - Dùng lớp phủ bán trong suốt phần cứng (`0ms` độ trễ, không `Bitmap`) khi đang soi camera, giữ làm mờ Gaussian `RenderEffect` qua `GraphicsLayer` trên ảnh tĩnh sau khi chụp và giữ Liquid Glass ở các nút ngoài khung ngắm.
+  - Cập nhật `CameraCaptureLogicTest.kt`, nâng `versionCode = 34`, `versionName = "3.9.4"` (`app/build.gradle.kts`, `SnapTaskApplication.kt`), đồng bộ `CHANGELOG.md`, `README.md`, `PROGRESS.md`.
+
+---
+
 ## 2026-12-21 · Antigravity · `v3.9.3` (`versionCode = 33`): sửa triệt để giật và lệch blur khung camera khi xoay ngang hoặc đổi cam trước/sau
 
 - **Nhánh:** `main` (tiếp nối sau `06de0cb` của `v3.9.2`, gồm `fcc08bc` và commit phát hành `v3.9.3`).

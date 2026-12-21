@@ -2,6 +2,14 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.9.4] - 2026-12-21
+### Bỏ đọc Bitmap trực tiếp trên camera, chuyển xem trước phần cứng mượt 60/120fps
+- **Loại bỏ hoàn toàn lấy mẫu `TextureView.getBitmap()` trên luồng camera sống (`CameraCaptureLogic.kt`, `CameraXEngine.kt`, `CameraPreviewSurface.kt`, `CameraFrostedBlur.kt`, `CameraCreatorScreen.kt`, `CameraAfterProofScreen.kt`):**
+  - Bật `SurfaceView` (`PreviewView.ImplementationMode.PERFORMANCE`) trên Android 13+ (`API 33+`) và thiết bị RAM thấp (giữ `TextureView` cho Android 7 đến 12 không RAM thấp để giữ bo góc 28dp), xóa toàn bộ ping-pong `Bitmap`, `blurDrawMatrix`, `StreamState` listener và coroutine lấy mẫu nền khi soi camera.
+  - Khi đang soi camera, các nút/nhãn bên trong khung ngắm hiển thị lớp phủ bán trong suốt phần cứng viền mảnh (`0ms` độ trễ, không giật khi xoay màn hình hay đổi cam); sau khi chụp xong ảnh tĩnh, `cameraFrostedBlur` vẫn giữ hiệu ứng làm mờ Gaussian `RenderEffect.createBlurEffect` qua `GraphicsLayer` mà không cần `Bitmap`.
+  - Giữ nguyên hiệu ứng **Liquid Glass** cho toàn bộ các nút ngoài khung ngắm, dock dưới và các màn hình khác.
+  - Cập nhật `CameraCaptureLogicTest` kiểm chứng chọn chế độ `SurfaceView` / `TextureView` theo API level và cấu hình RAM.
+
 ## [3.9.3] - 2026-12-21
 ### Sửa giật và lệch lớp mờ nền camera khi xoay màn hình hoặc đổi cam
 - **Đồng bộ phép chiếu `PreviewView` & chặn lấy mẫu khi rebind (`CameraXEngine.kt`, `CameraPreviewSurface.kt`, `CameraCaptureLogic.kt`, `CameraFrostedBlur.kt`):**

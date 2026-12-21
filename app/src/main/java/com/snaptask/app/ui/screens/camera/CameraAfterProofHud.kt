@@ -366,7 +366,7 @@ internal fun BoxScope.CameraAfterProofDoneBadge(
             .cameraFrostedBlur(
                 shape = CircleShape,
                 tintColor = Color(0x591B4D32),
-                fallbackColor = Color(0x991B4D32),
+                fallbackColor = Color(0x8A1B4D32),
                 borderColor = Color(0x4D7AE3A8)
             )
             .padding(horizontal = 12.dp),

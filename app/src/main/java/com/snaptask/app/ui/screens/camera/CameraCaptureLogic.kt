@@ -12,42 +12,16 @@ import kotlin.math.roundToInt
 object CameraCaptureLogic {
 
     /**
-     * Máy RAM thấp tắt mờ nền camera trực tiếp nên không cần `getBitmap()`: dùng SurfaceView
-     * (`PERFORMANCE`) để bớt RAM/GPU. Máy thường giữ `TextureView` (`COMPATIBLE`) để lấy mẫu
-     * khung hình 240px cho hiệu ứng mờ nền (frosted blur) trong khung ngắm.
+     * Android 13+ (API 33+) và máy RAM thấp dùng `SurfaceView` (`PERFORMANCE`) để xem trước mượt
+     * tối đa ở 60/120fps mà không cần đọc `Bitmap`; Android 7-12 không RAM thấp dùng `TextureView`
+     * (`COMPATIBLE`) để bo góc 28dp sạch viền.
      */
-    fun previewImplementationMode(isLowRam: Boolean): PreviewView.ImplementationMode =
-        if (isLowRam) PreviewView.ImplementationMode.PERFORMANCE else PreviewView.ImplementationMode.COMPATIBLE
-
-    const val CAMERA_BLUR_MAX_EDGE = 240
-    const val CAMERA_BLUR_FRAME_INTERVAL_NANOS = 40_000_000L
-    const val CAMERA_BLUR_SETTLE_DELAY_MS = 180L
-
-    fun computeCameraBlurFrameSize(
-        viewWidth: Int,
-        viewHeight: Int,
-        maxEdge: Int = CAMERA_BLUR_MAX_EDGE
-    ): Pair<Int, Int>? {
-        if (viewWidth <= 0 || viewHeight <= 0 || maxEdge < 32) return null
-        val largest = maxOf(viewWidth, viewHeight).toFloat()
-        val scale = (maxEdge.toFloat() / largest).coerceAtMost(1f)
-        val outW = (viewWidth * scale).roundToInt().coerceIn(32, maxEdge)
-        val outH = (viewHeight * scale).roundToInt().coerceIn(32, maxEdge)
-        return Pair(outW, outH)
-    }
-
-    fun isLiveBlurSizeCompatible(
-        capturedHostWidth: Int,
-        capturedHostHeight: Int,
-        currentHostWidth: Int,
-        currentHostHeight: Int
-    ): Boolean {
-        if (capturedHostWidth <= 0 || capturedHostHeight <= 0 ||
-            currentHostWidth <= 0 || currentHostHeight <= 0
-        ) return false
-        return abs(capturedHostWidth - currentHostWidth) <= 2 &&
-            abs(capturedHostHeight - currentHostHeight) <= 2
-    }
+    fun previewImplementationMode(isLowRam: Boolean, sdkInt: Int): PreviewView.ImplementationMode =
+        if (isLowRam || sdkInt >= 33) {
+            PreviewView.ImplementationMode.PERFORMANCE
+        } else {
+            PreviewView.ImplementationMode.COMPATIBLE
+        }
 
     const val MAX_INTERACTIVE_ZOOM = 6.0f
     const val FLASH_ANTI_GLARE_EV = -0.5f

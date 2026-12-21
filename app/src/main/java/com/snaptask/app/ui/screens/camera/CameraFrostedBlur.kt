@@ -9,7 +9,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -18,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -26,8 +24,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RenderEffect as ComposeRenderEffect
@@ -44,15 +40,12 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.snaptask.app.ui.components.LiquidGlassSafety
 import com.snaptask.app.ui.components.SnapMotion
 import com.snaptask.app.ui.components.isLowRamHardware
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 
 @Stable
 internal class CameraBlurBackdropState internal constructor(
@@ -75,41 +68,14 @@ internal class CameraBlurBackdropState internal constructor(
     var isSourceAttached: Boolean = false
         internal set
 
+    var isPhotoModeAttached by mutableStateOf(false)
+        internal set
+
     var sourceTick by mutableLongStateOf(0L)
         internal set
 
     var consumerTick by mutableLongStateOf(0L)
         internal set
-
-    var isLiveBlurActive by mutableStateOf(false)
-        internal set
-
-    var isPhotoModeAttached by mutableStateOf(false)
-        internal set
-
-    @Volatile
-    var liveBitmapHostSize: IntSize = IntSize.Zero
-        internal set
-
-    @Volatile
-    var liveBitmap: ImageBitmap? = null
-        internal set
-
-    val hasLiveBitmap: Boolean
-        get() {
-            val bmp = liveBitmap ?: return false
-            val curSize = recordedSize
-            val bmpHost = liveBitmapHostSize
-            return bmp.width > 0 &&
-                bmp.height > 0 &&
-                LiquidGlassSafety.isSafeLayerDimensions(curSize.width, curSize.height) &&
-                CameraCaptureLogic.isLiveBlurSizeCompatible(
-                    bmpHost.width,
-                    bmpHost.height,
-                    curSize.width,
-                    curSize.height
-                )
-        }
 
     val hasPhotoLayer: Boolean
         get() {
@@ -120,34 +86,6 @@ internal class CameraBlurBackdropState internal constructor(
                 !graphicsLayer.isReleased &&
                 LiquidGlassSafety.isSafeLayerDimensions(size.width, size.height)
         }
-
-    val isReady: Boolean
-        get() = hasLiveBitmap || hasPhotoLayer
-
-    fun updateLiveBitmap(bitmap: ImageBitmap?, hostSize: IntSize) {
-        if (bitmap == null || bitmap.width <= 0 || bitmap.height <= 0) {
-            liveBitmap = null
-            liveBitmapHostSize = IntSize.Zero
-            isLiveBlurActive = false
-            return
-        }
-        liveBitmapHostSize = hostSize
-        if (hostSize.width > 0 && hostSize.height > 0 && recordedSize == IntSize.Zero) {
-            recordedSize = hostSize
-        }
-        liveBitmap = bitmap
-        consumerTick++
-    }
-
-    fun clearLiveBitmap() {
-        val hadContent = liveBitmap != null || liveBitmapHostSize != IntSize.Zero || isLiveBlurActive
-        liveBitmap = null
-        liveBitmapHostSize = IntSize.Zero
-        isLiveBlurActive = false
-        if (hadContent) {
-            consumerTick++
-        }
-    }
 
     fun invalidatePhoto() {
         if (isSourceAttached && !graphicsLayer.isReleased) {
@@ -171,110 +109,33 @@ internal fun rememberCameraBlurBackdropState(): CameraBlurBackdropState {
 internal val LocalCameraBlurBackdrop = compositionLocalOf<CameraBlurBackdropState?> { null }
 
 /**
- * Samples compact 240px live camera frames at ~30fps while previewing so viewfinder HUD pills
- * render standard frosted Gaussian blur over live camera video without Liquid Glass refraction.
- */
-@Composable
-internal fun BindLiveCameraBlur(
-    cameraController: CameraXSessionController,
-    backdrop: CameraBlurBackdropState,
-    cameraState: CameraState,
-    hasCameraPermission: Boolean,
-    pauseSampling: Boolean = false
-) {
-    val context = LocalContext.current
-    val isLowRam = remember(context) { isLowRamHardware(context) }
-    val isPreviewReady = cameraState == CameraState.PREVIEWING &&
-        hasCameraPermission &&
-        !pauseSampling &&
-        cameraController.isPreviewStreaming &&
-        !cameraController.isRebinding
-
-    LaunchedEffect(
-        cameraState,
-        hasCameraPermission,
-        pauseSampling,
-        isLowRam,
-        cameraController.cameraSelector,
-        cameraController.isPreviewStreaming,
-        cameraController.isRebinding,
-        cameraController.previewLayoutToken
-    ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            !isLowRam &&
-            isPreviewReady
-        ) {
-            backdrop.isLiveBlurActive = false
-            delay(CameraCaptureLogic.CAMERA_BLUR_SETTLE_DELAY_MS)
-            var lastSampleNanos = 0L
-            while (isActive) {
-                val frameNanos = withFrameNanos { it }
-                if (lastSampleNanos == 0L ||
-                    frameNanos - lastSampleNanos >= CameraCaptureLogic.CAMERA_BLUR_FRAME_INTERVAL_NANOS
-                ) {
-                    val frame = cameraController.captureLiveBlurFrame()
-                    if (frame != null) {
-                        backdrop.updateLiveBitmap(frame.first, frame.second)
-                        backdrop.isLiveBlurActive = true
-                        lastSampleNanos = frameNanos
-                    }
-                }
-            }
-        } else {
-            backdrop.isLiveBlurActive = false
-            if (cameraState != CameraState.PREVIEWING || !hasCameraPermission || pauseSampling) {
-                backdrop.clearLiveBitmap()
-            }
-            if (cameraState == CameraState.CAPTURED) {
-                backdrop.invalidatePhoto()
-            }
-        }
-    }
-}
-
-/**
- * Tracks viewfinder geometry and optionally records static captured photos into [state.graphicsLayer]
- * while keeping live `PreviewView` / `TextureView` hardware surfaces untouched by `GraphicsLayer.record()`.
+ * Records static captured photos into [state.graphicsLayer] on Android 12+ non-low-RAM devices so
+ * HUD badges and caption pills render real frosted Gaussian blur over captured photos with zero
+ * `Bitmap` copies, while staying inactive during live camera preview.
  */
 internal fun Modifier.cameraBlurSource(
     state: CameraBlurBackdropState,
-    livePreviewEnabled: Boolean,
-    photoLayerEnabled: Boolean
+    enabled: Boolean
 ): Modifier = composed {
     val context = LocalContext.current
     val isLowRam = remember(context) { isLowRamHardware(context) }
     val supportsBlur = !isLowRam && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val trackPosition = supportsBlur && (livePreviewEnabled || photoLayerEnabled)
-    val activePhoto = supportsBlur && photoLayerEnabled
-    val currentTrackPosition by rememberUpdatedState(trackPosition)
-    val currentActivePhoto by rememberUpdatedState(activePhoto)
+    val active = supportsBlur && enabled
+    val currentActive by rememberUpdatedState(active)
     val currentState by rememberUpdatedState(state)
 
-    DisposableEffect(state, activePhoto) {
-        state.isSourceAttached = activePhoto
-        state.isPhotoModeAttached = activePhoto
-        if (!activePhoto) {
+    DisposableEffect(state, active) {
+        state.isSourceAttached = active
+        state.isPhotoModeAttached = active
+        if (!active) {
             state.hasValidRecording = false
-            if (!state.hasLiveBitmap) {
-                state.recordedSize = IntSize.Zero
-            }
+            state.recordedSize = IntSize.Zero
         }
         onDispose {
             state.isSourceAttached = false
             state.isPhotoModeAttached = false
             state.hasValidRecording = false
-            if (!state.hasLiveBitmap) {
-                state.recordedSize = IntSize.Zero
-            }
-        }
-    }
-
-    DisposableEffect(state, livePreviewEnabled) {
-        if (!livePreviewEnabled) {
-            state.clearLiveBitmap()
-        }
-        onDispose {
-            state.clearLiveBitmap()
+            state.recordedSize = IntSize.Zero
         }
     }
 
@@ -283,22 +144,20 @@ internal fun Modifier.cameraBlurSource(
     } else {
         this
             .onGloballyPositioned { coords ->
-                if (currentTrackPosition && coords.isAttached) {
+                if (currentActive && coords.isAttached) {
                     currentState.rootOffset = coords.positionInRoot()
                     val newSize = coords.size
                     if (newSize != currentState.recordedSize &&
                         LiquidGlassSafety.isSafeLayerDimensions(newSize.width, newSize.height)
                     ) {
                         currentState.recordedSize = newSize
-                        if (currentActivePhoto) {
-                            currentState.consumerTick++
-                        }
+                        currentState.consumerTick++
                     }
                 }
             }
             .drawWithContent {
                 val st = currentState
-                if (!currentActivePhoto) {
+                if (!currentActive) {
                     st.hasValidRecording = false
                     drawContent()
                     return@drawWithContent
@@ -350,15 +209,17 @@ internal fun Modifier.cameraBlurSource(
 }
 
 /**
- * Standard Gaussian frosted blur overlay for controls inside the camera viewfinder frame
- * (Android 12+ `RenderEffect.createBlurEffect` with clean translucent dark fallback on older or
- * low-RAM hardware; zero Liquid Glass refraction or droplet deformation).
+ * Viewfinder HUD surface modifier:
+ * - Over live camera preview (`LocalCameraBlurBackdrop.current == null`), draws a clean
+ *   hardware-translucent scrim + crisp border with zero bitmap sampling and 0ms latency.
+ * - Over static captured photos (Android 12+ non-low-RAM), applies real `RenderEffect` Gaussian
+ *   blur via Compose `GraphicsLayer` with a smooth 160ms fade-in.
  */
 internal fun Modifier.cameraFrostedBlur(
     shape: Shape,
     tintColor: Color = Color(0x4D141210),
-    fallbackColor: Color = Color(0x8A141210),
-    borderColor: Color = Color(0x36FFFFFF),
+    fallbackColor: Color = Color(0x7A141210),
+    borderColor: Color = Color(0x42FFFFFF),
     blurRadiusDp: Float = 14f,
     useBackdrop: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
@@ -398,13 +259,13 @@ internal fun Modifier.cameraFrostedBlur(
         animationSpec = SnapMotion.PressSpring,
         label = "CameraBlurPressScale"
     )
-    val wantsLiveBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+    val wantsPhotoBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
         useBackdrop &&
         !isLowRam &&
         candidateBackdrop != null &&
-        (candidateBackdrop.isPhotoModeAttached || candidateBackdrop.isLiveBlurActive)
+        candidateBackdrop.isPhotoModeAttached
     val blurRevealAlpha by animateFloatAsState(
-        targetValue = if (wantsLiveBlur) 1f else 0f,
+        targetValue = if (wantsPhotoBlur) 1f else 0f,
         animationSpec = tween(durationMillis = 160),
         label = "CameraBlurRevealAlpha"
     )
@@ -456,7 +317,7 @@ internal fun Modifier.cameraFrostedBlur(
                     activeBackdrop != null &&
                     localSampleLayer != null &&
                     effectHolder != null &&
-                    activeBackdrop.isReady &&
+                    activeBackdrop.hasPhotoLayer &&
                     !localSampleLayer.isReleased &&
                     LiquidGlassSafety.isSafeLayerDimensions(w, h) &&
                     LiquidGlassSafety.isSafeLayerDimensions(bufW, bufH)
@@ -465,35 +326,12 @@ internal fun Modifier.cameraFrostedBlur(
                     val relY = ownRootOffset.y - activeBackdrop.rootOffset.y
 
                     if (relX.isFinite() && relY.isFinite()) {
-                        val canDrawLive = activeBackdrop.hasLiveBitmap
-                        val canDrawPhoto = activeBackdrop.hasPhotoLayer
-                        val liveBmp = activeBackdrop.liveBitmap
-                        val hostSize = activeBackdrop.recordedSize
-                        val hasValidHost = hostSize.width > 0 && hostSize.height > 0
-
                         try {
-                            if (canDrawLive && liveBmp != null && hasValidHost) {
-                                localSampleLayer.record(size = IntSize(bufW, bufH)) {
-                                    drawRect(color = Color(0xFF141210))
-                                    drawImage(
-                                        image = liveBmp,
-                                        dstOffset = IntOffset(
-                                            (-relX + pad).roundToInt(),
-                                            (-relY + pad).roundToInt()
-                                        ),
-                                        dstSize = hostSize,
-                                        filterQuality = FilterQuality.Low
-                                    )
+                            localSampleLayer.record(size = IntSize(bufW, bufH)) {
+                                drawRect(color = Color(0xFF141210))
+                                translate(left = -relX + pad, top = -relY + pad) {
+                                    drawLayer(activeBackdrop.graphicsLayer)
                                 }
-                            } else if (canDrawPhoto) {
-                                localSampleLayer.record(size = IntSize(bufW, bufH)) {
-                                    drawRect(color = Color(0xFF141210))
-                                    translate(left = -relX + pad, top = -relY + pad) {
-                                        drawLayer(activeBackdrop.graphicsLayer)
-                                    }
-                                }
-                            } else {
-                                throw IllegalStateException("No ready camera blur source")
                             }
 
                             val cachedBlur = if (effectHolder.blurPxCached == blurPx && effectHolder.blurEffect != null) {

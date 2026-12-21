@@ -155,14 +155,6 @@ fun CameraCreatorScreen(
         onError = showCameraError
     )
 
-    BindLiveCameraBlur(
-        cameraController = cameraController,
-        backdrop = viewfinderBackdrop,
-        cameraState = cameraState,
-        hasCameraPermission = hasCameraPermission,
-        pauseSampling = showReminderPicker || showQuickNoteSheet || showFolderPicker || showPriorityPicker || showRepeatPicker
-    )
-
     val isBusy = cameraController.isCapturing || isCompressingGallery
 
     val nowMillis = rememberLifecycleTickerMillis(intervalMs = 60_000L)
@@ -596,15 +588,13 @@ internal fun CameraCreatorViewfinderFrame(
                 shape = viewfinderShape
             )
     ) {
-        val enableLiveCameraBlur = cameraState == CameraState.PREVIEWING && hasCameraPermission
         val enablePhotoBackdrop = cameraState == CameraState.CAPTURED
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .cameraBlurSource(
                     state = viewfinderBackdrop,
-                    livePreviewEnabled = enableLiveCameraBlur,
-                    photoLayerEnabled = enablePhotoBackdrop
+                    enabled = enablePhotoBackdrop
                 )
         ) {
             if (cameraState == CameraState.PREVIEWING) {
@@ -665,9 +655,8 @@ internal fun CameraCreatorViewfinderFrame(
             )
         }
 
-        val provideBackdrop = enableLiveCameraBlur || enablePhotoBackdrop
         CompositionLocalProvider(
-            LocalCameraBlurBackdrop provides if (provideBackdrop) viewfinderBackdrop else null
+            LocalCameraBlurBackdrop provides if (enablePhotoBackdrop) viewfinderBackdrop else null
         ) {
             if (cameraState == CameraState.PREVIEWING) {
                 if (hasCameraPermission) {

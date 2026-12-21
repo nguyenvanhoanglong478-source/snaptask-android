@@ -1,5 +1,6 @@
 package com.snaptask.app.ui.screens.camera
 
+import android.os.Build
 import android.view.View
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.animateColorAsState
@@ -54,9 +55,9 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Raw live CameraX TextureView + tap-to-focus & pinch-to-zoom gesture surface.
- * Designed to sit inside [cameraBlurSource] so floating viewfinder HUD controls render crisp
- * frosted Gaussian blur over live camera video.
+ * Live hardware CameraX preview + tap-to-focus & pinch-to-zoom gesture surface.
+ * Uses hardware `SurfaceView` on Android 13+ / low-RAM devices so live camera video shines directly
+ * through translucent HUD pills with zero bitmap sampling and zero frame latency.
  */
 @Composable
 fun CameraLivePreviewSurface(
@@ -79,7 +80,10 @@ fun CameraLivePreviewSurface(
                 }
             }
             PreviewView(ctx).apply {
-                implementationMode = CameraCaptureLogic.previewImplementationMode(isLowRamDevice)
+                implementationMode = CameraCaptureLogic.previewImplementationMode(
+                    isLowRamDevice,
+                    Build.VERSION.SDK_INT
+                )
                 scaleType = PreviewView.ScaleType.FILL_CENTER
                 addOnLayoutChangeListener(layoutListener)
             }.also { pv ->
@@ -99,7 +103,6 @@ fun CameraLivePreviewSurface(
         },
         onRelease = { pv ->
             if (controller.previewView === pv) {
-                controller.isPreviewStreaming = false
                 controller.previewView = null
             }
         },
@@ -239,7 +242,8 @@ fun CameraFocusReticleOverlay(
 }
 
 /**
- * Compact frosted blur HUD pair for quick Zoom (1× / 2×) and anti-glare Exposure Compensation (EV).
+ * Compact HUD pair for quick Zoom (1× / 2×) and anti-glare Exposure Compensation (EV),
+ * rendering directly over the live camera preview with zero bitmap copy overhead.
  */
 @Composable
 fun CameraLensControlPills(
@@ -297,8 +301,8 @@ fun CameraLensControlPills(
                     .cameraFrostedBlur(
                         shape = CircleShape,
                         tintColor = if (evActive) colors.flash.copy(alpha = 0.72f) else Color(0x4D141210),
-                        fallbackColor = if (evActive) colors.flash.copy(alpha = 0.88f) else Color(0x8A141210),
-                        borderColor = if (evActive) Color(0x55FFFFFF) else Color(0x36FFFFFF),
+                        fallbackColor = if (evActive) colors.flash.copy(alpha = 0.82f) else Color(0x7A141210),
+                        borderColor = if (evActive) Color(0x55FFFFFF) else Color(0x42FFFFFF),
                         interactionSource = evInteraction,
                         pressedScale = 0.92f
                     )

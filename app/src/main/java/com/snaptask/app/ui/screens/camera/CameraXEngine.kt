@@ -1,16 +1,8 @@
 package com.snaptask.app.ui.screens.camera
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color as AndroidColor
-import android.graphics.Matrix
-import android.graphics.Paint
 import android.util.Size as AndroidSize
 import android.view.Surface
-import android.view.TextureView
-import android.view.View
-import android.view.ViewGroup
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraControl
 import androidx.camera.core.CameraSelector
@@ -37,12 +29,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.compose.ui.unit.IntSize
 import androidx.core.content.ContextCompat
 import com.google.common.util.concurrent.ListenableFuture
 import com.snaptask.app.R
@@ -91,10 +79,6 @@ class CameraXSessionController internal constructor(
         internal set
     var imageCapture by mutableStateOf<ImageCapture?>(null)
         internal set
-    var isPreviewStreaming by mutableStateOf(false)
-        internal set
-    var isRebinding by mutableStateOf(false)
-        internal set
 
     var cameraSelector by mutableStateOf(CameraSelector.DEFAULT_BACK_CAMERA)
         internal set
@@ -132,111 +116,8 @@ class CameraXSessionController internal constructor(
     @Volatile
     internal var isDisposed: Boolean = false
 
-    private var cachedPreviewViewRef: PreviewView? = null
-    internal var cachedTextureView: TextureView? = null
-    private var rawBlurBuffer: Bitmap? = null
-    private var liveBackdropBufferA: Bitmap? = null
-    private var liveBackdropBufferB: Bitmap? = null
-    private var liveImageBitmapA: ImageBitmap? = null
-    private var liveImageBitmapB: ImageBitmap? = null
-    private var liveCanvasA: Canvas? = null
-    private var liveCanvasB: Canvas? = null
-    private var liveBackdropUseA: Boolean = true
-    private val blurDrawMatrix = Matrix()
-    private val blurSamplePaint = Paint(Paint.FILTER_BITMAP_FLAG)
-
     val isFrontCamera: Boolean
         get() = cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA
-
-    /**
-     * Captures a transform-exact 240px live preview frame aligned to [PreviewView] bounds (respecting
-     * aspect crop, rotation, and sensor mirror via `TextureView` View matrix) using preallocated
-     * ping-pong buffers without touching full-resolution bitmaps on the Main Thread.
-     */
-    fun captureLiveBlurFrame(): Pair<ImageBitmap, IntSize>? {
-        if (isDisposed || isCapturing || isRebinding || !isPreviewStreaming) return null
-        val pv = previewView ?: return null
-        if (!pv.isAttachedToWindow || !pv.isShown) return null
-        val vw = pv.width
-        val vh = pv.height
-        val outDims = CameraCaptureLogic.computeCameraBlurFrameSize(vw, vh) ?: return null
-        val (outW, outH) = outDims
-
-        return runCatching {
-            if (cachedPreviewViewRef !== pv || cachedTextureView?.isAttachedToWindow != true) {
-                cachedPreviewViewRef = pv
-                cachedTextureView = findTextureView(pv)
-            }
-            val texView = cachedTextureView
-            if (texView == null || !texView.isAvailable || texView.width <= 0 || texView.height <= 0) {
-                return@runCatching null
-            }
-            val rawDims = CameraCaptureLogic.computeCameraBlurFrameSize(texView.width, texView.height)
-                ?: return@runCatching null
-            val (rawW, rawH) = rawDims
-            var rawReuse = rawBlurBuffer
-            if (rawReuse == null || rawReuse.isRecycled || rawReuse.width != rawW || rawReuse.height != rawH) {
-                rawReuse = Bitmap.createBitmap(rawW, rawH, Bitmap.Config.ARGB_8888)
-                rawBlurBuffer = rawReuse
-            }
-            val grabbed = texView.getBitmap(rawReuse) ?: return@runCatching null
-
-            val useA = liveBackdropUseA
-            liveBackdropUseA = !useA
-            var reuse = if (useA) liveBackdropBufferA else liveBackdropBufferB
-            var imageWrapper = if (useA) liveImageBitmapA else liveImageBitmapB
-            var canvas = if (useA) liveCanvasA else liveCanvasB
-            if (reuse == null || reuse.isRecycled || reuse.width != outW || reuse.height != outH ||
-                imageWrapper == null || canvas == null
-            ) {
-                reuse = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
-                imageWrapper = reuse.asImageBitmap()
-                canvas = Canvas(reuse)
-                if (useA) {
-                    liveBackdropBufferA = reuse
-                    liveImageBitmapA = imageWrapper
-                    liveCanvasA = canvas
-                } else {
-                    liveBackdropBufferB = reuse
-                    liveImageBitmapB = imageWrapper
-                    liveCanvasB = canvas
-                }
-            }
-
-            blurDrawMatrix.reset()
-            blurDrawMatrix.postScale(
-                texView.width.toFloat() / grabbed.width.toFloat(),
-                texView.height.toFloat() / grabbed.height.toFloat()
-            )
-            var current: View = texView
-            var depth = 0
-            while (current !== pv && depth < 6) {
-                blurDrawMatrix.postConcat(current.matrix)
-                blurDrawMatrix.postTranslate(current.left.toFloat(), current.top.toFloat())
-                val parent = current.parent as? View ?: break
-                current = parent
-                depth++
-            }
-            blurDrawMatrix.postScale(
-                outW.toFloat() / vw.toFloat(),
-                outH.toFloat() / vh.toFloat()
-            )
-            canvas.drawColor(AndroidColor.rgb(0x14, 0x12, 0x10))
-            canvas.drawBitmap(grabbed, blurDrawMatrix, blurSamplePaint)
-            Pair(imageWrapper, IntSize(vw, vh))
-        }.getOrNull()
-    }
-
-    private fun findTextureView(view: View): TextureView? {
-        if (view is TextureView) return view
-        if (view is ViewGroup) {
-            for (i in 0 until view.childCount) {
-                val found = findTextureView(view.getChildAt(i))
-                if (found != null) return found
-            }
-        }
-        return null
-    }
 
     fun cycleFlashMode() {
         if (!hasFlashUnit) {
@@ -251,9 +132,6 @@ class CameraXSessionController internal constructor(
         runCatching { boundCamera?.cameraControl?.enableTorch(false) }
         focusIndicator = null
         exposureIndex = 0
-        isRebinding = true
-        isPreviewStreaming = false
-        cachedTextureView = null
         cameraSelector = if (cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA) {
             CameraSelector.DEFAULT_FRONT_CAMERA
         } else {
@@ -655,18 +533,7 @@ class CameraXSessionController internal constructor(
         boundCamera = null
         previewUseCase = null
         imageCapture = null
-        isPreviewStreaming = false
-        isRebinding = false
         focusIndicator = null
-        cachedPreviewViewRef = null
-        cachedTextureView = null
-        rawBlurBuffer = null
-        liveBackdropBufferA = null
-        liveBackdropBufferB = null
-        liveImageBitmapA = null
-        liveImageBitmapB = null
-        liveCanvasA = null
-        liveCanvasB = null
     }
 }
 
@@ -714,22 +581,6 @@ fun rememberCameraXSessionController(
     val pv = controller.previewView
     val layoutReady = pv != null && pv.width > 0 && pv.height > 0 && controller.previewLayoutToken > 0
 
-    DisposableEffect(pv) {
-        if (pv == null) {
-            controller.isPreviewStreaming = false
-            onDispose {}
-        } else {
-            val streamObserver = Observer<PreviewView.StreamState> { state ->
-                controller.isPreviewStreaming = (state == PreviewView.StreamState.STREAMING)
-            }
-            pv.previewStreamState.observeForever(streamObserver)
-            onDispose {
-                pv.previewStreamState.removeObserver(streamObserver)
-                controller.isPreviewStreaming = false
-            }
-        }
-    }
-
     LaunchedEffect(controller.previewLayoutToken, pv) {
         if (pv != null) {
             controller.syncTargetRotation()
@@ -752,7 +603,6 @@ fun rememberCameraXSessionController(
         val activeView = pv ?: return@LaunchedEffect
         if (activeView.width <= 0 || activeView.height <= 0) return@LaunchedEffect
 
-        controller.isRebinding = true
         try {
             val requestedSelector = controller.cameraSelector
             val resolvedSelector = when {
@@ -796,7 +646,6 @@ fun rememberCameraXSessionController(
             runCatching { activeView.viewPort }.getOrNull()?.let { useCaseGroupBuilder.setViewPort(it) }
 
             provider.unbindAll()
-            controller.cachedTextureView = null
             val cam = provider.bindToLifecycle(
                 lifecycleOwner,
                 resolvedSelector,
@@ -862,8 +711,6 @@ fun rememberCameraXSessionController(
             if (!controller.isDisposed) {
                 currentOnError(context.getString(R.string.cam_err_bind_lens))
             }
-        } finally {
-            controller.isRebinding = false
         }
     }
 
