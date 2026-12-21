@@ -5,23 +5,18 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RenderEffect as ComposeRenderEffect
 import androidx.compose.ui.graphics.asComposeRenderEffect
-import kotlin.math.min
 
 /**
  * iPhone-style AGSL Liquid Glass optical shader (Android 13+ / API 33+).
  *
- * Key optical behaviors matching the approved interactive prototype (30px bend / 28% rim band):
+ * Key optical behaviors:
  * 1. Calm, crystal-clear glass center (~1.6% subtle convex magnification) so labels stay crisp.
  * 2. Snell-style light bending concentrated tightly along the curved outer meniscus lip,
- *    automatically size-clamped (`min(refractionPx, minDim * 0.28)`) so tiny camera pills never tear.
+ *    automatically size-clamped (`min(refractionPx, minDim * 0.28)`).
  * 3. Subtle chromatic RGB dispersion strictly on the curved perimeter + inner caustic gleam +
  *    whisper-thin Fresnel rim catchlight.
- * 4. Fingertip-centered radial liquid ripple & luminous bloom during water-droplet presses.
  */
 private const val LIQUID_GLASS_AGSL_SHADER = """
     uniform shader backdrop;
@@ -39,7 +34,6 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
     uniform float rimStrength;
     uniform float edgeShadowStrength;
     uniform float isDark;
-    uniform float rimAaEnabled;
 
     float sdRoundedBox(float2 p, float2 halfBox, float r) {
         float2 q = abs(p) - halfBox + float2(r);
@@ -81,62 +75,16 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         float safeRefract = min(refractionPx, minDim * 0.28);
 
         float2 refractShift = -normal * (safeRefract * meniscusBend);
-        // Keep 0-blur glass interior 1:1 pixel-aligned (no sub-pixel bilinear softening from centerMag)
-        float centerMagStrength = rimAaEnabled > 0.5 ? 0.0 : 0.016;
-        float2 centerMag = -p * (centerMagStrength * (1.0 - rimCurve));
+        float2 centerMag = -p * (0.016 * (1.0 - rimCurve));
         float2 samplePos = clamp(fragCoord + refractShift + centerMag, minCoord, maxCoord);
 
         // Edge-only prismatic RGB chromatic dispersion along curved rim lip.
-        // For 0-blur glass (rimAaEnabled > 0.5), apply tight 4-tap Rotated Grid SS (RGSS)
-        // strictly along the outer curved perimeter (rimCurve > 0.22) so the interior and mid-rim
-        // stay 1-tap razor-sharp while outer rim compression stays free of jaggies.
         float safeDisp = min(dispersionPx, safeRefract * 0.16);
         float dispMag = safeDisp * pow(domeAngle, 2.75);
         float2 dispVec = normal * dispMag;
 
         float3 refracted;
-        if (rimAaEnabled > 0.5 && rimCurve > 0.22) {
-            float aaRamp = smoothstep(0.22, 0.48, rimCurve);
-            float2 tangent = float2(-normal.y, normal.x);
-            float rimCompress = safeRefract / max(rimBand, 1.0);
-            float stepN = clamp(0.45 + rimCompress * 1.25 * rimCurve, 0.45, 1.75) * aaRamp;
-            float stepT = mix(0.40, 0.80, rimCurve) * aaRamp;
-
-            float2 o0 = tangent * (-0.375 * stepT) + normal * (-0.125 * stepN);
-            float2 o1 = tangent * ( 0.125 * stepT) + normal * (-0.375 * stepN);
-            float2 o2 = tangent * ( 0.375 * stepT) + normal * ( 0.125 * stepN);
-            float2 o3 = tangent * (-0.125 * stepT) + normal * ( 0.375 * stepN);
-
-            if (dispMag > 0.15) {
-                float2 rPos = samplePos + dispVec;
-                float2 bPos = samplePos - dispVec;
-                float rCh = (
-                    float(backdrop.eval(clamp(rPos + o0, minCoord, maxCoord)).r) +
-                    float(backdrop.eval(clamp(rPos + o1, minCoord, maxCoord)).r) +
-                    float(backdrop.eval(clamp(rPos + o2, minCoord, maxCoord)).r) +
-                    float(backdrop.eval(clamp(rPos + o3, minCoord, maxCoord)).r)
-                ) * 0.25;
-                float gCh = (
-                    float(backdrop.eval(clamp(samplePos + o0, minCoord, maxCoord)).g) +
-                    float(backdrop.eval(clamp(samplePos + o1, minCoord, maxCoord)).g) +
-                    float(backdrop.eval(clamp(samplePos + o2, minCoord, maxCoord)).g) +
-                    float(backdrop.eval(clamp(samplePos + o3, minCoord, maxCoord)).g)
-                ) * 0.25;
-                float bCh = (
-                    float(backdrop.eval(clamp(bPos + o0, minCoord, maxCoord)).b) +
-                    float(backdrop.eval(clamp(bPos + o1, minCoord, maxCoord)).b) +
-                    float(backdrop.eval(clamp(bPos + o2, minCoord, maxCoord)).b) +
-                    float(backdrop.eval(clamp(bPos + o3, minCoord, maxCoord)).b)
-                ) * 0.25;
-                refracted = float3(rCh, gCh, bCh);
-            } else {
-                float3 c0 = float3(backdrop.eval(clamp(samplePos + o0, minCoord, maxCoord)).rgb);
-                float3 c1 = float3(backdrop.eval(clamp(samplePos + o1, minCoord, maxCoord)).rgb);
-                float3 c2 = float3(backdrop.eval(clamp(samplePos + o2, minCoord, maxCoord)).rgb);
-                float3 c3 = float3(backdrop.eval(clamp(samplePos + o3, minCoord, maxCoord)).rgb);
-                refracted = (c0 + c1 + c2 + c3) * 0.25;
-            }
-        } else if (dispMag > 0.15) {
+        if (dispMag > 0.15) {
             float rCh = float(backdrop.eval(clamp(samplePos + dispVec, minCoord, maxCoord)).r);
             float gCh = float(backdrop.eval(samplePos).g);
             float bCh = float(backdrop.eval(clamp(samplePos - dispVec, minCoord, maxCoord)).b);
@@ -243,10 +191,6 @@ internal fun createImmutableAgslLiquidGlassEffect(
     shader.setFloatUniform("rimStrength", spec.rimStrength)
     shader.setFloatUniform("edgeShadowStrength", spec.edgeShadowStrength)
     shader.setFloatUniform("isDark", if (isDark) 1f else 0f)
-    shader.setFloatUniform(
-        "rimAaEnabled",
-        if (LiquidGlassSafety.needsRimAntialiasing(blurPx)) 1f else 0f
-    )
 
     val refractionEffect = AndroidRenderEffect.createRuntimeShaderEffect(shader, "backdrop")
     if (!LiquidGlassSafety.needsBlur(blurPx)) {

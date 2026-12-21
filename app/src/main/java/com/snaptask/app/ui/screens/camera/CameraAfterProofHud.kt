@@ -193,12 +193,10 @@ internal fun BoxScope.CameraAfterProofFlashBadge(
                 .align(Alignment.TopEnd)
                 .padding(14.dp)
                 .height(28.dp)
-                .liquidGlass(
+                .cameraFrostedBlur(
                     shape = CircleShape,
-                    tone = GlassTone.CameraOverlay,
                     interactionSource = flashBadgeInteraction,
-                    pressedScale = 0.94f,
-                    useBackdrop = true
+                    pressedScale = 0.94f
                 )
                 .clickable(
                     interactionSource = flashBadgeInteraction,
@@ -273,7 +271,7 @@ internal fun BoxScope.CameraGhostBeforeThumbnail(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 5.dp)
-                        .liquidGlass(shape = CircleShape, tone = GlassTone.CameraOverlay)
+                        .cameraFrostedBlur(shape = CircleShape, useBackdrop = false)
                         .padding(horizontal = 7.dp, vertical = 2.dp)
                 ) {
                     Text(
@@ -289,7 +287,7 @@ internal fun BoxScope.CameraGhostBeforeThumbnail(
             if (cameraState == CameraState.PREVIEWING) {
                 Box(
                     modifier = Modifier
-                        .liquidGlass(shape = CircleShape, tone = GlassTone.CameraOverlay)
+                        .cameraFrostedBlur(shape = CircleShape)
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
@@ -365,7 +363,12 @@ internal fun BoxScope.CameraAfterProofDoneBadge(
             .align(Alignment.TopEnd)
             .padding(14.dp)
             .height(28.dp)
-            .liquidGlass(shape = CircleShape, tone = GlassTone.Success, useBackdrop = true)
+            .cameraFrostedBlur(
+                shape = CircleShape,
+                tintColor = Color(0x591B4D32),
+                fallbackColor = Color(0x991B4D32),
+                borderColor = Color(0x4D7AE3A8)
+            )
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -392,11 +395,7 @@ internal fun BoxScope.CameraAfterProofCaptionPill(
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 14.dp)
-            .liquidGlass(
-                shape = RoundedCornerShape(22.dp),
-                tone = GlassTone.CameraOverlay,
-                useBackdrop = true
-            )
+            .cameraFrostedBlur(shape = RoundedCornerShape(22.dp))
             .padding(horizontal = 16.dp, vertical = 13.dp)
     ) {
         if (completionCaption.isEmpty()) {

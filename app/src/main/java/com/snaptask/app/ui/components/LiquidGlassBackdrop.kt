@@ -15,8 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -60,25 +58,8 @@ class LiquidGlassBackdropState internal constructor(
     var isSourceAttached: Boolean = false
         internal set
 
-    /**
-     * Crash-proof high-clarity live camera frame snapshot sampled via TextureView.getBitmap(),
-     * allowing real-time AGSL rim refraction over live camera video without recording AndroidView
-     * into a Compose GraphicsLayer.
-     */
-    var liveBitmap by mutableStateOf<ImageBitmap?>(null)
-        internal set
-
     @Volatile
     internal var isRecording: Boolean = false
-
-    val hasLiveBitmap: Boolean
-        get() {
-            val bmp = liveBitmap ?: return false
-            val size = recordedSize
-            return bmp.width > 0 &&
-                bmp.height > 0 &&
-                LiquidGlassSafety.isSafeLayerDimensions(size.width, size.height)
-        }
 
     val hasGraphicsLayerBackdrop: Boolean
         get() {
@@ -91,32 +72,13 @@ class LiquidGlassBackdropState internal constructor(
         }
 
     val isReady: Boolean
-        get() = hasLiveBitmap || hasGraphicsLayerBackdrop
+        get() = hasGraphicsLayerBackdrop
 
     fun invalidateFrame() {
         if (isSourceAttached && !graphicsLayer.isReleased) {
             sourceTick++
         }
         consumerTick++
-    }
-
-    fun updateLiveBitmap(bitmap: ImageBitmap?, hostSize: IntSize) {
-        if (bitmap == null || bitmap.width <= 0 || bitmap.height <= 0) {
-            liveBitmap = null
-            return
-        }
-        if (hostSize.width > 0 && hostSize.height > 0 && recordedSize != hostSize) {
-            recordedSize = hostSize
-        }
-        liveBitmap = bitmap
-        consumerTick++
-    }
-
-    fun clearLiveBitmap() {
-        if (liveBitmap != null) {
-            liveBitmap = null
-            consumerTick++
-        }
     }
 }
 
@@ -128,41 +90,6 @@ fun rememberLiquidGlassBackdropState(): LiquidGlassBackdropState {
 
 val LocalLiquidGlassBackdrop = compositionLocalOf<LiquidGlassBackdropState?> { null }
 val LocalBackdropInvalidator = compositionLocalOf<(() -> Unit)?> { null }
-
-/**
- * Tracks root coordinates and size of a live camera viewfinder host WITHOUT wrapping the child
- * AndroidView/TextureView in GraphicsLayer.record(). Pair with [LiquidGlassBackdropState.updateLiveBitmap].
- */
-fun Modifier.liquidGlassLiveBitmapHost(
-    state: LiquidGlassBackdropState,
-    enabled: Boolean = true
-): Modifier = composed {
-    val context = LocalContext.current
-    val isLowRam = remember(context) { isLowRamHardware(context) }
-    val active = enabled && !isLowRam && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-    DisposableEffect(state, active) {
-        if (!active) {
-            state.clearLiveBitmap()
-        }
-        onDispose {
-            state.clearLiveBitmap()
-        }
-    }
-
-    if (!active) {
-        this
-    } else {
-        this.onGloballyPositioned { coords ->
-            if (coords.isAttached) {
-                state.rootOffset = coords.positionInRoot()
-                if (coords.size.width > 0 && coords.size.height > 0 && state.recordedSize != coords.size) {
-                    state.recordedSize = coords.size
-                }
-            }
-        }
-    }
-}
 
 /**
  * Marks a pure-Compose background layer as the live optical source for sibling [liquidGlass]
@@ -183,16 +110,12 @@ fun Modifier.liquidGlassBackdropSource(
         state.isSourceAttached = active
         if (!active) {
             state.hasValidRecording = false
-            if (!state.hasLiveBitmap) {
-                state.recordedSize = IntSize.Zero
-            }
+            state.recordedSize = IntSize.Zero
         }
         onDispose {
             state.isSourceAttached = false
             state.hasValidRecording = false
-            if (!state.hasLiveBitmap) {
-                state.recordedSize = IntSize.Zero
-            }
+            state.recordedSize = IntSize.Zero
         }
     }
 

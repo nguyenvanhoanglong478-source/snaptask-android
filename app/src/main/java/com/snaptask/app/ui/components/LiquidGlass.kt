@@ -1,7 +1,6 @@
 package com.snaptask.app.ui.components
 
 import android.graphics.RenderEffect as AndroidRenderEffect
-import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.compose.animation.core.Animatable
@@ -25,7 +24,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -36,7 +34,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -44,7 +41,6 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.snaptask.app.ui.theme.snapColors
@@ -108,11 +104,10 @@ private fun DrawScope.drawFallbackCrystalGlass(
 
 /**
  * Renders an iPhone-style optical Liquid Glass surface with rim-focused light bending,
- * razor-delicate Fresnel highlights, and smooth water-droplet touch physics (`dampingRatio = 0.62`).
+ * razor-delicate Fresnel highlights, and smooth water-droplet touch physics.
  *
- * Supports both pure-Compose [GraphicsLayer] backdrops (dock, static photos, Before/After cards)
- * and crisp 440px downsampled `TextureView` live bitmap backdrops (live camera viewfinder) without
- * ever recording an `AndroidView` inside a Compose `GraphicsLayer`.
+ * Supports pure-Compose `GraphicsLayer` backdrops (dock over scrollable tabs) with a crystal
+ * fallback when `useBackdrop = false`, on Android < 12, or on low-RAM devices.
  */
 fun Modifier.liquidGlass(
     shape: Shape,
@@ -340,35 +335,13 @@ fun Modifier.liquidGlass(
                     val relX = ownRootOffset.x - activeBackdrop.rootOffset.x
                     val relY = ownRootOffset.y - activeBackdrop.rootOffset.y
 
-                    if (relX.isFinite() && relY.isFinite()) {
-                        val liveBmp = activeBackdrop.liveBitmap
-                        val hostSize = activeBackdrop.recordedSize
-                        val hasValidHost = hostSize.width > 0 && hostSize.height > 0
-
+                    if (relX.isFinite() && relY.isFinite() && activeBackdrop.hasGraphicsLayerBackdrop) {
                         try {
-                            if (liveBmp != null && liveBmp.width > 0 && liveBmp.height > 0 && hasValidHost) {
-                                localSampleLayer.record(size = IntSize(bufW, bufH)) {
-                                   // Bilinear + mipmap (FilterQuality.Medium) keeps 0-blur 480px live
-                                    // camera refraction clean without 16-tap bicubic (High) GPU stalls.
-                                    drawImage(
-                                        image = liveBmp,
-                                        dstOffset = IntOffset(
-                                            (-relX + pad).roundToInt(),
-                                            (-relY + pad).roundToInt()
-                                        ),
-                                        dstSize = hostSize,
-                                        filterQuality = FilterQuality.Medium
-                                    )
+                            localSampleLayer.record(size = IntSize(bufW, bufH)) {
+                                drawRect(color = activeBackdropBg)
+                                translate(left = -relX + pad, top = -relY + pad) {
+                                    drawLayer(activeBackdrop.graphicsLayer)
                                 }
-                            } else if (activeBackdrop.hasGraphicsLayerBackdrop) {
-                                localSampleLayer.record(size = IntSize(bufW, bufH)) {
-                                    drawRect(color = activeBackdropBg)
-                                    translate(left = -relX + pad, top = -relY + pad) {
-                                        drawLayer(activeBackdrop.graphicsLayer)
-                                    }
-                                }
-                            } else {
-                                throw IllegalStateException("No ready backdrop source")
                             }
 
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

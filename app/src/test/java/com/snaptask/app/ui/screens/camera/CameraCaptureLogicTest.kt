@@ -4,6 +4,7 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.view.PreviewView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -189,5 +190,17 @@ class CameraCaptureLogicTest {
             PreviewView.ImplementationMode.COMPATIBLE,
             CameraCaptureLogic.previewImplementationMode(isLowRam = false)
         )
+    }
+
+    @Test
+    fun computeCameraBlurFrameSize_scalesToCompact240pxAndRejectsInvalidDims() {
+        assertEquals(240, CameraCaptureLogic.CAMERA_BLUR_MAX_EDGE)
+        assertNull(CameraCaptureLogic.computeCameraBlurFrameSize(0, 1000))
+        assertNull(CameraCaptureLogic.computeCameraBlurFrameSize(1000, -10))
+        assertNull(CameraCaptureLogic.computeCameraBlurFrameSize(1000, 1000, maxEdge = 16))
+
+        assertEquals(Pair(180, 240), CameraCaptureLogic.computeCameraBlurFrameSize(1080, 1440))
+        assertEquals(Pair(240, 120), CameraCaptureLogic.computeCameraBlurFrameSize(1600, 800))
+        assertEquals(Pair(120, 160), CameraCaptureLogic.computeCameraBlurFrameSize(120, 160))
     }
 }

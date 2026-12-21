@@ -1,6 +1,5 @@
 package com.snaptask.app.ui.screens.camera
 
-import android.view.TextureView
 import android.view.View
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.animateColorAsState
@@ -28,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -49,9 +47,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.snaptask.app.ui.components.GlassTone
 import com.snaptask.app.ui.components.isLowRamHardware
-import com.snaptask.app.ui.components.liquidGlass
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
 import kotlin.math.abs
@@ -59,8 +55,8 @@ import kotlin.math.roundToInt
 
 /**
  * Raw live CameraX TextureView + tap-to-focus & pinch-to-zoom gesture surface.
- * Designed to live inside [liquidGlassBackdropSource] so floating sibling Liquid Glass
- * HUD controls blur and refract the live camera stream in real time.
+ * Designed to sit inside [cameraBlurSource] so floating viewfinder HUD controls render crisp
+ * frosted Gaussian blur over live camera video.
  */
 @Composable
 fun CameraLivePreviewSurface(
@@ -237,13 +233,14 @@ fun CameraFocusReticleOverlay(
 }
 
 /**
- * Compact Liquid Glass HUD pair for quick Zoom (1× / 2×) and anti-glare Exposure Compensation (EV).
+ * Compact frosted blur HUD pair for quick Zoom (1× / 2×) and anti-glare Exposure Compensation (EV).
  */
 @Composable
 fun CameraLensControlPills(
     controller: CameraXSessionController,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.snapColors
     val haptic = LocalHapticFeedback.current
     val showZoom = controller.maxZoomRatio > 1.05f
     val showEv = controller.isExposureSupported
@@ -259,12 +256,10 @@ fun CameraLensControlPills(
             Box(
                 modifier = Modifier
                     .height(32.dp)
-                    .liquidGlass(
+                    .cameraFrostedBlur(
                         shape = CircleShape,
-                        tone = GlassTone.CameraOverlay,
                         interactionSource = zoomInteraction,
-                        pressedScale = 0.92f,
-                        useBackdrop = true
+                        pressedScale = 0.92f
                     )
                     .clickable(
                         interactionSource = zoomInteraction,
@@ -293,12 +288,13 @@ fun CameraLensControlPills(
             Row(
                 modifier = Modifier
                     .height(32.dp)
-                    .liquidGlass(
+                    .cameraFrostedBlur(
                         shape = CircleShape,
-                        tone = if (evActive) GlassTone.Accent else GlassTone.CameraOverlay,
+                        tintColor = if (evActive) colors.flash.copy(alpha = 0.72f) else Color(0x4D141210),
+                        fallbackColor = if (evActive) colors.flash.copy(alpha = 0.88f) else Color(0x8A141210),
+                        borderColor = if (evActive) Color(0x55FFFFFF) else Color(0x36FFFFFF),
                         interactionSource = evInteraction,
-                        pressedScale = 0.92f,
-                        useBackdrop = true
+                        pressedScale = 0.92f
                     )
                     .clickable(
                         interactionSource = evInteraction,

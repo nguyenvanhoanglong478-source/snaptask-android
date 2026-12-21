@@ -1,9 +1,7 @@
 package com.snaptask.app.ui.screens.camera
 
-import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
-import android.os.Build
 import android.util.Size as AndroidSize
 import android.view.Surface
 import android.view.TextureView
@@ -22,8 +20,6 @@ import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +41,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.core.content.ContextCompat
 import com.google.common.util.concurrent.ListenableFuture
 import com.snaptask.app.R
-import com.snaptask.app.ui.components.LiquidGlassSafety
 import com.snaptask.app.util.FileUtils
 import com.snaptask.app.util.ImageCompressor
 import java.io.File
@@ -134,35 +129,21 @@ class CameraXSessionController internal constructor(
     private var liveImageBitmapB: ImageBitmap? = null
     private var liveBackdropUseA: Boolean = true
 
-    private val liveBackdropMaxEdge: Int by lazy {
-        val totalRamBytes = runCatching {
-            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-            val memInfo = ActivityManager.MemoryInfo()
-            am?.getMemoryInfo(memInfo)
-            memInfo.totalMem
-        }.getOrDefault(0L)
-        LiquidGlassSafety.resolveLiveBackdropMaxEdge(totalRamBytes, Build.VERSION.SDK_INT)
-    }
-
     val isFrontCamera: Boolean
         get() = cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA
 
     /**
-     * Captures a live frame directly from PreviewView's cached TextureView using two reusable
-     * ping-pong Bitmaps & ImageBitmap wrappers (zero per-frame allocations and zero view-tree
-     * traversal) for smooth 30fps VSync-paced AGSL Liquid Glass refraction.
+     * Captures a compact 240px live frame directly from PreviewView's cached TextureView using two
+     * reusable ping-pong Bitmaps & ImageBitmap wrappers for standard frosted blur overlays inside
+     * the viewfinder without wrapping AndroidView in a Compose GraphicsLayer.
      */
-    fun captureLiveBackdropFrame(): Pair<ImageBitmap, IntSize>? {
+    fun captureLiveBlurFrame(): Pair<ImageBitmap, IntSize>? {
         if (isDisposed || isCapturing) return null
         val pv = previewView ?: return null
         if (!pv.isAttachedToWindow || !pv.isShown) return null
         val vw = pv.width
         val vh = pv.height
-        val targetDims = LiquidGlassSafety.computeLiveBackdropSize(
-            vw,
-            vh,
-            maxEdge = liveBackdropMaxEdge
-        ) ?: return null
+        val targetDims = CameraCaptureLogic.computeCameraBlurFrameSize(vw, vh) ?: return null
         val (outW, outH) = targetDims
 
         return runCatching {

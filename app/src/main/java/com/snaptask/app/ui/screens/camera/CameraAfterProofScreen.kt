@@ -3,7 +3,6 @@ package com.snaptask.app.ui.screens.camera
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,14 +37,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -57,7 +53,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview as ComposePreview
 import androidx.compose.ui.unit.dp
@@ -66,22 +61,13 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.snaptask.app.R
 import com.snaptask.app.domain.model.Task
-import com.snaptask.app.ui.components.LiquidGlassBackdropState
-import com.snaptask.app.ui.components.LiquidGlassSafety
-import com.snaptask.app.ui.components.LocalLiquidGlassBackdrop
-import com.snaptask.app.ui.components.isLowRamHardware
-import com.snaptask.app.ui.components.liquidGlassBackdropSource
-import com.snaptask.app.ui.components.liquidGlassLiveBitmapHost
 import com.snaptask.app.ui.components.rememberFileExists
-import com.snaptask.app.ui.components.rememberLiquidGlassBackdropState
 import com.snaptask.app.ui.theme.SnapTaskTheme
 import com.snaptask.app.ui.theme.snapColors
 import com.snaptask.app.util.FileUtils
 import com.snaptask.app.util.ImageCompressor
 import java.io.File
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @Composable
@@ -95,9 +81,8 @@ fun CameraAfterProofScreen(
     val colors = MaterialTheme.snapColors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
-    val viewfinderBackdrop = rememberLiquidGlassBackdropState()
+    val viewfinderBackdrop = rememberCameraBlurBackdropState()
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -150,36 +135,12 @@ fun CameraAfterProofScreen(
         onError = showCameraError
     )
 
-   val isLowRam = remember(context) { isLowRamHardware(context) }
-
-    // VSync-paced 30fps TextureView sampling eliminates beat-frequency stutter on live camera glass.
-    LaunchedEffect(cameraState, hasCameraPermission, isLowRam) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            !isLowRam &&
-            cameraState == CameraState.PREVIEWING &&
-            hasCameraPermission
-        ) {
-            delay(120L)
-            var lastSampleNanos = 0L
-            while (isActive) {
-                val frameNanos = withFrameNanos { it }
-                if (lastSampleNanos == 0L ||
-                    frameNanos - lastSampleNanos >= LiquidGlassSafety.LIVE_CAMERA_FRAME_INTERVAL_NANOS
-                ) {
-                    val frame = cameraController.captureLiveBackdropFrame()
-                    if (frame != null) {
-                        viewfinderBackdrop.updateLiveBitmap(frame.first, frame.second)
-                        lastSampleNanos = frameNanos
-                    }
-                }
-            }
-        } else {
-            viewfinderBackdrop.clearLiveBitmap()
-            if (cameraState == CameraState.CAPTURED) {
-                viewfinderBackdrop.invalidateFrame()
-            }
-        }
-    }
+    BindLiveCameraBlur(
+        cameraController = cameraController,
+        backdrop = viewfinderBackdrop,
+        cameraState = cameraState,
+        hasCameraPermission = hasCameraPermission
+    )
 
     val isBusy = cameraController.isCapturing || isCompressingGallery
 
@@ -284,7 +245,8 @@ fun CameraAfterProofScreen(
                     hasCameraPermission = hasCameraPermission,
                     cameraController = cameraController,
                     viewfinderBackdrop = viewfinderBackdrop,
-                    beforeFile = beforeFile,
+                    beforeFile = if (captureBeforeOnly) null else beforeFile,
+                    captureBeforeOnly = captureBeforeOnly,
                     showGhostBeforeOverlay = showGhostBeforeOverlay,
                     onToggleGhost = { showGhostBeforeOverlay = !showGhostBeforeOverlay },
                     capturedPhotoPath = capturedPhotoPath,
@@ -310,6 +272,7 @@ fun CameraAfterProofScreen(
                         cameraState = cameraState,
                         hasCameraPermission = hasCameraPermission,
                         cameraController = cameraController,
+                        captureBeforeOnly = captureBeforeOnly,
                         onClose = handleClose
                     )
 
@@ -325,12 +288,15 @@ fun CameraAfterProofScreen(
                                 cameraController = cameraController,
                                 hasCameraPermission = hasCameraPermission,
                                 isBusy = isBusy,
+                                filePrefix = if (captureBeforeOnly) "before_raw_" else "proof_raw_",
+                                captureBeforeOnly = captureBeforeOnly,
                                 onOpenGalleryPicker = openGalleryPicker,
                                 onPhotoCaptured = handlePhotoCaptured
                             )
                         } else {
                             CameraAfterProofCapturedActions(
                                 isBusy = isBusy,
+                                captureBeforeOnly = captureBeforeOnly,
                                 onRetake = discardUnsavedPhoto,
                                 onSave = handleSave,
                                 onOpenGalleryPicker = openGalleryPicker
@@ -431,7 +397,7 @@ internal fun CameraAfterProofViewfinderFrame(
     cameraState: CameraState,
     hasCameraPermission: Boolean,
     cameraController: CameraXSessionController,
-    viewfinderBackdrop: LiquidGlassBackdropState,
+    viewfinderBackdrop: CameraBlurBackdropState,
     beforeFile: File?,
     showGhostBeforeOverlay: Boolean,
     onToggleGhost: () -> Unit,
@@ -463,18 +429,15 @@ internal fun CameraAfterProofViewfinderFrame(
                 shape = viewfinderShape
             )
     ) {
-        val enableLiveCameraGlass = cameraState == CameraState.PREVIEWING && hasCameraPermission
+        val enableLiveCameraBlur = cameraState == CameraState.PREVIEWING && hasCameraPermission
         val enablePhotoBackdrop = cameraState == CameraState.CAPTURED
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .liquidGlassLiveBitmapHost(
+                .cameraBlurSource(
                     state = viewfinderBackdrop,
-                    enabled = enableLiveCameraGlass
-                )
-                .liquidGlassBackdropSource(
-                    state = viewfinderBackdrop,
-                    enabled = enablePhotoBackdrop
+                    livePreviewEnabled = enableLiveCameraBlur,
+                    photoLayerEnabled = enablePhotoBackdrop
                 )
         ) {
             if (cameraState == CameraState.PREVIEWING) {
@@ -524,7 +487,7 @@ internal fun CameraAfterProofViewfinderFrame(
                             .build(),
                         contentDescription = stringResource(R.string.proof_photo_cd),
                         contentScale = ContentScale.Crop,
-                        onSuccess = { viewfinderBackdrop.invalidateFrame() },
+                        onSuccess = { viewfinderBackdrop.invalidatePhoto() },
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -550,9 +513,9 @@ internal fun CameraAfterProofViewfinderFrame(
             )
         }
 
-        val provideBackdrop = enableLiveCameraGlass || enablePhotoBackdrop
+        val provideBackdrop = enableLiveCameraBlur || enablePhotoBackdrop
         CompositionLocalProvider(
-            LocalLiquidGlassBackdrop provides if (provideBackdrop) viewfinderBackdrop else null
+            LocalCameraBlurBackdrop provides if (provideBackdrop) viewfinderBackdrop else null
         ) {
             CameraAfterProofFlashBadge(
                 cameraState = cameraState,

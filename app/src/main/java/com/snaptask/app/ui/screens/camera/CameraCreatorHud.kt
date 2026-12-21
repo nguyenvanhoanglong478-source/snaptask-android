@@ -268,12 +268,10 @@ internal fun BoxScope.CameraFlashBadge(
                 .align(Alignment.TopCenter)
                 .padding(top = 12.dp)
                 .height(28.dp)
-                .liquidGlass(
+                .cameraFrostedBlur(
                     shape = CircleShape,
-                    tone = GlassTone.CameraOverlay,
                     interactionSource = flashBadgeInteraction,
-                    pressedScale = 0.94f,
-                    useBackdrop = true
+                    pressedScale = 0.94f
                 )
                 .clickable(
                     interactionSource = flashBadgeInteraction,
@@ -310,11 +308,7 @@ internal fun BoxScope.CameraCaptionPill(
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 12.dp)
-            .liquidGlass(
-                shape = RoundedCornerShape(22.dp),
-                tone = GlassTone.CameraOverlay,
-                useBackdrop = true
-            )
+            .cameraFrostedBlur(shape = RoundedCornerShape(22.dp))
             .padding(horizontal = 15.dp, vertical = 12.dp)
     ) {
         if (title.isEmpty()) {

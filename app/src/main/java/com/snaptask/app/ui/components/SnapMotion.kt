@@ -34,7 +34,6 @@ object SnapMotion {
 
     const val TAB_FADE_IN_MS = 145
     const val TAB_FADE_OUT_MS = 105
-    const val OVERLAY_ENTER_MS = 230
     const val OVERLAY_EXIT_MS = 175
     const val CAMERA_ENTER_MS = 210
     const val CAMERA_EXIT_MS = 165

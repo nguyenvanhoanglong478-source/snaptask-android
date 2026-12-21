@@ -52,7 +52,7 @@ internal fun BoxScope.CameraCapturedBadge(
             .align(Alignment.TopStart)
             .padding(14.dp)
             .height(28.dp)
-            .liquidGlass(shape = CircleShape, tone = GlassTone.CameraOverlay, useBackdrop = true)
+            .cameraFrostedBlur(shape = CircleShape)
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {

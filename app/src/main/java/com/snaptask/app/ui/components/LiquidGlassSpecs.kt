@@ -8,8 +8,7 @@ import com.snaptask.app.ui.theme.SnapTaskColors
  * Optical surface presets for SnapTask's iPhone-style Liquid Glass controls.
  *
  * Uses rim-focused Snell light bending (28% curved perimeter lip, 30px base optical bend),
- * calm crystal-clear interior, sharp 440px live camera sampling, and smooth water-droplet
- * touch deformation (dampingRatio = 0.62).
+ * calm crystal-clear interior, and smooth water-droplet touch deformation.
  */
 enum class GlassTone {
     /** Crystal translucent glass for everyday buttons, chips, and icon controls. */
@@ -24,7 +23,7 @@ enum class GlassTone {
     /** Translucent ruby-vermilion optical crystal for primary CTAs and camera shutters. */
     Accent,
 
-    /** High-clarity optical water-glass floating directly over live camera viewfinder / photos. */
+    /** Translucent dark-tinted crystal glass for badges and pills floating over stored photos. */
     CameraOverlay,
 
     /** Forest-moss tinted crystal glass for completed / proof states. */
@@ -203,7 +202,7 @@ object LiquidGlassTokens {
                 )
             }
 
-            // Ultra-sharp crystal water-glass tuned specifically for compact camera viewfinder HUD pills
+            // Translucent dark-tinted crystal glass for badges and pills over saved photos
             GlassTone.CameraOverlay -> LiquidGlassSpec(
                 tintColor = Color(0x3412100E),
                 fallbackFillTop = Color(0x521A1714),
@@ -212,11 +211,11 @@ object LiquidGlassTokens {
                 specularTopLeft = Color(0x70FFFFFF),
                 specularMid = Color(0x14FFFFFF),
                 specularBottomRight = Color(0x42FFFFFF),
-                blurRadiusDp = 0.0f,
+                blurRadiusDp = 2.6f,
                 refractionPx = 26.0f,
                 dispersionPx = 1.9f,
                 vibrancy = 1.32f,
-                rimStrength = 1.04f,
+                rimStrength = 0.76f,
                 edgeShadowStrength = 0.12f,
                 rimRatio = APPROVED_RIM_RATIO
             )

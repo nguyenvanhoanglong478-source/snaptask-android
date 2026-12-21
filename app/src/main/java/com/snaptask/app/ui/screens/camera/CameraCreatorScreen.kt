@@ -1,7 +1,6 @@
 package com.snaptask.app.ui.screens.camera
 
 import android.app.Activity
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,14 +32,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,19 +60,12 @@ import com.snaptask.app.data.preferences.FolderPreferencesRepository
 import com.snaptask.app.data.preferences.RepeatCadence
 import com.snaptask.app.domain.model.Task
 import com.snaptask.app.domain.model.TaskPriority
-import com.snaptask.app.ui.components.LiquidGlassBackdropState
-import com.snaptask.app.ui.components.LiquidGlassSafety
-import com.snaptask.app.ui.components.LocalLiquidGlassBackdrop
 import com.snaptask.app.ui.components.SnapDateHelper
-import com.snaptask.app.ui.components.isLowRamHardware
-import com.snaptask.app.ui.components.liquidGlassBackdropSource
-import com.snaptask.app.ui.components.liquidGlassLiveBitmapHost
 import com.snaptask.app.ui.components.rememberExistingFiles
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.components.TaskFolderPickerDialog
 import com.snaptask.app.ui.components.TaskPriorityPickerDialog
 import com.snaptask.app.ui.components.TaskRepeatPickerDialog
-import com.snaptask.app.ui.components.rememberLiquidGlassBackdropState
 import com.snaptask.app.ui.screens.editor.ReminderPickerDialog
 import com.snaptask.app.ui.screens.home.components.QuickNoteBottomSheet
 import com.snaptask.app.ui.theme.SnapTaskTheme
@@ -86,8 +75,6 @@ import com.snaptask.app.util.FileUtils
 import com.snaptask.app.util.ImageCompressor
 import java.io.File
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 enum class CameraFlashMode {
@@ -126,7 +113,7 @@ fun CameraCreatorScreen(
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
-    val viewfinderBackdrop = rememberLiquidGlassBackdropState()
+    val viewfinderBackdrop = rememberCameraBlurBackdropState()
 
     var capturedPhotoPath by rememberSaveable { mutableStateOf<String?>(null) }
     var isPhotoSaved by rememberSaveable { mutableStateOf(false) }
@@ -168,48 +155,13 @@ fun CameraCreatorScreen(
         onError = showCameraError
     )
 
-    val isLowRam = remember(context) { isLowRamHardware(context) }
-
-    // VSync-paced 30fps TextureView sampling eliminates beat-frequency stutter on live camera glass.
-    LaunchedEffect(
-        cameraState,
-        hasCameraPermission,
-        showReminderPicker,
-        showQuickNoteSheet,
-        showFolderPicker,
-        showPriorityPicker,
-        isLowRam
-    ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            !isLowRam &&
-            cameraState == CameraState.PREVIEWING &&
-            hasCameraPermission &&
-            !showReminderPicker &&
-            !showQuickNoteSheet &&
-            !showFolderPicker &&
-            !showPriorityPicker
-        ) {
-            delay(120L)
-            var lastSampleNanos = 0L
-            while (isActive) {
-                val frameNanos = withFrameNanos { it }
-                if (lastSampleNanos == 0L ||
-                    frameNanos - lastSampleNanos >= LiquidGlassSafety.LIVE_CAMERA_FRAME_INTERVAL_NANOS
-                ) {
-                    val frame = cameraController.captureLiveBackdropFrame()
-                    if (frame != null) {
-                        viewfinderBackdrop.updateLiveBitmap(frame.first, frame.second)
-                        lastSampleNanos = frameNanos
-                    }
-                }
-            }
-        } else {
-            viewfinderBackdrop.clearLiveBitmap()
-            if (cameraState == CameraState.CAPTURED) {
-                viewfinderBackdrop.invalidateFrame()
-            }
-        }
-    }
+    BindLiveCameraBlur(
+        cameraController = cameraController,
+        backdrop = viewfinderBackdrop,
+        cameraState = cameraState,
+        hasCameraPermission = hasCameraPermission,
+        pauseSampling = showReminderPicker || showQuickNoteSheet || showFolderPicker || showPriorityPicker || showRepeatPicker
+    )
 
     val isBusy = cameraController.isCapturing || isCompressingGallery
 
@@ -614,7 +566,7 @@ internal fun CameraCreatorViewfinderFrame(
     cameraState: CameraState,
     hasCameraPermission: Boolean,
     cameraController: CameraXSessionController,
-    viewfinderBackdrop: LiquidGlassBackdropState,
+    viewfinderBackdrop: CameraBlurBackdropState,
     capturedPhotoPath: String?,
     isFromGallery: Boolean,
     isBusy: Boolean,
@@ -644,18 +596,15 @@ internal fun CameraCreatorViewfinderFrame(
                 shape = viewfinderShape
             )
     ) {
-        val enableLiveCameraGlass = cameraState == CameraState.PREVIEWING && hasCameraPermission
+        val enableLiveCameraBlur = cameraState == CameraState.PREVIEWING && hasCameraPermission
         val enablePhotoBackdrop = cameraState == CameraState.CAPTURED
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .liquidGlassLiveBitmapHost(
+                .cameraBlurSource(
                     state = viewfinderBackdrop,
-                    enabled = enableLiveCameraGlass
-                )
-                .liquidGlassBackdropSource(
-                    state = viewfinderBackdrop,
-                    enabled = enablePhotoBackdrop
+                    livePreviewEnabled = enableLiveCameraBlur,
+                    photoLayerEnabled = enablePhotoBackdrop
                 )
         ) {
             if (cameraState == CameraState.PREVIEWING) {
@@ -690,7 +639,7 @@ internal fun CameraCreatorViewfinderFrame(
                             .build(),
                         contentDescription = stringResource(R.string.cam_captured_cd),
                         contentScale = ContentScale.Crop,
-                        onSuccess = { viewfinderBackdrop.invalidateFrame() },
+                        onSuccess = { viewfinderBackdrop.invalidatePhoto() },
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -716,9 +665,9 @@ internal fun CameraCreatorViewfinderFrame(
             )
         }
 
-        val provideBackdrop = enableLiveCameraGlass || enablePhotoBackdrop
+        val provideBackdrop = enableLiveCameraBlur || enablePhotoBackdrop
         CompositionLocalProvider(
-            LocalLiquidGlassBackdrop provides if (provideBackdrop) viewfinderBackdrop else null
+            LocalCameraBlurBackdrop provides if (provideBackdrop) viewfinderBackdrop else null
         ) {
             if (cameraState == CameraState.PREVIEWING) {
                 if (hasCameraPermission) {

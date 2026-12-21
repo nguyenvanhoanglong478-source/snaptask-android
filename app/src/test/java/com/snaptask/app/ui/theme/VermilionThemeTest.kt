@@ -69,25 +69,16 @@ class VermilionThemeTest {
         for (themeColors in listOf(LightSnapTaskColors, DarkSnapTaskColors)) {
             for (tone in GlassTone.entries) {
                 val spec = LiquidGlassTokens.resolve(tone, themeColors)
-                val isCamera = tone == GlassTone.CameraOverlay
-                if (!isCamera) {
-                    assertTrue("crisp optical blur 1.8..4.0dp for $tone", spec.blurRadiusDp in 1.8f..4.0f)
-                }
+                assertTrue("crisp optical blur 1.8..4.0dp for $tone", spec.blurRadiusDp in 1.8f..4.0f)
                 assertTrue("rim-focused refraction 20..36px for $tone", spec.refractionPx in 20f..36f)
                 assertTrue("subtle edge dispersion 1.5..3.5px for $tone", spec.dispersionPx in 1.5f..3.5f)
                 assertEquals(0.28f, spec.rimRatio, 0.001f)
                 assertTrue("vibrancy >= 1.20 for $tone", spec.vibrancy >= 1.20f)
                 assertTrue("delicate hairline specular rim for $tone", spec.specularTopLeft.alpha in 0.25f..0.60f)
-                if (!isCamera) {
-                    assertTrue("balanced iPhone rim highlight for $tone", spec.rimStrength in 0.60f..0.88f)
-                }
+                assertTrue("balanced iPhone rim highlight for $tone", spec.rimStrength in 0.60f..0.88f)
                 assertTrue("subtle hairline rim shadow for $tone", spec.edgeShadowStrength in 0.06f..0.15f)
                 assertTrue("subtle outer edge alpha for $tone", spec.fallbackOuterEdge.alpha in 0.05f..0.25f)
             }
-
-            val camSpec = LiquidGlassTokens.resolve(GlassTone.CameraOverlay, themeColors)
-            assertEquals("camera HUD is zero-blur", 0.0f, camSpec.blurRadiusDp, 0.0f)
-            assertEquals("camera HUD sharper rim", 1.04f, camSpec.rimStrength, 0.001f)
 
             val dockSpec = LiquidGlassTokens.resolve(GlassTone.Dock, themeColors)
             assertEquals("approved 30px dock rim bend", 30f, dockSpec.refractionPx, 0.01f)
