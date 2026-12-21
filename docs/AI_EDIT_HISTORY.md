@@ -5,6 +5,16 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-21 · Antigravity · `v3.9.2` (`versionCode = 32`): thay kính khung camera bằng frosted blur, tối ưu mã thừa & phát hành v3.9.2
+
+- **Nhánh:** `main` (tiếp nối sau `7b35542` của `v3.9.1`, gồm `29ebe2d` và commit phát hành `v3.9.2`).
+- **Nội dung đã sửa:**
+  - Chuyển các HUD bên trong khung camera (`CameraCreatorScreen.kt`, `CameraAfterProofScreen.kt`, `CameraPreviewSurface.kt`, `CameraCreatorHud.kt`, `CameraCreatorCapturedView.kt`, `CameraAfterProofHud.kt`) sang `CameraFrostedBlur.kt` (`RenderEffect.createBlurEffect` + buffer `240px` nhẹ trong `CameraCaptureLogic.kt` / `CameraXEngine.kt`), giữ Liquid Glass cho toàn bộ các nút ngoài khung camera, thanh dock và màn hình khác.
+  - Dọn mã thừa ở `LiquidGlassBackdrop.kt`, `LiquidGlass.kt`, `LiquidGlassShader.kt`, `LiquidGlassSafety.kt`, `LiquidGlassSpecs.kt`, `SnapMotion.kt`, `SnapPopComponents.kt`, `CameraAfterProofControls.kt` và đồng bộ `LiquidGlassSafetyTest.kt`, `VermilionThemeTest.kt`, `CameraCaptureLogicTest.kt`.
+  - Nâng `versionCode = 32`, `versionName = "3.9.2"` (`app/build.gradle.kts`, `SnapTaskApplication.kt`), đồng bộ `CHANGELOG.md`, `README.md`, `PROGRESS.md`.
+
+---
+
 ## 2026-12-21 · Antigravity · `v3.9.1` (`versionCode = 31`): đổi bộ logo ứng dụng & splash animation mới
 
 - **Nhánh:** `main` (tiếp nối sau `0742eaa` của `v3.9.0`).

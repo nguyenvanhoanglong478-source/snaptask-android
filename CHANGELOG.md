@@ -2,6 +2,14 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.9.2] - 2026-12-21
+### Đổi kính khung camera sang làm mờ nền (frosted blur) & tối ưu mã nguồn
+- **Khung ngắm Camera dùng frosted blur tiêu chuẩn (`CameraFrostedBlur.kt`, `CameraCaptureLogic.kt`, `CameraXEngine.kt`, `CameraCreatorScreen.kt`, `CameraAfterProofScreen.kt`):**
+  - Thay hiệu ứng Liquid Glass trên các nhãn và nút nổi bên trong khung ngắm (`CameraFlashBadge`, `CameraLensControlPills`, `CameraCaptionPill`, `CameraCapturedBadge`, `CameraGhostBeforeThumbnail`, `CameraAfterProofDoneBadge`, `CameraAfterProofCaptionPill`) bằng làm mờ Gaussian tiêu chuẩn (`RenderEffect.createBlurEffect` trên Android 12+ với buffer gọn `240px` lấy mẫu VSync, nền mờ bán trong suốt trên Android < 12 và máy RAM thấp).
+  - Giữ nguyên **Liquid Glass** và hiệu ứng nhấn giọt nước trên toàn bộ các nút ngoài khung ngắm, dock dưới và các màn hình còn lại.
+- **Tối ưu & dọn mã thừa (`LiquidGlass*.kt`, `SnapMotion.kt`, `SnapPopComponents.kt`, `camera/*.kt`):**
+  - Gỡ nhánh shader `rimAaEnabled` (4-tap RGSS cho 0-blur), gỡ luồng lấy mẫu `liveBitmap` khỏi `LiquidGlassBackdrop` / `LiquidGlass`, xóa các helper và import không còn dùng (`quantizePressGlow`, `quantizeUnit`, `OVERLAY_ENTER_MS`) và cập nhật lại `VermilionThemeTest`, `LiquidGlassSafetyTest`, `CameraCaptureLogicTest`.
+
 ## [3.9.1] - 2026-12-21
 ### Đổi biểu tượng ứng dụng & màn hình khởi động mới
 - **Biểu tượng ứng dụng thích ứng (`ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`):** Cập nhật logo mới gồm nền chuyển sắc đỏ son `#E24329 -> #B82612`, vòng ống kính trắng ấm `#FFFDF9` căn giữa và chấm flash `#D4FF3A` góc trên bên phải nằm gọn trong vùng an toàn Adaptive Icon (kèm bản đơn sắc cho Android 13+).
