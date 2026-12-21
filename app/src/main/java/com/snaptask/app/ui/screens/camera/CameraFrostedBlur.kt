@@ -4,6 +4,7 @@ import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.Shader
 import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -80,16 +81,34 @@ internal class CameraBlurBackdropState internal constructor(
     var consumerTick by mutableLongStateOf(0L)
         internal set
 
-    var liveBitmap by mutableStateOf<ImageBitmap?>(null)
+    var isLiveBlurActive by mutableStateOf(false)
+        internal set
+
+    var isPhotoModeAttached by mutableStateOf(false)
+        internal set
+
+    @Volatile
+    var liveBitmapHostSize: IntSize = IntSize.Zero
+        internal set
+
+    @Volatile
+    var liveBitmap: ImageBitmap? = null
         internal set
 
     val hasLiveBitmap: Boolean
         get() {
             val bmp = liveBitmap ?: return false
-            val size = recordedSize
+            val curSize = recordedSize
+            val bmpHost = liveBitmapHostSize
             return bmp.width > 0 &&
                 bmp.height > 0 &&
-                LiquidGlassSafety.isSafeLayerDimensions(size.width, size.height)
+                LiquidGlassSafety.isSafeLayerDimensions(curSize.width, curSize.height) &&
+                CameraCaptureLogic.isLiveBlurSizeCompatible(
+                    bmpHost.width,
+                    bmpHost.height,
+                    curSize.width,
+                    curSize.height
+                )
         }
 
     val hasPhotoLayer: Boolean
@@ -108,9 +127,12 @@ internal class CameraBlurBackdropState internal constructor(
     fun updateLiveBitmap(bitmap: ImageBitmap?, hostSize: IntSize) {
         if (bitmap == null || bitmap.width <= 0 || bitmap.height <= 0) {
             liveBitmap = null
+            liveBitmapHostSize = IntSize.Zero
+            isLiveBlurActive = false
             return
         }
-        if (hostSize.width > 0 && hostSize.height > 0 && recordedSize != hostSize) {
+        liveBitmapHostSize = hostSize
+        if (hostSize.width > 0 && hostSize.height > 0 && recordedSize == IntSize.Zero) {
             recordedSize = hostSize
         }
         liveBitmap = bitmap
@@ -118,8 +140,11 @@ internal class CameraBlurBackdropState internal constructor(
     }
 
     fun clearLiveBitmap() {
-        if (liveBitmap != null) {
-            liveBitmap = null
+        val hadContent = liveBitmap != null || liveBitmapHostSize != IntSize.Zero || isLiveBlurActive
+        liveBitmap = null
+        liveBitmapHostSize = IntSize.Zero
+        isLiveBlurActive = false
+        if (hadContent) {
             consumerTick++
         }
     }
@@ -159,15 +184,28 @@ internal fun BindLiveCameraBlur(
 ) {
     val context = LocalContext.current
     val isLowRam = remember(context) { isLowRamHardware(context) }
+    val isPreviewReady = cameraState == CameraState.PREVIEWING &&
+        hasCameraPermission &&
+        !pauseSampling &&
+        cameraController.isPreviewStreaming &&
+        !cameraController.isRebinding
 
-    LaunchedEffect(cameraState, hasCameraPermission, pauseSampling, isLowRam) {
+    LaunchedEffect(
+        cameraState,
+        hasCameraPermission,
+        pauseSampling,
+        isLowRam,
+        cameraController.cameraSelector,
+        cameraController.isPreviewStreaming,
+        cameraController.isRebinding,
+        cameraController.previewLayoutToken
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             !isLowRam &&
-            cameraState == CameraState.PREVIEWING &&
-            hasCameraPermission &&
-            !pauseSampling
+            isPreviewReady
         ) {
-            delay(120L)
+            backdrop.isLiveBlurActive = false
+            delay(CameraCaptureLogic.CAMERA_BLUR_SETTLE_DELAY_MS)
             var lastSampleNanos = 0L
             while (isActive) {
                 val frameNanos = withFrameNanos { it }
@@ -177,12 +215,16 @@ internal fun BindLiveCameraBlur(
                     val frame = cameraController.captureLiveBlurFrame()
                     if (frame != null) {
                         backdrop.updateLiveBitmap(frame.first, frame.second)
+                        backdrop.isLiveBlurActive = true
                         lastSampleNanos = frameNanos
                     }
                 }
             }
         } else {
-            backdrop.clearLiveBitmap()
+            backdrop.isLiveBlurActive = false
+            if (cameraState != CameraState.PREVIEWING || !hasCameraPermission || pauseSampling) {
+                backdrop.clearLiveBitmap()
+            }
             if (cameraState == CameraState.CAPTURED) {
                 backdrop.invalidatePhoto()
             }
@@ -210,6 +252,7 @@ internal fun Modifier.cameraBlurSource(
 
     DisposableEffect(state, activePhoto) {
         state.isSourceAttached = activePhoto
+        state.isPhotoModeAttached = activePhoto
         if (!activePhoto) {
             state.hasValidRecording = false
             if (!state.hasLiveBitmap) {
@@ -218,6 +261,7 @@ internal fun Modifier.cameraBlurSource(
         }
         onDispose {
             state.isSourceAttached = false
+            state.isPhotoModeAttached = false
             state.hasValidRecording = false
             if (!state.hasLiveBitmap) {
                 state.recordedSize = IntSize.Zero
@@ -354,6 +398,16 @@ internal fun Modifier.cameraFrostedBlur(
         animationSpec = SnapMotion.PressSpring,
         label = "CameraBlurPressScale"
     )
+    val wantsLiveBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        useBackdrop &&
+        !isLowRam &&
+        candidateBackdrop != null &&
+        (candidateBackdrop.isPhotoModeAttached || candidateBackdrop.isLiveBlurActive)
+    val blurRevealAlpha by animateFloatAsState(
+        targetValue = if (wantsLiveBlur) 1f else 0f,
+        animationSpec = tween(durationMillis = 160),
+        label = "CameraBlurRevealAlpha"
+    )
 
     val posModifier = if (allowSamplingLayer) {
         Modifier.onGloballyPositioned { coords ->
@@ -397,6 +451,7 @@ internal fun Modifier.cameraFrostedBlur(
 
                 var drewBlur = false
                 if (
+                    blurRevealAlpha > 0.01f &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     activeBackdrop != null &&
                     localSampleLayer != null &&
@@ -410,12 +465,14 @@ internal fun Modifier.cameraFrostedBlur(
                     val relY = ownRootOffset.y - activeBackdrop.rootOffset.y
 
                     if (relX.isFinite() && relY.isFinite()) {
+                        val canDrawLive = activeBackdrop.hasLiveBitmap
+                        val canDrawPhoto = activeBackdrop.hasPhotoLayer
                         val liveBmp = activeBackdrop.liveBitmap
                         val hostSize = activeBackdrop.recordedSize
                         val hasValidHost = hostSize.width > 0 && hostSize.height > 0
 
                         try {
-                            if (liveBmp != null && liveBmp.width > 0 && liveBmp.height > 0 && hasValidHost) {
+                            if (canDrawLive && liveBmp != null && hasValidHost) {
                                 localSampleLayer.record(size = IntSize(bufW, bufH)) {
                                     drawRect(color = Color(0xFF141210))
                                     drawImage(
@@ -428,7 +485,7 @@ internal fun Modifier.cameraFrostedBlur(
                                         filterQuality = FilterQuality.Low
                                     )
                                 }
-                            } else if (activeBackdrop.hasPhotoLayer) {
+                            } else if (canDrawPhoto) {
                                 localSampleLayer.record(size = IntSize(bufW, bufH)) {
                                     drawRect(color = Color(0xFF141210))
                                     translate(left = -relX + pad, top = -relY + pad) {
@@ -455,12 +512,19 @@ internal fun Modifier.cameraFrostedBlur(
                             }
 
                             if (cachedBlur != null && !localSampleLayer.isReleased) {
+                                if (blurRevealAlpha < 0.99f) {
+                                    drawOutline(outline = outline, color = fallbackColor)
+                                }
                                 localSampleLayer.renderEffect = cachedBlur
+                                localSampleLayer.alpha = blurRevealAlpha
                                 clipPath(clipOutlinePath) {
                                     translate(left = -pad.toFloat(), top = -pad.toFloat()) {
                                         drawLayer(localSampleLayer)
                                     }
-                                    drawOutline(outline = outline, color = tintColor)
+                                    drawOutline(
+                                        outline = outline,
+                                        color = tintColor.copy(alpha = tintColor.alpha * blurRevealAlpha)
+                                    )
                                 }
                                 drawOutline(
                                     outline = outline,
@@ -476,8 +540,11 @@ internal fun Modifier.cameraFrostedBlur(
                 }
 
                 if (!drewBlur) {
-                    if (localSampleLayer != null && !localSampleLayer.isReleased && localSampleLayer.renderEffect != null) {
-                        runCatching { localSampleLayer.renderEffect = null }
+                    if (localSampleLayer != null && !localSampleLayer.isReleased) {
+                        localSampleLayer.alpha = 1f
+                        if (localSampleLayer.renderEffect != null) {
+                            runCatching { localSampleLayer.renderEffect = null }
+                        }
                     }
                     drawOutline(outline = outline, color = fallbackColor)
                     drawOutline(

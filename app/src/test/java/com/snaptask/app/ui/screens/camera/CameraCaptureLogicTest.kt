@@ -195,6 +195,8 @@ class CameraCaptureLogicTest {
     @Test
     fun computeCameraBlurFrameSize_scalesToCompact240pxAndRejectsInvalidDims() {
         assertEquals(240, CameraCaptureLogic.CAMERA_BLUR_MAX_EDGE)
+        assertTrue(CameraCaptureLogic.CAMERA_BLUR_SETTLE_DELAY_MS >= 120L)
+        assertTrue(CameraCaptureLogic.CAMERA_BLUR_FRAME_INTERVAL_NANOS >= 32_000_000L)
         assertNull(CameraCaptureLogic.computeCameraBlurFrameSize(0, 1000))
         assertNull(CameraCaptureLogic.computeCameraBlurFrameSize(1000, -10))
         assertNull(CameraCaptureLogic.computeCameraBlurFrameSize(1000, 1000, maxEdge = 16))
@@ -202,5 +204,16 @@ class CameraCaptureLogicTest {
         assertEquals(Pair(180, 240), CameraCaptureLogic.computeCameraBlurFrameSize(1080, 1440))
         assertEquals(Pair(240, 120), CameraCaptureLogic.computeCameraBlurFrameSize(1600, 800))
         assertEquals(Pair(120, 160), CameraCaptureLogic.computeCameraBlurFrameSize(120, 160))
+    }
+
+    @Test
+    fun isLiveBlurSizeCompatible_rejectsOrientationOrResizeMismatchAndAcceptsExactMatch() {
+        assertTrue(CameraCaptureLogic.isLiveBlurSizeCompatible(1080, 1440, 1080, 1440))
+        assertTrue(CameraCaptureLogic.isLiveBlurSizeCompatible(1080, 1440, 1081, 1439))
+
+        assertFalse(CameraCaptureLogic.isLiveBlurSizeCompatible(1080, 1440, 1440, 1080))
+        assertFalse(CameraCaptureLogic.isLiveBlurSizeCompatible(1080, 1440, 1080, 900))
+        assertFalse(CameraCaptureLogic.isLiveBlurSizeCompatible(0, 1440, 0, 1440))
+        assertFalse(CameraCaptureLogic.isLiveBlurSizeCompatible(1080, -1, 1080, 1440))
     }
 }

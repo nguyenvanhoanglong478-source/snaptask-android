@@ -20,7 +20,8 @@ object CameraCaptureLogic {
         if (isLowRam) PreviewView.ImplementationMode.PERFORMANCE else PreviewView.ImplementationMode.COMPATIBLE
 
     const val CAMERA_BLUR_MAX_EDGE = 240
-    const val CAMERA_BLUR_FRAME_INTERVAL_NANOS = 32_000_000L
+    const val CAMERA_BLUR_FRAME_INTERVAL_NANOS = 40_000_000L
+    const val CAMERA_BLUR_SETTLE_DELAY_MS = 180L
 
     fun computeCameraBlurFrameSize(
         viewWidth: Int,
@@ -33,6 +34,19 @@ object CameraCaptureLogic {
         val outW = (viewWidth * scale).roundToInt().coerceIn(32, maxEdge)
         val outH = (viewHeight * scale).roundToInt().coerceIn(32, maxEdge)
         return Pair(outW, outH)
+    }
+
+    fun isLiveBlurSizeCompatible(
+        capturedHostWidth: Int,
+        capturedHostHeight: Int,
+        currentHostWidth: Int,
+        currentHostHeight: Int
+    ): Boolean {
+        if (capturedHostWidth <= 0 || capturedHostHeight <= 0 ||
+            currentHostWidth <= 0 || currentHostHeight <= 0
+        ) return false
+        return abs(capturedHostWidth - currentHostWidth) <= 2 &&
+            abs(capturedHostHeight - currentHostHeight) <= 2
     }
 
     const val MAX_INTERACTIVE_ZOOM = 6.0f

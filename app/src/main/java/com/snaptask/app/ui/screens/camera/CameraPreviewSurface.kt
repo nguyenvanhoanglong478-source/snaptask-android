@@ -97,6 +97,12 @@ fun CameraLivePreviewSurface(
                 }
             }
         },
+        onRelease = { pv ->
+            if (controller.previewView === pv) {
+                controller.isPreviewStreaming = false
+                controller.previewView = null
+            }
+        },
         modifier = modifier
             .fillMaxSize()
             .pointerInput(controller) {
