@@ -1,6 +1,6 @@
 # Tiến độ phát triển dự án (Project Progress)
 
-Cập nhật lần cuối: **2026-12-21** · Phiên bản hiện tại: **`v3.9.2` (`versionCode = 32`)** · Nhánh chính: **`main`**
+Cập nhật lần cuối: **2026-12-21** · Phiên bản hiện tại: **`v3.9.3` (`versionCode = 33`)** · Nhánh chính: **`main`**
 
 ---
 

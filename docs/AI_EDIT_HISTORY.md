@@ -5,6 +5,15 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-21 · Antigravity · `v3.9.3` (`versionCode = 33`): sửa triệt để giật và lệch blur khung camera khi xoay ngang hoặc đổi cam trước/sau
+
+- **Nhánh:** `main` (tiếp nối sau `06de0cb` của `v3.9.2`, gồm `fcc08bc` và commit phát hành `v3.9.3`).
+- **Nội dung đã sửa:**
+  - Nâng cấp `CameraXEngine.kt` (`PreviewView.previewStreamState`, `isRebinding`, ma trận `blurDrawMatrix` 240px khớp `PreviewView`, `syncTargetRotation`), `CameraPreviewSurface.kt` (`onRelease`), `CameraCaptureLogic.kt` (`CAMERA_BLUR_SETTLE_DELAY_MS = 180L`, `CAMERA_BLUR_FRAME_INTERVAL_NANOS = 40_000_000L`, `isLiveBlurSizeCompatible`) và `CameraFrostedBlur.kt` (tan/hiện mượt `160ms` và kiểm tra kích thước bitmap trước khi vẽ).
+  - Bổ sung unit test trong `CameraCaptureLogicTest.kt` và nâng `versionCode = 33`, `versionName = "3.9.3"` (`app/build.gradle.kts`, `SnapTaskApplication.kt`), đồng bộ `CHANGELOG.md`, `README.md`, `PROGRESS.md`.
+
+---
+
 ## 2026-12-21 · Antigravity · `v3.9.2` (`versionCode = 32`): thay kính khung camera bằng frosted blur, tối ưu mã thừa & phát hành v3.9.2
 
 - **Nhánh:** `main` (tiếp nối sau `7b35542` của `v3.9.1`, gồm `29ebe2d` và commit phát hành `v3.9.2`).

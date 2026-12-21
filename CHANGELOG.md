@@ -2,6 +2,14 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.9.3] - 2026-12-21
+### Sửa giật và lệch lớp mờ nền camera khi xoay màn hình hoặc đổi cam
+- **Đồng bộ phép chiếu `PreviewView` & chặn lấy mẫu khi rebind (`CameraXEngine.kt`, `CameraPreviewSurface.kt`, `CameraCaptureLogic.kt`, `CameraFrostedBlur.kt`):**
+  - Chiếu lại mẫu 240px từ `TextureView` qua ma trận tọa độ `PreviewView` (`blurDrawMatrix`: tỷ lệ cắt `FILL_CENTER`, xoay, lật cam trước) bằng bộ đệm tái sử dụng không cấp phát rác, đồng thời bỏ fallback `pv.bitmap` nặng trên Main Thread.
+  - Theo dõi trực tiếp `PreviewView.previewStreamState` (`STREAMING`), cờ `isRebinding` và thêm khoảng lắng `CAMERA_BLUR_SETTLE_DELAY_MS = 180L` (nhịp lấy mẫu `40ms`), kết hợp `syncTargetRotation()` và `AndroidView.onRelease` khi đổi cam hoặc xoay dọc/ngang.
+  - Bổ sung kiểm tra khớp kích thước `isLiveBlurSizeCompatible(...)` và hiệu ứng tan/hiện mượt `160ms` (`blurRevealAlpha`) để không kéo giãn bitmap cũ hay chớp khung hình khi chuyển hướng.
+  - Bổ sung unit test `isLiveBlurSizeCompatible_rejectsOrientationOrResizeMismatchAndAcceptsExactMatch` trong `CameraCaptureLogicTest.kt`.
+
 ## [3.9.2] - 2026-12-21
 ### Đổi kính khung camera sang làm mờ nền (frosted blur) & tối ưu mã nguồn
 - **Khung ngắm Camera dùng frosted blur tiêu chuẩn (`CameraFrostedBlur.kt`, `CameraCaptureLogic.kt`, `CameraXEngine.kt`, `CameraCreatorScreen.kt`, `CameraAfterProofScreen.kt`):**
