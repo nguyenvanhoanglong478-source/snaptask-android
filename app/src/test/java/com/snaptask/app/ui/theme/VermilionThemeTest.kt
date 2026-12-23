@@ -75,7 +75,7 @@ class VermilionThemeTest {
                 assertEquals(0.28f, spec.rimRatio, 0.001f)
                 assertTrue("vibrancy >= 1.20 for $tone", spec.vibrancy >= 1.20f)
                 assertTrue("delicate hairline specular rim for $tone", spec.specularTopLeft.alpha in 0.25f..0.60f)
-                assertTrue("balanced iPhone rim highlight for $tone", spec.rimStrength in 0.60f..0.88f)
+                assertEquals("Fresnel + Caustic rimStrength disabled for $tone", 0.0f, spec.rimStrength, 0.0001f)
                 assertTrue("subtle hairline rim shadow for $tone", spec.edgeShadowStrength in 0.06f..0.15f)
                 assertTrue("subtle outer edge alpha for $tone", spec.fallbackOuterEdge.alpha in 0.05f..0.25f)
             }

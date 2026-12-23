@@ -5,6 +5,16 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-23 · Antigravity · `v3.9.6` (`versionCode = 36`): đưa `rimStrength` (Fresnel + Caustic) của toàn bộ nút Liquid Glass về `0`
+
+- **Nhánh:** `main` (tiếp nối sau `b3e7e21` của `v3.9.5`).
+- **Nội dung đã sửa:**
+  - Đặt `rimStrength = 0f` cho toàn bộ 13 cấu hình Sáng/Tối trong `LiquidGlassSpecs.kt` (`Neutral`, `Dock`, `Selected`, `Accent`, `CameraOverlay`, `Success`, `Urgent`).
+  - Bọc tính toán Fresnel + inner caustic trong `LiquidGlassShader.kt` bằng `if (rimStrength > 0.001)` và đồng bộ `LiquidGlass.kt` (`drawFallbackCrystalGlass` + nhánh blur API 31-32) để chỉ vẽ `bottomCausticBrush` và `rimBrush` khi `rimStrength > 0.001f`, giữ nguyên `fallbackOuterEdge` mảnh giúp nút nền Sáng không bị chìm vào nền `#F7F3EC`.
+  - Cập nhật `VermilionThemeTest.kt` (`spec.rimStrength == 0.0f`), nâng `versionCode = 36`, `versionName = "3.9.6"` (`app/build.gradle.kts`, `SnapTaskApplication.kt`), đồng bộ `CHANGELOG.md`, `README.md`, `PROGRESS.md`.
+
+---
+
 ## 2026-12-23 · Antigravity · `v3.9.5` (`versionCode = 35`): căn đều các ô Heat map và nhóm lưới cả năm theo từng tháng
 
 - **Nhánh:** `main` (tiếp nối sau `e119ed5` của `v3.9.4`).

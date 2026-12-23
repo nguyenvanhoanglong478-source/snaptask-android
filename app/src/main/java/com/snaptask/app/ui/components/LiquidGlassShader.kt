@@ -105,21 +105,25 @@ private const val LIQUID_GLASS_AGSL_SHADER = """
         float contourFactor = isDark > 0.5 ? 0.78 : 0.88;
         glassBody = mix(glassBody, glassBody * contourFactor, outerContour * edgeShadowStrength);
 
-        // iPhone curved-edge Fresnel catchlight + soft inner caustic bounce (Nyquist-safe >= 1.25px outer ramp)
-        float topLeftLight = pow(max(dot(normal, normalize(float2(-0.56, -0.83))), 1e-4), 1.9);
-        float botRightLight = pow(max(dot(normal, normalize(float2(0.52, 0.85))), 1e-4), 2.2);
-        float edgeBand = (1.0 - smoothstep(1.15, 3.20, innerDist)) * smoothstep(0.0, 1.35, innerDist);
-        float causticOuter = max(rimBand * 0.85, 3.6);
-        float innerCaustic = (1.0 - smoothstep(1.8, causticOuter, innerDist)) * smoothstep(0.8, 3.0, innerDist);
+        float rimContribution = 0.0;
+        if (rimStrength > 0.001) {
+            // iPhone curved-edge Fresnel catchlight + soft inner caustic bounce (Nyquist-safe >= 1.25px outer ramp)
+            float topLeftLight = pow(max(dot(normal, normalize(float2(-0.56, -0.83))), 1e-4), 1.9);
+            float botRightLight = pow(max(dot(normal, normalize(float2(0.52, 0.85))), 1e-4), 2.2);
+            float edgeBand = (1.0 - smoothstep(1.15, 3.20, innerDist)) * smoothstep(0.0, 1.35, innerDist);
+            float causticOuter = max(rimBand * 0.85, 3.6);
+            float innerCaustic = (1.0 - smoothstep(1.8, causticOuter, innerDist)) * smoothstep(0.8, 3.0, innerDist);
 
-        float rimGlow = edgeBand * (0.16 + 0.66 * topLeftLight + 0.44 * botRightLight)
-            + innerCaustic * (0.06 + 0.18 * topLeftLight + 0.14 * botRightLight);
+            float rimGlow = edgeBand * (0.16 + 0.66 * topLeftLight + 0.44 * botRightLight)
+                + innerCaustic * (0.06 + 0.18 * topLeftLight + 0.14 * botRightLight);
+            rimContribution = rimGlow * rimStrength;
+        }
 
         float topMeniscus = pow(max(1e-4, 1.0 - (localPos.y / max(glassSize.y * 0.45, 1.0))), 2.8) * 0.085;
 
         float3 finalRgb = clamp(
             glassBody
-                + float3(rimGlow * rimStrength)
+                + float3(rimContribution)
                 + float3(topMeniscus),
             0.0,
             1.0

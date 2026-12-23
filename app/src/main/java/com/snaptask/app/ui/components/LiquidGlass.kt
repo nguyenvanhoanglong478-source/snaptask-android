@@ -68,10 +68,10 @@ private fun DrawScope.drawFallbackCrystalGlass(
     fallbackBodyBrush: Brush,
     topArcBrush: Brush,
     topArcHeight: Float,
-    bottomCausticBrush: Brush,
+    bottomCausticBrush: Brush?,
     bottomCausticHeight: Float,
     spec: LiquidGlassSpec,
-    rimBrush: Brush,
+    rimBrush: Brush?,
     strokePx: Float
 ) {
     drawOutline(outline = outline, brush = fallbackBodyBrush)
@@ -83,23 +83,28 @@ private fun DrawScope.drawFallbackCrystalGlass(
             size = Size(size.width, topArcHeight)
         )
         // Curved lower inner caustic bounce (creates 3D liquid glass curvature on non-backdrop buttons)
-        drawRect(
-            brush = bottomCausticBrush,
-            topLeft = Offset(0f, (size.height - bottomCausticHeight).coerceAtLeast(0f)),
-            size = Size(size.width, bottomCausticHeight)
-        )
+        if (spec.rimStrength > 0.001f && bottomCausticBrush != null) {
+            drawRect(
+                brush = bottomCausticBrush,
+                topLeft = Offset(0f, (size.height - bottomCausticHeight).coerceAtLeast(0f)),
+                size = Size(size.width, bottomCausticHeight)
+            )
+        }
     }
-    // Ultra-delicate Fresnel hairline rim
+    // Subtle hairline outer contour
     drawOutline(
         outline = outline,
         color = spec.fallbackOuterEdge,
         style = Stroke(width = strokePx * 0.72f)
     )
-    drawOutline(
-        outline = outline,
-        brush = rimBrush,
-        style = Stroke(width = strokePx * 0.90f)
-    )
+    // Ultra-delicate Fresnel hairline rim
+    if (spec.rimStrength > 0.001f && rimBrush != null) {
+        drawOutline(
+            outline = outline,
+            brush = rimBrush,
+            style = Stroke(width = strokePx * 0.90f)
+        )
+    }
 }
 
 /**
@@ -286,20 +291,31 @@ fun Modifier.liquidGlass(
                 startY = 0f,
                 endY = topArcHeight
             )
+            val rimFactor = spec.rimStrength.coerceIn(0f, 1f)
             val bottomCausticHeight = (size.height * 0.28f).coerceAtLeast(1f)
-            val bottomCausticBrush = Brush.verticalGradient(
-                0.0f to Color.Transparent,
-                1.0f to spec.specularBottomRight.copy(alpha = (spec.specularBottomRight.alpha * 0.42f).coerceIn(0f, 0.35f)),
-                startY = (size.height - bottomCausticHeight).coerceAtLeast(0f),
-                endY = size.height
-            )
-            val rimBrush = Brush.linearGradient(
-                0.0f to spec.specularTopLeft,
-                0.48f to spec.specularMid,
-                1.0f to spec.specularBottomRight,
-                start = Offset.Zero,
-                end = Offset(size.width, size.height)
-            )
+            val bottomCausticBrush = if (rimFactor > 0.001f) {
+                Brush.verticalGradient(
+                    0.0f to Color.Transparent,
+                    1.0f to spec.specularBottomRight.copy(
+                        alpha = (spec.specularBottomRight.alpha * 0.42f * rimFactor).coerceIn(0f, 0.35f)
+                    ),
+                    startY = (size.height - bottomCausticHeight).coerceAtLeast(0f),
+                    endY = size.height
+                )
+            } else {
+                null
+            }
+            val rimBrush = if (rimFactor > 0.001f) {
+                Brush.linearGradient(
+                    0.0f to spec.specularTopLeft.copy(alpha = spec.specularTopLeft.alpha * rimFactor),
+                    0.48f to spec.specularMid.copy(alpha = spec.specularMid.alpha * rimFactor),
+                    1.0f to spec.specularBottomRight.copy(alpha = spec.specularBottomRight.alpha * rimFactor),
+                    start = Offset.Zero,
+                    end = Offset(size.width, size.height)
+                )
+            } else {
+                null
+            }
 
             val strokePx = borderWidth.toPx().coerceAtLeast(0.75f)
             val blurPx = LiquidGlassSafety.resolveBlurPx(spec.blurRadiusDp, density)
@@ -414,11 +430,13 @@ fun Modifier.liquidGlass(
                                         }
                                         drawOutline(outline = outline, color = activeSpec.tintColor)
                                     }
-                                    drawOutline(
-                                        outline = outline,
-                                        brush = rimBrush,
-                                        style = Stroke(width = strokePx * 0.85f)
-                                    )
+                                    if (activeSpec.rimStrength > 0.001f && rimBrush != null) {
+                                        drawOutline(
+                                            outline = outline,
+                                            brush = rimBrush,
+                                            style = Stroke(width = strokePx * 0.85f)
+                                        )
+                                    }
                                     drewLiveGlass = true
                                 }
                             }

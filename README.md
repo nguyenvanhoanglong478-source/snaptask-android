@@ -1,4 +1,4 @@
-# SnapTask Android (v3.9.5)
+# SnapTask Android (v3.9.6)
 
 Ứng dụng quản lý công việc bằng hình ảnh kết hợp trải nghiệm chụp tức thì kiểu **Locket** với cấu trúc tổ chức theo thư mục, bảng Kanban, lịch tháng và bản đồ nhiệt kiểu **Notion**. Thiết kế theo ngôn ngữ **Vermilion Paper** (Sáng / Tối) kèm hiệu ứng quang học **Liquid Glass**, tối ưu cho cả máy Android RAM thấp (1GB đến 3GB).
 
@@ -30,6 +30,7 @@
   - Nâng chuẩn Android 16 (`compileSdk = 36`, `targetSdk = 36`, AGP `8.9.1`, Gradle `8.11.1`); bổ sung trang Chính sách quyền riêng tư [`docs/privacy-policy.html`](docs/privacy-policy.html), hồ sơ Google Play [`docs/play_store/`](docs/play_store/STORE_LISTING_VI.md) và ảnh nền `feature_graphic_1024x500.png`.
   - Hỗ trợ Cài đặt trong app (`AppSettingsRepository`, `LocaleHelper`), thêm/chụp lại Ảnh Trước, Lặp lại T2–T6 / Hằng tháng, Báo lại linh hoạt, Xuất poster Tổng kết tuần, Chọn hàng loạt trên Hôm nay, App Shortcuts và Quick Settings Tile.
 - **Độ bền & ổn định (gần đây):**
+  - Toàn bộ nút **Liquid Glass** tắt hiệu ứng viền Fresnel và hắt sáng Caustic (`rimStrength = 0f`) đồng nhất trên cả shader AGSL (Android 13+), nhánh blur Android 12 và fallback nút Sáng/Tối (`v3.9.6`).
   - Liquid Glass ở màn chụp ảnh không làm mờ, viền sắc, chống răng cưa (RGSS) với nền live thích ứng `1080px` / `480px`; máy RAM thấp dùng khung ngắm `SurfaceView`.
   - Sao lưu `.zip` và `.snaptask` (AES-256-GCM) có trần dung lượng giải nén (chống Zip Bomb), theo dõi tệp tạm đang hoạt động (`activeTempFiles`) tránh xóa nhầm khi chạy song song, tự dọn ảnh khi khôi phục lỗi và đếm đúng số ảnh thực tế được thêm.
   - Thao tác dọn tài liệu SAF khi mất phiên mật khẩu được đưa sang `Dispatchers.IO`; `MissedReminderNotifier` bổ sung `setPublicVersion` bảo vệ thông tin riêng tư trên màn hình khóa.

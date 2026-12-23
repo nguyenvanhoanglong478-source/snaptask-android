@@ -71,7 +71,7 @@ object LiquidGlassTokens {
                     refractionPx = 30f,
                     dispersionPx = 2.4f,
                     vibrancy = 1.28f,
-                    rimStrength = 0.72f,
+                    rimStrength = 0f,
                     edgeShadowStrength = 0.09f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
@@ -88,7 +88,7 @@ object LiquidGlassTokens {
                     refractionPx = 30f,
                     dispersionPx = 2.2f,
                     vibrancy = 1.24f,
-                    rimStrength = 0.72f,
+                    rimStrength = 0f,
                     edgeShadowStrength = 0.08f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
@@ -107,7 +107,7 @@ object LiquidGlassTokens {
                     refractionPx = 30f,
                     dispersionPx = 2.6f,
                     vibrancy = 1.34f,
-                    rimStrength = 0.80f,
+                    rimStrength = 0f,
                     edgeShadowStrength = 0.11f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
@@ -124,7 +124,7 @@ object LiquidGlassTokens {
                     refractionPx = 30f,
                     dispersionPx = 2.5f,
                     vibrancy = 1.28f,
-                    rimStrength = 0.80f,
+                    rimStrength = 0f,
                     edgeShadowStrength = 0.10f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
@@ -143,7 +143,7 @@ object LiquidGlassTokens {
                     refractionPx = 24f,
                     dispersionPx = 2.0f,
                     vibrancy = 1.28f,
-                    rimStrength = 0.76f,
+                    rimStrength = 0f,
                     edgeShadowStrength = 0.08f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
@@ -160,7 +160,7 @@ object LiquidGlassTokens {
                     refractionPx = 24f,
                     dispersionPx = 1.9f,
                     vibrancy = 1.22f,
-                    rimStrength = 0.76f,
+                    rimStrength = 0f,
                     edgeShadowStrength = 0.07f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
@@ -179,7 +179,7 @@ object LiquidGlassTokens {
                     refractionPx = 28f,
                     dispersionPx = 2.3f,
                     vibrancy = 1.30f,
-                    rimStrength = 0.84f,
+                    rimStrength = 0f,
                     edgeShadowStrength = 0.10f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
@@ -196,7 +196,7 @@ object LiquidGlassTokens {
                     refractionPx = 28f,
                     dispersionPx = 2.2f,
                     vibrancy = 1.28f,
-                    rimStrength = 0.84f,
+                    rimStrength = 0f,
                     edgeShadowStrength = 0.10f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
@@ -215,7 +215,7 @@ object LiquidGlassTokens {
                 refractionPx = 26.0f,
                 dispersionPx = 1.9f,
                 vibrancy = 1.32f,
-                rimStrength = 0.76f,
+                rimStrength = 0f,
                 edgeShadowStrength = 0.12f,
                 rimRatio = APPROVED_RIM_RATIO
             )
@@ -233,7 +233,7 @@ object LiquidGlassTokens {
                     refractionPx = 24f,
                     dispersionPx = 2.0f,
                     vibrancy = 1.26f,
-                    rimStrength = 0.68f,
+                    rimStrength = 0f,
                     edgeShadowStrength = 0.08f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
@@ -250,7 +250,7 @@ object LiquidGlassTokens {
                     refractionPx = 24f,
                     dispersionPx = 1.9f,
                     vibrancy = 1.20f,
-                    rimStrength = 0.68f,
+                    rimStrength = 0f,
                     edgeShadowStrength = 0.08f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
@@ -269,7 +269,7 @@ object LiquidGlassTokens {
                     refractionPx = 24f,
                     dispersionPx = 2.0f,
                     vibrancy = 1.26f,
-                    rimStrength = 0.68f,
+                    rimStrength = 0f,
                     edgeShadowStrength = 0.08f,
                     rimRatio = APPROVED_RIM_RATIO
                 )
@@ -286,7 +286,7 @@ object LiquidGlassTokens {
                     refractionPx = 24f,
                     dispersionPx = 1.9f,
                     vibrancy = 1.20f,
-                    rimStrength = 0.68f,
+                    rimStrength = 0f,
                     edgeShadowStrength = 0.08f,
                     rimRatio = APPROVED_RIM_RATIO
                 )

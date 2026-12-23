@@ -2,6 +2,14 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.9.6] - 2026-12-23
+### Đưa `rimStrength` (Fresnel + Caustic) của toàn bộ nút Liquid Glass về `0`
+- **Tắt hiệu ứng viền Fresnel và hắt sáng Caustic (`LiquidGlassSpecs.kt`, `LiquidGlassShader.kt`, `LiquidGlass.kt`):**
+  - Đặt `rimStrength = 0f` cho toàn bộ 13 cấu hình Sáng/Tối của tất cả 7 tông `GlassTone` (`Neutral`, `Dock`, `Selected`, `Accent`, `CameraOverlay`, `Success`, `Urgent`).
+  - Bảo vệ nhánh tính toán `rimGlow` trong shader AGSL (`if (rimStrength > 0.001)`) để bỏ qua phép tính Fresnel + Caustic trên GPU khi `rimStrength = 0`.
+  - Đồng bộ trên cả nhánh dựng fallback (`drawFallbackCrystalGlass`) và nhánh blur Android 12 (`Build.VERSION_CODES.S`): không cấp phát và không vẽ `bottomCausticBrush` hay viền `rimBrush` khi `rimStrength <= 0.001f`, giữ nguyên thân kính trong, top meniscus, khúc xạ cạnh và đường viền mảnh `fallbackOuterEdge` để nút nền Sáng vẫn phân tách rõ ràng.
+- **Kiểm thử (`VermilionThemeTest.kt`):** Cập nhật kiểm chứng `spec.rimStrength == 0.0f` cho toàn bộ `GlassTone` trên cả giao diện Sáng và Tối.
+
 ## [3.9.5] - 2026-12-23
 ### Căn đều lưới Heat map & nhóm gọn theo từng tháng
 - **Tách trục nhãn tháng & chia block theo tháng chuẩn (`HeatmapLayout.kt`, `HeatmapScreen.kt`):**
