@@ -76,4 +76,44 @@ class WidgetTaskSelectorTest {
         assertEquals(0, WidgetTaskSelector.nextWrappedOffset(2, 3))
         assertEquals(0, WidgetTaskSelector.nextWrappedOffset(-1, 3))
     }
+
+    @Test
+    fun activeReminderTime_ignoresDisabledOrNoneReminders() {
+        assertNull(WidgetTaskSelector.activeReminderTime(null, "NOTIFICATION"))
+        assertNull(WidgetTaskSelector.activeReminderTime(0L, "NOTIFICATION"))
+        assertNull(WidgetTaskSelector.activeReminderTime(-10L, "ALARM"))
+        assertNull(WidgetTaskSelector.activeReminderTime(9_000L, "NONE"))
+        assertNull(WidgetTaskSelector.activeReminderTime(9_000L, "none"))
+        assertEquals(9_000L, WidgetTaskSelector.activeReminderTime(9_000L, "NOTIFICATION"))
+        assertEquals(9_000L, WidgetTaskSelector.activeReminderTime(9_000L, "ALARM"))
+    }
+
+    @Test
+    fun photoCacheKey_returnsNullForTextOnlyTasksAndDistinctKeysForPhotos() {
+        assertNull(WidgetTaskSelector.photoCacheKey(null))
+        assertNull(WidgetTaskSelector.photoCacheKey(task(1)))
+
+        val withBefore = task(1).copy(beforeImageUri = "file:///before.webp")
+        val withAfter = withBefore.copy(isCompleted = true, afterImageUri = "file:///after.webp")
+        val otherTask = task(2).copy(beforeImageUri = "file:///before.webp")
+
+        val key1 = WidgetTaskSelector.photoCacheKey(withBefore)
+        val key2 = WidgetTaskSelector.photoCacheKey(withAfter)
+        val key3 = WidgetTaskSelector.photoCacheKey(otherTask)
+
+        assertEquals("1|file:///before.webp|null|false", key1)
+        assertEquals("1|file:///before.webp|file:///after.webp|true", key2)
+        assertEquals("2|file:///before.webp|null|false", key3)
+    }
+
+    @Test
+    fun sortPendingForWidget_ignoresLegacyReminderTimestampWhenReminderTypeIsNone() {
+        val list = listOf(
+            task(id = 1, priority = "MEDIUM", reminderTime = 1_000L, reminderType = "NONE", createdAt = 1_000L),
+            task(id = 2, priority = "MEDIUM", reminderTime = 5_000L, reminderType = "NOTIFICATION", createdAt = 500L)
+        )
+
+        val sorted = WidgetTaskSelector.sortPendingForWidget(list, limit = 5)
+        assertEquals(listOf(2L, 1L), sorted.map { it.id })
+    }
 }

@@ -17,6 +17,7 @@ import com.snaptask.app.data.local.AppDatabase
 import com.snaptask.app.data.local.TaskEntity
 import com.snaptask.app.data.preferences.AppSettingsRepository
 import com.snaptask.app.ui.MainActivity
+import com.snaptask.app.widget.SnapTaskWidgetUpdater
 import com.snaptask.app.widget.WidgetBitmapHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -329,5 +330,6 @@ class TaskReminderReceiver : BroadcastReceiver() {
         } catch (_: SecurityException) {
             // Notification permission may have been revoked after scheduling
         }
+        SnapTaskWidgetUpdater.requestUpdate(context)
     }
 }

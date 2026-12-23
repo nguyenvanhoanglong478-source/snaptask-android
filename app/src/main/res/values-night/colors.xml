@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_error_title">#F5F1E9</color>
+    <color name="widget_error_subtitle">#B6AFA4</color>
+    <color name="widget_preview_surface">#2A2622</color>
+    <color name="widget_preview_accent">#F05238</color>
+    <color name="widget_preview_on_accent">#140D0B</color>
+</resources>

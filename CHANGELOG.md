@@ -2,6 +2,15 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.9.7] - 2026-12-23
+### Sửa toàn diện 10 lỗi Widget màn hình chính & đồng bộ tức thì
+- **Luồng bấm nút `+ Chụp việc mới` (`WidgetDataSupport.kt`, `FocusTaskWidget2x2.kt`, `NotionStackWidget.kt`):** Bổ sung `WidgetIntentFactory.openCameraIntent()` với `MainActivity.ACTION_OPEN_CAMERA` để nút `+ Chụp việc mới` trên cả 3 widget mở thẳng ống kính máy ảnh kể cả khi app đang mở ở màn khác.
+- **Giải mã Bitmap bất đồng bộ & chống chớp ảnh cũ (`FocusTaskWidget2x2.kt`, `NotionStackWidget.kt`, `WidgetTaskSelector`):** Chuyển toàn bộ thao tác giải mã ảnh widget 2×2 sang `LaunchedEffect(photoKey)` trên `Dispatchers.IO`, dùng `WidgetTaskSelector.photoCacheKey` xóa ngay ảnh cũ khi chuyển sang việc khác trên `NotionStackWidget` để không chớp nhầm ảnh giữa 2 việc.
+- **Truy vấn DB gọn & tách offset riêng từng widget (`TaskDao.kt`, `SnapTaskWidgetUpdater.kt`, `SnapTaskWidgetReceiver.kt`, `LocketFocusWidget.kt`, `WidgetTaskActionCallbacks.kt`):** Bổ sung `getPendingTasksForWidgetFlow()`, `getCompletedCountFlow()`, `getTotalCountFlow()` thay cho `getAllTasksFlow()`; lưu offset độc lập theo `widgetId` và tự dọn khi gỡ widget (`onDeleted`); hủy tác vụ debounce cũ trong `updateAllWidgets` để tránh render kép khi bấm Hoàn thành.
+- **Đúng trạng thái nhắc việc, tự cập nhật khi báo thức nổ & song ngữ Android 7–12 (`WidgetDataSupport.kt`, `TaskReminderReceiver.kt`, `WidgetFallbackRenderer`):** Kiểm tra `activeReminderTime` (`reminderType != "NONE"`), kích hoạt `SnapTaskWidgetUpdater.requestUpdate` ngay khi nhắc việc phát thông báo, và bọc `LocaleHelper.wrapBaseContext` cho toàn bộ chuỗi widget (Android 7–12).
+- **Hoàn thiện UI, vùng chạm, Dark mode & xem trước (`widget_error_layout.xml`, `widget_preview_2x2.xml`, `widget_preview_4x2.xml`, `values-night/colors.xml`, `drawable-night/widget_fallback_bg.xml`):** Bỏ dải scrim tối trên thẻ ghi chú chữ không có ảnh, mở rộng vùng chạm checkbox/hoàn thành/chuyển task (`44dp–48dp`), hỗ trợ nền Tối cho `widget_error_layout` và bổ sung `android:previewLayout` trên 3 widget.
+- **Kiểm thử (`WidgetTaskSelectorTest.kt`, `TaskRepositoryImplTest.kt`):** Bổ sung unit test cho `activeReminderTime`, `photoCacheKey` và sắp xếp loại trừ nhắc giờ `NONE`.
+
 ## [3.9.6] - 2026-12-23
 ### Đưa `rimStrength` (Fresnel + Caustic) của toàn bộ nút Liquid Glass về `0`
 - **Tắt hiệu ứng viền Fresnel và hắt sáng Caustic (`LiquidGlassSpecs.kt`, `LiquidGlassShader.kt`, `LiquidGlass.kt`):**

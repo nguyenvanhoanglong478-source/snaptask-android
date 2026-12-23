@@ -5,6 +5,18 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-23 · Antigravity · `v3.9.7` (`versionCode = 37`): sửa toàn diện 10 lỗi Widget màn hình chính & đồng bộ tức thì
+
+- **Nhánh:** `main` (tiếp nối sau `ed166c4` của `v3.9.6`).
+- **Nội dung đã sửa:**
+  - Nút `+ Chụp việc mới` chuyển sang `WidgetIntentFactory.openCameraIntent()` (`MainActivity.ACTION_OPEN_CAMERA`); bổ sung `activeReminderTime` và `photoCacheKey` trong `WidgetDataSupport.kt`.
+  - Chuyển giải mã ảnh của `BaseFocusGlanceWidget` sang `LaunchedEffect(photoKey)` trên `Dispatchers.IO` và dùng `loadedPhoto: Pair<String?, Bitmap?>` trên cả 2×2 và `NotionStackWidget` để tránh giật luồng composition và tránh chớp nhầm ảnh cũ khi chuyển việc.
+  - Bổ sung `getPendingTasksForWidgetFlow()`, `getCompletedCountFlow()`, `getTotalCountFlow()` trong `TaskDao.kt` (+ `FakeTaskDao` trong `TaskRepositoryImplTest.kt`), tách offset theo `widgetId` kèm `clearWidgetOffsets` ở `onDeleted`, hủy debounce thừa trong `updateAllWidgets` và tách `updateFocusWidget`.
+  - Gọi `SnapTaskWidgetUpdater.requestUpdate(context)` trong `TaskReminderReceiver.kt`, bọc `LocaleHelper.wrapBaseContext` trong 3 widget + `WidgetFallbackRenderer`, bỏ scrim tối trên thẻ không ảnh, mở rộng vùng chạm và bổ sung `widget_error_layout` Dark mode + `widget_preview_2x2.xml` / `widget_preview_4x2.xml`.
+  - Mở rộng `WidgetTaskSelectorTest.kt`, nâng `versionCode = 37`, `versionName = "3.9.7"` (`app/build.gradle.kts`, `SnapTaskApplication.kt`), đồng bộ `CHANGELOG.md`, `README.md`, `PROGRESS.md`.
+
+---
+
 ## 2026-12-23 · Antigravity · `v3.9.6` (`versionCode = 36`): đưa `rimStrength` (Fresnel + Caustic) của toàn bộ nút Liquid Glass về `0`
 
 - **Nhánh:** `main` (tiếp nối sau `b3e7e21` của `v3.9.5`).

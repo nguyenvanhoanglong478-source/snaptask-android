@@ -7,6 +7,8 @@ import com.snaptask.app.domain.model.Task
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import com.snaptask.app.widget.WidgetTaskSelector
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -681,14 +683,17 @@ class TaskRepositoryImplTest {
         }
 
         override suspend fun getPendingTasksForWidget(): List<TaskEntity> = synchronized(lock) {
-            tasks.values
-                .filter { !it.isCompleted }
-                .sortedWith(
-                    compareByDescending<TaskEntity> { it.isPinnedToWidget }
-                        .thenByDescending { it.createdAt }
-                )
-                .take(5)
+            WidgetTaskSelector.sortPendingForWidget(tasks.values.toList())
         }
+
+        override fun getPendingTasksForWidgetFlow(): Flow<List<TaskEntity>> =
+            flow.map { WidgetTaskSelector.sortPendingForWidget(it) }
+
+        override fun getCompletedCountFlow(): Flow<Int> =
+            flow.map { list -> list.count { it.isCompleted } }
+
+        override fun getTotalCountFlow(): Flow<Int> =
+            flow.map { it.size }
 
         override suspend fun getPendingTasksWithFutureReminder(now: Long): List<TaskEntity> = synchronized(lock) {
             tasks.values

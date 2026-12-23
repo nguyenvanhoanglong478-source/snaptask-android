@@ -61,12 +61,13 @@ class NextTaskActionCallback : ActionCallback {
         parameters: ActionParameters
     ) {
         val appContext = context.applicationContext
+        val widgetId = SnapTaskWidgetUpdater.resolveWidgetId(appContext, glanceId)
         withContext(Dispatchers.IO) {
             try {
                 val database = AppDatabase.getInstance(appContext)
                 val pendingTasks = database.taskDao().getPendingTasksForWidget()
                 if (pendingTasks.isNotEmpty()) {
-                    SnapTaskWidgetUpdater.advanceLocketOffset(appContext, pendingTasks.size)
+                    SnapTaskWidgetUpdater.advanceWidgetOffset(appContext, widgetId, pendingTasks.size)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -75,6 +76,6 @@ class NextTaskActionCallback : ActionCallback {
             }
         }
 
-        SnapTaskWidgetUpdater.updateAllWidgets(appContext)
+        SnapTaskWidgetUpdater.updateFocusWidget(appContext, glanceId)
     }
 }

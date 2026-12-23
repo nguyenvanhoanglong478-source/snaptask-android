@@ -4,6 +4,7 @@
     android:description="@string/widget_notion_stack_desc"
     android:initialKeyguardLayout="@layout/glance_default_loading_layout"
     android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/widget_preview_4x2"
     android:minWidth="260dp"
     android:minHeight="130dp"
     android:targetCellWidth="4"

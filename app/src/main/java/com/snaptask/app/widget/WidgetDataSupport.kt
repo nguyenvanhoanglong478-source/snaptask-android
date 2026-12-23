@@ -10,6 +10,7 @@ import com.snaptask.app.data.local.TaskEntity
 import com.snaptask.app.domain.model.TaskPriority
 import com.snaptask.app.reminder.TaskReminderScheduler
 import com.snaptask.app.ui.MainActivity
+import com.snaptask.app.util.LocaleHelper
 
 /**
  * Builds Android 12-15 BAL-compliant Activity intents for Jetpack Glance widgets.
@@ -23,6 +24,15 @@ object WidgetIntentFactory {
     fun openMainIntent(context: Context): Intent {
         return Intent(context.applicationContext, MainActivity::class.java).apply {
             action = ACTION_OPEN_MAIN
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+    }
+
+    fun openCameraIntent(context: Context): Intent {
+        return Intent(context.applicationContext, MainActivity::class.java).apply {
+            action = MainActivity.ACTION_OPEN_CAMERA
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or
                 Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -49,6 +59,7 @@ object WidgetFallbackRenderer {
     fun renderFallback(context: Context, appWidgetId: Int) {
         runCatching {
             val appContext = context.applicationContext
+            val localizedContext = LocaleHelper.wrapBaseContext(appContext)
             val pendingIntent = PendingIntent.getActivity(
                 appContext,
                 appWidgetId,
@@ -56,6 +67,11 @@ object WidgetFallbackRenderer {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val views = RemoteViews(appContext.packageName, R.layout.widget_error_layout).apply {
+                setTextViewText(R.id.widget_error_title, localizedContext.getString(R.string.app_name))
+                setTextViewText(
+                    R.id.widget_error_subtitle,
+                    localizedContext.getString(R.string.widget_error_subtitle)
+                )
                 setOnClickPendingIntent(R.id.widget_error_root, pendingIntent)
             }
             AppWidgetManager.getInstance(appContext).updateAppWidget(appWidgetId, views)
@@ -68,6 +84,18 @@ object WidgetFallbackRenderer {
  */
 object WidgetTaskSelector {
 
+    fun activeReminderTime(reminderTime: Long?, reminderType: String?): Long? =
+        reminderTime?.takeIf { it > 0L && !reminderType.equals("NONE", ignoreCase = true) }
+
+    fun activeReminderTime(task: TaskEntity): Long? =
+        activeReminderTime(task.reminderTime, task.reminderType)
+
+    fun photoCacheKey(task: TaskEntity?): String? {
+        val target = task ?: return null
+        if (target.beforeImageUri.isBlank() && target.afterImageUri.isNullOrBlank()) return null
+        return "${target.id}|${target.beforeImageUri}|${target.afterImageUri}|${target.isCompleted}"
+    }
+
     private fun priorityRank(priority: String): Int = when (priority.uppercase()) {
         TaskPriority.HIGH.name -> 0
         TaskPriority.MEDIUM.name -> 1
@@ -75,17 +103,13 @@ object WidgetTaskSelector {
     }
 
     private fun hasSchedule(task: TaskEntity): Boolean {
-        val hasRem = task.reminderTime != null &&
-            task.reminderTime > 0L &&
-            !task.reminderType.equals("NONE", ignoreCase = true)
+        val hasRem = activeReminderTime(task) != null
         val hasDue = task.dueDate != null && task.dueDate > 0L
         return hasRem || hasDue
     }
 
     private fun scheduleAnchor(task: TaskEntity): Long {
-        val validRem = task.reminderTime?.takeIf {
-            it > 0L && !task.reminderType.equals("NONE", ignoreCase = true)
-        }
+        val validRem = activeReminderTime(task)
         val validDue = task.dueDate?.takeIf { it > 0L }
         return validRem ?: validDue ?: task.createdAt
     }

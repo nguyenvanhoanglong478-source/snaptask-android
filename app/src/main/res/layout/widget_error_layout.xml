@@ -15,7 +15,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="@string/app_name"
-        android:textColor="#181614"
+        android:textColor="@color/widget_error_title"
         android:textSize="15sp"
         android:textStyle="bold" />
 
@@ -27,7 +27,7 @@
         android:gravity="center"
         android:maxLines="2"
         android:text="@string/widget_error_subtitle"
-        android:textColor="#5A554D"
+        android:textColor="@color/widget_error_subtitle"
         android:textSize="12sp" />
 
 </LinearLayout>
