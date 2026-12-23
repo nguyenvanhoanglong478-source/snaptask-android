@@ -2,6 +2,15 @@
 
 Tài liệu ghi nhận các mốc thay đổi chính của **SnapTask Android**.
 
+## [3.9.5] - 2026-12-23
+### Căn đều lưới Heat map & nhóm gọn theo từng tháng
+- **Tách trục nhãn tháng & chia block theo tháng chuẩn (`HeatmapLayout.kt`, `HeatmapScreen.kt`):**
+  - Tách nhãn tháng (`T1` đến `T12` / tên tháng viết tắt) lên hàng tiêu đề riêng phía trên lưới thay vì nhét chung vào cột tuần, loại bỏ hoàn toàn tình trạng giãn cột không đều khi đổi tháng.
+  - Chuẩn hóa trục thứ bên trái (`T2 / T4 / T6 / CN`, `10.sp`, tắt font padding thừa) cùng chiều cao chính xác với từng hàng ô ở cả hai chế độ xem.
+  - **Chế độ 12 tuần:** Tự tính kích thước ô cân xứng theo chiều rộng thẻ (`16dp` đến `26dp`) và đặt nhãn tháng ngay trên cột tuần có ngày mùng 1 của tháng mới.
+  - **Chế độ Cả năm:** Gom thành 12 khối tháng riêng biệt (`buildYearMonthBlocks`), căn thẳng thứ Hai đến Chủ Nhật theo từng tháng, làm nổi bật nhãn tháng hiện tại và tự cuộn mượt tới tháng hiện tại.
+  - Bổ sung unit test `HeatmapLayoutTest.kt` kiểm chứng lưới 12 tuần, năm thường 365 ngày và năm nhuận 366 ngày.
+
 ## [3.9.4] - 2026-12-21
 ### Bỏ đọc Bitmap trực tiếp trên camera, chuyển xem trước phần cứng mượt 60/120fps
 - **Loại bỏ hoàn toàn lấy mẫu `TextureView.getBitmap()` trên luồng camera sống (`CameraCaptureLogic.kt`, `CameraXEngine.kt`, `CameraPreviewSurface.kt`, `CameraFrostedBlur.kt`, `CameraCreatorScreen.kt`, `CameraAfterProofScreen.kt`):**

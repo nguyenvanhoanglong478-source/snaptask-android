@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -54,10 +56,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -75,13 +81,9 @@ import com.snaptask.app.ui.components.SnapMotion
 import com.snaptask.app.ui.components.rememberLifecycleTickerMillis
 import com.snaptask.app.ui.theme.SnapTaskIcons
 import com.snaptask.app.ui.theme.snapColors
-import java.io.File
 import java.util.Calendar
-
-private data class HeatWeekColumn(
-    val monthHeader: String,
-    val dayKeys: List<Long?>
-)
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 
 private data class TimeSlotBucket(
     @StringRes val labelRes: Int,
@@ -101,8 +103,10 @@ fun HeatmapScreen(
     val context = LocalContext.current
     val nowTickerMillis = rememberLifecycleTickerMillis(intervalMs = 60_000L)
     val todayKey = remember(nowTickerMillis) { SnapDateHelper.dayKey(nowTickerMillis) }
-    val currentYear = remember(todayKey) {
-        Calendar.getInstance().apply { timeInMillis = todayKey }.get(Calendar.YEAR)
+    val appLocale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+    val (currentYear, currentMonth) = remember(todayKey) {
+        val cal = Calendar.getInstance().apply { timeInMillis = todayKey }
+        Pair(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1)
     }
 
     var rangeIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -134,12 +138,21 @@ fun HeatmapScreen(
         SnapDateHelper.computeStreaks(completedFiltered)
     }
 
-    val weekColumns = remember(rangeIndex, todayKey, currentYear) {
-        buildHeatColumns(rangeIndex = rangeIndex, todayKey = todayKey, currentYear = currentYear)
+    val rollingGrid = remember(todayKey, appLocale) {
+        HeatmapLayout.buildRolling12Weeks(todayKey = todayKey, locale = appLocale)
     }
 
-    val periodDayKeys = remember(weekColumns, todayKey) {
-        weekColumns.flatMap { it.dayKeys }.filterNotNull().filter { it <= todayKey }
+    val yearMonthBlocks = remember(currentYear, appLocale) {
+        HeatmapLayout.buildYearMonthBlocks(year = currentYear, locale = appLocale)
+    }
+
+    val periodDayKeys = remember(rangeIndex, rollingGrid, yearMonthBlocks, todayKey) {
+        val raw = if (rangeIndex == 0) {
+            rollingGrid.columns.flatMap { it.dayKeys }
+        } else {
+            yearMonthBlocks.flatMap { block -> block.weeks.flatMap { it.dayKeys } }
+        }
+        raw.filterNotNull().filter { it <= todayKey }
     }
 
     val totalDoneInPeriod = remember(periodDayKeys, completedByDay) {
@@ -444,17 +457,31 @@ fun HeatmapScreen(
             }
 
             item(key = "matrix_card") {
+                val weekdayLabels = remember(context, appLocale) {
+                    listOf(
+                        SnapDateHelper.weekdayShort(context, Calendar.MONDAY),
+                        "",
+                        SnapDateHelper.weekdayShort(context, Calendar.WEDNESDAY),
+                        "",
+                        SnapDateHelper.weekdayShort(context, Calendar.FRIDAY),
+                        "",
+                        SnapDateHelper.weekdayShort(context, Calendar.SUNDAY)
+                    )
+                }
+
                 AnimatedContent(
-                    targetState = Pair(rangeIndex, weekColumns),
+                    targetState = rangeIndex,
                     transitionSpec = {
-                        SnapMotion.directionalOptionTransition(initialState.first, targetState.first)
+                        SnapMotion.directionalOptionTransition(initialState, targetState)
                     },
-                    contentKey = { it.first },
                     label = "HeatmapRange"
-                ) { (targetRange, targetWeeks) ->
-                    val cellSize: Dp = if (targetRange == 0) 19.dp else 13.dp
-                    val cellGap: Dp = if (targetRange == 0) 4.dp else 3.dp
+                ) { targetRange ->
+                    val monthHeaderHeight = 18.dp
+                    val headerToGridGap = 6.dp
+                    val axisWidth = 22.dp
+                    val axisSpacing = 8.dp
                     val matrixScroll = rememberScrollState()
+                    val density = LocalDensity.current
 
                     Column(
                         modifier = Modifier
@@ -490,99 +517,175 @@ fun HeatmapScreen(
 
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Bottom
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(end = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(cellGap)
-                            ) {
-                                Spacer(modifier = Modifier.height(16.dp))
-                                listOf(
-                                    SnapDateHelper.weekdayShort(context, Calendar.MONDAY),
-                                    "",
-                                    SnapDateHelper.weekdayShort(context, Calendar.WEDNESDAY),
-                                    "",
-                                    SnapDateHelper.weekdayShort(context, Calendar.FRIDAY),
-                                    "",
-                                    SnapDateHelper.weekdayShort(context, Calendar.SUNDAY)
-                                ).forEach { label ->
-                                    Box(
-                                        modifier = Modifier.height(cellSize),
-                                        contentAlignment = Alignment.CenterStart
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            color = colors.textMuted,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
+                        if (targetRange == 0) {
+                            val cellGap = 4.dp
+                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                val cellSize = ((maxWidth - axisWidth - axisSpacing - cellGap * 11) / 12f)
+                                    .coerceIn(16.dp, 26.dp)
+                                val colPitch = cellSize + cellGap
+                                val totalGridWidth = cellSize * 12 + cellGap * 11
 
-                            Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .horizontalScroll(matrixScroll),
-                                horizontalArrangement = Arrangement.spacedBy(cellGap)
-                            ) {
-                                targetWeeks.forEach { col ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    HeatWeekdayAxis(
+                                        labels = weekdayLabels,
+                                        axisWidth = axisWidth,
+                                        axisSpacing = axisSpacing,
+                                        headerSpacerHeight = monthHeaderHeight + headerToGridGap,
+                                        cellSize = cellSize,
+                                        cellGap = cellGap
+                                    )
+
                                     Column(
-                                        horizontalAlignment = Alignment.Start,
-                                        verticalArrangement = Arrangement.spacedBy(cellGap)
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .horizontalScroll(matrixScroll)
                                     ) {
                                         Box(
-                                            modifier = Modifier.height(16.dp),
-                                            contentAlignment = Alignment.CenterStart
+                                            modifier = Modifier
+                                                .width(totalGridWidth)
+                                                .height(monthHeaderHeight)
                                         ) {
-                                            if (col.monthHeader.isNotEmpty()) {
+                                            rollingGrid.monthLabels.forEach { mLabel ->
                                                 Text(
-                                                    text = col.monthHeader,
+                                                    text = mLabel.label,
                                                     color = colors.textMuted,
-                                                    fontSize = 12.sp,
+                                                    fontSize = 11.sp,
+                                                    lineHeight = 12.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    softWrap = false
+                                                    style = TextStyle(
+                                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                                    ),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    modifier = Modifier
+                                                        .align(Alignment.CenterStart)
+                                                        .offset {
+                                                            IntOffset(
+                                                                (colPitch * mLabel.columnIndex).roundToPx(),
+                                                                0
+                                                            )
+                                                        }
                                                 )
                                             }
                                         }
 
-                                        col.dayKeys.forEach { dayKeyOrNull ->
-                                            if (dayKeyOrNull == null) {
-                                                Spacer(modifier = Modifier.size(cellSize))
-                                            } else {
-                                                val count = completedByDay[dayKeyOrNull]?.size ?: 0
-                                                val isFuture = dayKeyOrNull > todayKey
-                                                val isSelected = dayKeyOrNull == selectedDayKey
-                                                val fill = when {
-                                                    count <= 0 -> colors.hm0
-                                                    count <= 2 -> colors.hm1
-                                                    count <= 4 -> colors.hm2
-                                                    count <= 6 -> colors.hm3
-                                                    else -> colors.hm4
-                                                }
-                                                val cellShape = RoundedCornerShape(if (targetRange == 0) 5.dp else 3.5.dp)
+                                        Spacer(modifier = Modifier.height(headerToGridGap))
 
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(cellSize)
-                                                        .alpha(if (isFuture) 0.32f else 1f)
-                                                        .clip(cellShape)
-                                                        .background(fill)
-                                                        .border(
-                                                            width = if (isSelected) 2.dp else 1.dp,
-                                                            color = when {
-                                                                isSelected -> colors.text
-                                                                count == 0 -> colors.hmBorder
-                                                                else -> Color.Transparent
-                                                            },
-                                                            shape = cellShape
+                                        Row(
+                                            modifier = Modifier.width(totalGridWidth),
+                                            horizontalArrangement = Arrangement.spacedBy(cellGap)
+                                        ) {
+                                            rollingGrid.columns.forEach { col ->
+                                                Column(
+                                                    modifier = Modifier.width(cellSize),
+                                                    verticalArrangement = Arrangement.spacedBy(cellGap)
+                                                ) {
+                                                    col.dayKeys.forEach { dayKeyOrNull ->
+                                                        HeatDayCell(
+                                                            dayKey = dayKeyOrNull,
+                                                            count = dayKeyOrNull?.let { completedByDay[it]?.size ?: 0 } ?: 0,
+                                                            isFuture = dayKeyOrNull != null && dayKeyOrNull > todayKey,
+                                                            isSelected = dayKeyOrNull != null && dayKeyOrNull == selectedDayKey,
+                                                            cellSize = cellSize,
+                                                            cornerRadius = 5.dp,
+                                                            onSelect = { selectedDayKey = it }
                                                         )
-                                                        .clickable(enabled = !isFuture) {
-                                                            selectedDayKey = dayKeyOrNull
-                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            val cellSize = 14.dp
+                            val cellGap = 3.dp
+                            val monthGap = 10.dp
+
+                            LaunchedEffect(targetRange, currentMonth, yearMonthBlocks) {
+                                val maxVal = snapshotFlow { matrixScroll.maxValue }
+                                    .first { it < Int.MAX_VALUE }
+                                val monthGapPx = with(density) { monthGap.toPx() }
+                                val cellPx = with(density) { cellSize.toPx() }
+                                val gapPx = with(density) { cellGap.toPx() }
+                                var offsetPx = 0f
+                                for (block in yearMonthBlocks) {
+                                    if (block.month >= currentMonth) break
+                                    val w = block.weeks.size
+                                    val blockPx = cellPx * w + gapPx * (w - 1)
+                                    offsetPx += blockPx + monthGapPx
+                                }
+                                val targetPx = (offsetPx - cellPx * 2f).roundToInt().coerceIn(0, maxVal)
+                                matrixScroll.scrollTo(targetPx)
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                HeatWeekdayAxis(
+                                    labels = weekdayLabels,
+                                    axisWidth = axisWidth,
+                                    axisSpacing = axisSpacing,
+                                    headerSpacerHeight = monthHeaderHeight + headerToGridGap,
+                                    cellSize = cellSize,
+                                    cellGap = cellGap
+                                )
+
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .horizontalScroll(matrixScroll),
+                                    horizontalArrangement = Arrangement.spacedBy(monthGap)
+                                ) {
+                                    yearMonthBlocks.forEach { monthBlock ->
+                                        val weekCount = monthBlock.weeks.size
+                                        val blockWidth = cellSize * weekCount + cellGap * (weekCount - 1)
+                                        Column(modifier = Modifier.width(blockWidth)) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(monthHeaderHeight),
+                                                contentAlignment = Alignment.CenterStart
+                                            ) {
+                                                Text(
+                                                    text = monthBlock.label,
+                                                    color = if (monthBlock.month == currentMonth) colors.flash else colors.textMuted,
+                                                    fontSize = 11.sp,
+                                                    lineHeight = 12.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    style = TextStyle(
+                                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                                    ),
+                                                    maxLines = 1,
+                                                    softWrap = false
                                                 )
+                                            }
+
+                                            Spacer(modifier = Modifier.height(headerToGridGap))
+
+                                            Row(horizontalArrangement = Arrangement.spacedBy(cellGap)) {
+                                                monthBlock.weeks.forEach { weekCol ->
+                                                    Column(
+                                                        modifier = Modifier.width(cellSize),
+                                                        verticalArrangement = Arrangement.spacedBy(cellGap)
+                                                    ) {
+                                                        weekCol.dayKeys.forEach { dayKeyOrNull ->
+                                                            HeatDayCell(
+                                                                dayKey = dayKeyOrNull,
+                                                                count = dayKeyOrNull?.let { completedByDay[it]?.size ?: 0 } ?: 0,
+                                                                isFuture = dayKeyOrNull != null && dayKeyOrNull > todayKey,
+                                                                isSelected = dayKeyOrNull != null && dayKeyOrNull == selectedDayKey,
+                                                                cellSize = cellSize,
+                                                                cornerRadius = 3.5.dp,
+                                                                onSelect = { selectedDayKey = it }
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -816,89 +919,89 @@ fun HeatmapScreen(
     }
 }
 
-private fun buildHeatColumns(
-    rangeIndex: Int,
-    todayKey: Long,
-    currentYear: Int
-): List<HeatWeekColumn> {
-    val cal = Calendar.getInstance()
-    if (rangeIndex == 0) {
-        cal.timeInMillis = todayKey
-        val offsetFromMonday = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
-        cal.add(Calendar.DAY_OF_YEAR, -offsetFromMonday)
-        cal.add(Calendar.WEEK_OF_YEAR, -11)
-
-        var prevMonth = -1
-        return List(12) {
-            val days = List(7) { dayIdx ->
-                if (dayIdx > 0) cal.add(Calendar.DAY_OF_YEAR, 1)
-                SnapDateHelper.dayKey(cal.timeInMillis)
-            }
-            cal.add(Calendar.DAY_OF_YEAR, 1)
-            val firstDayCal = Calendar.getInstance().apply { timeInMillis = days.first() }
-            val m = firstDayCal.get(Calendar.MONTH) + 1
-            val header = if (m != prevMonth) {
-                prevMonth = m
-                if (Locale.getDefault().language == "vi") {
-                    "T$m"
-                } else {
-                    firstDayCal.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.getDefault()) ?: "M$m"
+@Composable
+private fun HeatWeekdayAxis(
+    labels: List<String>,
+    axisWidth: Dp,
+    axisSpacing: Dp,
+    headerSpacerHeight: Dp,
+    cellSize: Dp,
+    cellGap: Dp
+) {
+    val colors = MaterialTheme.snapColors
+    Column(
+        modifier = Modifier.padding(end = axisSpacing),
+        verticalArrangement = Arrangement.spacedBy(cellGap)
+    ) {
+        Spacer(modifier = Modifier.height(headerSpacerHeight))
+        labels.forEach { label ->
+            Box(
+                modifier = Modifier
+                    .width(axisWidth)
+                    .height(cellSize),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                if (label.isNotEmpty()) {
+                    Text(
+                        text = label,
+                        color = colors.textMuted,
+                        fontSize = 10.sp,
+                        lineHeight = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        style = TextStyle(
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        ),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
-            } else ""
-            HeatWeekColumn(monthHeader = header, dayKeys = days)
-        }
-    } else {
-        val jan1 = Calendar.getInstance().apply {
-            set(Calendar.YEAR, currentYear)
-            set(Calendar.MONTH, Calendar.JANUARY)
-            set(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        val dec31 = Calendar.getInstance().apply {
-            set(Calendar.YEAR, currentYear)
-            set(Calendar.MONTH, Calendar.DECEMBER)
-            set(Calendar.DAY_OF_MONTH, 31)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        val dec31Key = SnapDateHelper.dayKey(dec31.timeInMillis)
-
-        val cursor = Calendar.getInstance().apply {
-            timeInMillis = jan1.timeInMillis
-            val offsetFromMonday = (get(Calendar.DAY_OF_WEEK) + 5) % 7
-            add(Calendar.DAY_OF_YEAR, -offsetFromMonday)
-        }
-
-        val cols = mutableListOf<HeatWeekColumn>()
-        var prevMonth = -1
-        while (SnapDateHelper.dayKey(cursor.timeInMillis) <= dec31Key) {
-            var monthLabel = ""
-            val days = List(7) {
-                val yr = cursor.get(Calendar.YEAR)
-                val key = if (yr == currentYear) SnapDateHelper.dayKey(cursor.timeInMillis) else null
-                if (yr == currentYear && cursor.get(Calendar.DAY_OF_MONTH) <= 7) {
-                    val m = cursor.get(Calendar.MONTH) + 1
-                    if (m != prevMonth) {
-                        prevMonth = m
-                        monthLabel = if (Locale.getDefault().language == "vi") {
-                            "T$m"
-                        } else {
-                            cursor.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.getDefault()) ?: "M$m"
-                        }
-                    }
-                }
-                cursor.add(Calendar.DAY_OF_YEAR, 1)
-                key
             }
-            cols.add(HeatWeekColumn(monthHeader = monthLabel, dayKeys = days))
         }
-        return cols
     }
+}
+
+@Composable
+private fun HeatDayCell(
+    dayKey: Long?,
+    count: Int,
+    isFuture: Boolean,
+    isSelected: Boolean,
+    cellSize: Dp,
+    cornerRadius: Dp,
+    onSelect: (Long) -> Unit
+) {
+    if (dayKey == null) {
+        Spacer(modifier = Modifier.size(cellSize))
+        return
+    }
+    val colors = MaterialTheme.snapColors
+    val fill = when {
+        count <= 0 -> colors.hm0
+        count <= 2 -> colors.hm1
+        count <= 4 -> colors.hm2
+        count <= 6 -> colors.hm3
+        else -> colors.hm4
+    }
+    val cellShape = RoundedCornerShape(cornerRadius)
+    Box(
+        modifier = Modifier
+            .size(cellSize)
+            .alpha(if (isFuture) 0.32f else 1f)
+            .clip(cellShape)
+            .background(fill)
+            .border(
+                width = if (isSelected) 2.dp else 1.dp,
+                color = when {
+                    isSelected -> colors.text
+                    count == 0 -> colors.hmBorder
+                    else -> Color.Transparent
+                },
+                shape = cellShape
+            )
+            .clickable(enabled = !isFuture) {
+                onSelect(dayKey)
+            }
+    )
 }
 
 private fun computeTimeSlotBuckets(completedTasks: List<Task>): List<TimeSlotBucket> {

@@ -5,6 +5,15 @@ Mục mới nhất đặt trên cùng. Lịch sử phiên bản chung vẫn ở 
 
 ---
 
+## 2026-12-23 · Antigravity · `v3.9.5` (`versionCode = 35`): căn đều các ô Heat map và nhóm lưới cả năm theo từng tháng
+
+- **Nhánh:** `main` (tiếp nối sau `e119ed5` của `v3.9.4`).
+- **Nội dung đã sửa:**
+  - Tách logic dựng lưới Heat map sang `HeatmapLayout.kt` (`buildRolling12Weeks`, `buildYearMonthBlocks`), tái cấu trúc `HeatmapScreen.kt` để tách dải nhãn tháng ra khỏi cột ô tuần, đồng bộ chiều cao trục thứ (`10.sp`, `includeFontPadding = false`), chia đều ô 12 tuần theo chiều rộng thẻ và nhóm chế độ cả năm thành 12 khối tháng riêng biệt tự cuộn tới tháng hiện tại.
+  - Bổ sung unit test `HeatmapLayoutTest.kt`, nâng `versionCode = 35`, `versionName = "3.9.5"` (`app/build.gradle.kts`, `SnapTaskApplication.kt`), đồng bộ `CHANGELOG.md`, `README.md`, `PROGRESS.md`.
+
+---
+
 ## 2026-12-21 · Antigravity · `v3.9.4` (`versionCode = 34`): bỏ đọc Bitmap trực tiếp trên luồng camera sống (Hướng 1) & phát hành v3.9.4
 
 - **Nhánh:** `main` (tiếp nối sau `bac267b` của `v3.9.3`).
